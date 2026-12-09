@@ -4339,27 +4339,46 @@ function otherLang(lang) {
 }
 
 /** The page's own language link, preferred over guessing from the URL. */
+function isCanadaHost(hostname) {
+  return hostname === "canada.ca" || hostname.endsWith(".canada.ca");
+}
+
 function findCounterpart(doc, baseUrl, want) {
+  // On a preview or mirror host the alternate link may still point at
+  // production; keep the comparison on the host the reader is actually on
+  // so unpublished content is what gets compared.
+  const resolve = (href) => {
+    try {
+      const url = new URL(href, baseUrl);
+      let base = null;
+      try {
+        base = new URL(baseUrl);
+      } catch {
+        return url.href;
+      }
+      if (!isCanadaHost(base.hostname) && isCanadaHost(url.hostname)) {
+        url.hostname = base.hostname;
+      }
+      return url.href;
+    } catch {
+      return null;
+    }
+  };
+
   for (const link of doc.querySelectorAll('link[rel="alternate"][hreflang]')) {
     const code = (link.getAttribute("hreflang") || "").toLowerCase();
     if (!code.startsWith(want)) continue;
     const href = link.getAttribute("href");
     if (!href) continue;
-    try {
-      return new URL(href, baseUrl).href;
-    } catch {
-      // Try the next candidate.
-    }
+    const resolved = resolve(href);
+    if (resolved) return resolved;
   }
 
   for (const anchor of doc.querySelectorAll("a[lang][href]")) {
     const code = (anchor.getAttribute("lang") || "").toLowerCase();
     if (!code.startsWith(want)) continue;
-    try {
-      return new URL(anchor.getAttribute("href"), baseUrl).href;
-    } catch {
-      // Try the next candidate.
-    }
+    const resolved = resolve(anchor.getAttribute("href"));
+    if (resolved) return resolved;
   }
 
   return null;
@@ -11312,11 +11331,32 @@ async function startCompare() {
   renderCompareLoading(counterpartUrl);
 
   try {
-    const response = await browser.runtime.sendMessage({
+    let response = await browser.runtime.sendMessage({
       type: "gcpro:fetch-html",
       url: counterpartUrl,
     });
     if (token !== compareToken) return;
+
+    // A preview counterpart that does not exist yet (404) falls back to the
+    // published page, so a draft in one language can still be compared
+    // against the live version in the other.
+    if (!response?.ok && /^http-/.test(response?.error || "")) {
+      try {
+        const primary = new URL(counterpartUrl);
+        if (!isCanadaHost(primary.hostname)) {
+          const fallback = new URL(counterpartUrl);
+          fallback.hostname = "www.canada.ca";
+          const retry = await browser.runtime.sendMessage({
+            type: "gcpro:fetch-html",
+            url: fallback.href,
+          });
+          if (token !== compareToken) return;
+          if (retry?.ok) response = retry;
+        }
+      } catch {
+        // Keep the original error.
+      }
+    }
 
     if (!response?.ok) {
       renderCompareError(counterpartUrl, fetchErrorMessage(response?.error));

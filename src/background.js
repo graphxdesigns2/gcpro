@@ -226,9 +226,13 @@ browser.runtime.onMessage.addListener((message) => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT);
 
+  // Preview hosts serve unpublished content only with the reader's AEM
+  // session cookies, so the fetch must carry them (the allowed-host check
+  // above keeps this to canada.ca and the preview host).
   return fetch(url, {
-    credentials: "omit",
+    credentials: "include",
     redirect: "follow",
+    headers: { Accept: LINK_ACCEPT },
     signal: controller.signal,
   })
     .then(async (response) => {
