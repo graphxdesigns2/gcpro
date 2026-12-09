@@ -124,6 +124,190 @@ async function reloadActiveTabBypassingCache() {
 
 reloadCache?.addEventListener("click", reloadActiveTabBypassingCache);
 
+/* Saved pages ---------------------------------------------------------------
+ * The bookmark button toggles the active page in the saved list (the content
+ * script captures and checks fingerprints); the list below shows what was
+ * saved and whether it had changed when last visited. */
+
+const SAVED_PAGES_KEY = "savedPages";
+const savePageButton = document.getElementById("savePage");
+const savedSection = document.getElementById("savedSection");
+const savedList = document.getElementById("savedList");
+const savedCount = document.getElementById("savedCount");
+
+function savedNormalizeUrl(raw) {
+  try {
+    const url = new URL(raw);
+    url.hash = "";
+    url.search = "";
+    return url.href;
+  } catch {
+    return String(raw || "").split(/[?#]/)[0];
+  }
+}
+
+async function readSavedPages() {
+  try {
+    const stored = await browser.storage.local.get({
+      [SAVED_PAGES_KEY]: {},
+    });
+    const pages = stored[SAVED_PAGES_KEY];
+    return pages && typeof pages === "object" ? pages : {};
+  } catch {
+    return {};
+  }
+}
+
+function savedStatusText(entry) {
+  const saved = entry.savedAt
+    ? new Date(entry.savedAt).toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "";
+  if (entry.lastStatus === "changed") return `Changed since saved ${saved}`;
+  if (entry.lastStatus === "date-only") {
+    return `Republished — content unchanged at last visit`;
+  }
+  if (entry.lastStatus === "unchanged" && entry.lastCheckedAt) {
+    return `Unchanged at last visit`;
+  }
+  return `Saved ${saved}`;
+}
+
+async function renderSavedPages() {
+  if (!savedSection || !savedList) return;
+
+  const pages = await readSavedPages();
+  const entries = Object.entries(pages).sort(
+    (a, b) => (b[1].savedAt || 0) - (a[1].savedAt || 0)
+  );
+
+  savedSection.hidden = entries.length === 0;
+  if (savedCount) {
+    savedCount.textContent = entries.length
+      ? `${entries.length} saved`
+      : "";
+  }
+
+  savedList.replaceChildren();
+  for (const [key, entry] of entries) {
+    const row = document.createElement("li");
+    row.className = "saved-row";
+
+    const main = document.createElement("span");
+    main.className = "saved-main";
+    const title = document.createElement("span");
+    title.className = "saved-title";
+    title.textContent = entry.title || entry.url || "Saved page";
+    title.title = entry.title || "";
+    const meta = document.createElement("span");
+    meta.className = `saved-meta${
+      entry.lastStatus === "changed" ? " is-changed" : ""
+    }`;
+    meta.textContent = savedStatusText(entry);
+    main.append(title, meta);
+
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "saved-open";
+    open.textContent = "Open";
+    open.setAttribute("aria-label", `Open saved page: ${entry.title || entry.url}`);
+    open.addEventListener("click", async () => {
+      try {
+        const [tab] = await browser.tabs.query({
+          active: true,
+          currentWindow: true,
+        });
+        if (tab?.id && entry.url) {
+          await browser.tabs.update(tab.id, { url: entry.url });
+          window.close();
+        }
+      } catch {
+        // The tab may have been closed; the list keeps the entry.
+      }
+    });
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "saved-remove";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", `Remove saved page: ${entry.title || entry.url}`);
+    remove.addEventListener("click", async () => {
+      const current = await readSavedPages();
+      delete current[key];
+      try {
+        await browser.storage.local.set({ [SAVED_PAGES_KEY]: current });
+      } catch {
+        // Storage unavailable; the row re-renders from what is stored.
+      }
+      await renderSavedPages();
+      await refreshSaveButton();
+    });
+
+    row.append(main, open, remove);
+    savedList.append(row);
+  }
+
+  return pages;
+}
+
+async function refreshSaveButton() {
+  if (!savePageButton) return;
+
+  let tab = null;
+  try {
+    [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+  } catch {
+    tab = null;
+  }
+
+  const url = tab?.url || "";
+  const supported =
+    /^https?:\/\/(?:(?:[a-z0-9-]+\.)*canada\.ca|canada-preview\.adobecqms\.net)(?::\d+)?\//i.test(
+      url
+    );
+  savePageButton.disabled = !supported;
+  if (!supported) {
+    savePageButton.setAttribute("aria-pressed", "false");
+    savePageButton.title = "Save pages on canada.ca";
+    savePageButton.setAttribute("aria-label", "Save pages on canada.ca");
+    return;
+  }
+
+  const pages = await readSavedPages();
+  const canonical = savedNormalizeUrl(url);
+  const saved = Object.values(pages).some(
+    (entry) =>
+      savedNormalizeUrl(entry.canonicalUrl || entry.url || "") === canonical
+  );
+  savePageButton.setAttribute("aria-pressed", String(saved));
+  savePageButton.title = saved ? "Remove this saved page" : "Save this page";
+  savePageButton.setAttribute(
+    "aria-label",
+    saved ? "Remove this saved page" : "Save this page"
+  );
+}
+
+savePageButton?.addEventListener("click", async () => {
+  savePageButton.disabled = true;
+  try {
+    const [tab] = await browser.tabs.query({
+      active: true,
+      currentWindow: true,
+    });
+    if (tab?.id) {
+      await browser.tabs.sendMessage(tab.id, { type: "gcpro:save-page" });
+    }
+  } catch {
+    // The tab may not run the content script (not a canada.ca page).
+  }
+  savePageButton.disabled = false;
+  await refreshSaveButton();
+  await renderSavedPages();
+});
+
 /** Show each access prompt only while the checker is on and its grant is missing. */
 async function refreshAccess() {
   const checker = document.getElementById("linkChecker");
@@ -450,6 +634,7 @@ function startTour() {
 
   tourStart.hidden = true;
   if (reloadCache) reloadCache.hidden = true;
+  if (savePageButton) savePageButton.hidden = true;
   tourScrim.hidden = false;
   tourCard.hidden = false;
   showTourStep(0);
@@ -461,6 +646,7 @@ function endTour(restoreFocus = true) {
   tourIndex = -1;
   tourStart.hidden = false;
   if (reloadCache) reloadCache.hidden = false;
+  if (savePageButton) savePageButton.hidden = false;
   tourScrim.hidden = true;
   tourShade.hidden = true;
   tourShade.style.clipPath = "";
@@ -520,3 +706,5 @@ compareButton?.addEventListener("click", async () => {
 
 showVersion();
 load();
+refreshSaveButton();
+renderSavedPages();

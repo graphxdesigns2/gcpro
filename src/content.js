@@ -170,6 +170,7 @@ let healthFlashNode = null;
  */
 let healthAuthorProvider = "";
 let healthAuthorProviderPromise = null;
+let healthAemGuid = "";
 
 /** Run `fn` as soon as <html> exists, even at document_start. */
 function whenDocumentRoot(fn) {
@@ -3957,6 +3958,9 @@ function fetchAuthorProvider() {
         if (timer) clearTimeout(timer);
       }
 
+      if (typeof data?.gcGuid === "string" && data.gcGuid.trim()) {
+        healthAemGuid = data.gcGuid.trim();
+      }
       const provider = providerFromAemJson(data);
       if (provider && provider !== healthAuthorProvider) {
         healthAuthorProvider = provider;
@@ -4189,6 +4193,7 @@ function unmountPageHealth() {
   healthOpen = false;
   healthResults = [];
   healthAuthorProvider = "";
+  healthAemGuid = "";
   healthAuthorProviderPromise = null;
   healthExpanded.clear();
 
@@ -11393,6 +11398,582 @@ function openComparePanel() {
   }
 }
 
+/* ------------------------------------------------------------ saved pages */
+
+/**
+ * Save a page and notice when it changes. Saving stores a fingerprint —
+ * the modified date, a hash of the main content's blocks, the heading
+ * outline and the (capped) block texts themselves — in extension storage.
+ * On a later visit to the same page the fingerprint is recomputed; a
+ * different date/hash raises a pill, and "View changes" diffs the stored
+ * blocks against the current ones (added, removed, modified).
+ */
+const SAVED_PAGES_KEY = "savedPages";
+const SAVED_PAGES_LIMIT = 50;
+const SAVED_TEXT_LIMIT = 80000;
+let savedPillEl = null;
+let savedPanelEl = null;
+let savedCurrentEntry = null;
+let savedCurrentSnapshot = null;
+
+function savedCanonicalUrl(doc = document) {
+  const link = doc
+    .querySelector('link[rel="canonical"]')
+    ?.getAttribute("href");
+  try {
+    const url = new URL(link || location.href, location.href);
+    url.hash = "";
+    url.search = "";
+    return url.href;
+  } catch {
+    return location.href.split(/[?#]/)[0];
+  }
+}
+
+async function readSavedPages() {
+  try {
+    const stored = await browser.storage.local.get({
+      [SAVED_PAGES_KEY]: {},
+    });
+    const pages = stored[SAVED_PAGES_KEY];
+    return pages && typeof pages === "object" ? pages : {};
+  } catch {
+    return {};
+  }
+}
+
+async function writeSavedPages(pages) {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      await browser.storage.local.set({ [SAVED_PAGES_KEY]: pages });
+      return true;
+    } catch {
+      // Quota or unavailable storage: drop the oldest half and retry once.
+      const keys = Object.keys(pages).sort(
+        (a, b) => (pages[a].savedAt || 0) - (pages[b].savedAt || 0)
+      );
+      for (const key of keys.slice(0, Math.ceil(keys.length / 2))) {
+        delete pages[key];
+      }
+    }
+  }
+  return false;
+}
+
+function savedEntryKey(guid, canonicalUrl) {
+  return guid ? `guid:${guid}` : canonicalUrl;
+}
+
+function findSavedEntryKey(pages, guid, canonicalUrl) {
+  if (guid && pages[`guid:${guid}`]) return `guid:${guid}`;
+  for (const [key, entry] of Object.entries(pages)) {
+    if (entry.canonicalUrl === canonicalUrl) return key;
+  }
+  return null;
+}
+
+/** The page as comparable blocks: headings and content blocks in order. */
+function currentPageSnapshot() {
+  const root = contentRoot(document);
+  const outline = collectOutline(root);
+  const blocks = [];
+  const headings = [];
+  let total = 0;
+
+  const push = (tag, text) => {
+    const cleaned = (text || "").replace(/\s+/g, " ").trim();
+    if (!cleaned && tag !== "img") return;
+    if (total >= SAVED_TEXT_LIMIT) return;
+    const clipped = cleaned.slice(0, SAVED_TEXT_LIMIT - total);
+    blocks.push({ t: tag, text: clipped });
+    total += clipped.length;
+  };
+
+  for (const section of outline) {
+    const headingNode = section.headingNode;
+    if (headingNode && !headingNode.closest(".pagedetails")) {
+      headings.push({ level: section.level, text: section.heading });
+      push(`h${Math.max(1, section.level)}`, section.heading);
+    }
+    for (const block of section.blocks) {
+      if (block.closest?.(".pagedetails")) continue;
+      const text =
+        block.tagName === "IMG"
+          ? block.getAttribute("alt") || ""
+          : blockOwnText(block) || block.textContent || "";
+      push(block.tagName.toLowerCase(), text);
+    }
+  }
+
+  const meta = (name) =>
+    document
+      .querySelector(`meta[name="${name}" i]`)
+      ?.getAttribute("content")
+      ?.trim() || "";
+  const dateText = (
+    document.querySelector("gcds-date-modified, #wb-dtmd")?.textContent || ""
+  ).trim();
+
+  const counts = { p: 0, li: 0, table: 0, img: 0 };
+  for (const section of outline) {
+    for (const key of Object.keys(counts)) {
+      counts[key] += section.counts[key] || 0;
+    }
+  }
+
+  return {
+    canonicalUrl: savedCanonicalUrl(),
+    title: (document.title || "").trim(),
+    lang: pageLang(document),
+    headings,
+    blocks,
+    counts,
+    modified: meta("dcterms.modified") || dateText.match(/\d{4}-\d{2}-\d{2}/)?.[0] || "",
+    issued: meta("dcterms.issued"),
+    provider: healthAuthorProvider || meta("dcterms.creator"),
+    guid: healthAemGuid || "",
+  };
+}
+
+async function savedTextHash(blocks) {
+  const text = blocks.map((block) => `${block.t}:${block.text}`).join("\n");
+  try {
+    const digest = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(text)
+    );
+    return [...new Uint8Array(digest)]
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("");
+  } catch {
+    // FNV-1a fallback where SubtleCrypto is unavailable.
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < text.length; i += 1) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    return `fnv:${hash.toString(16)}`;
+  }
+}
+
+function savedDateText(timestamp) {
+  if (!timestamp) return "";
+  try {
+    return new Date(timestamp).toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  } catch {
+    return "";
+  }
+}
+
+function removeSavedPill() {
+  savedPillEl?.remove();
+  savedPillEl = null;
+}
+
+function closeSavedDiffPanel() {
+  savedPanelEl?.remove();
+  savedPanelEl = null;
+}
+
+function showSavedPill(entry, snapshot) {
+  removeSavedPill();
+
+  const pill = createEl("div", "gcpro-saved-pill");
+  pill.setAttribute("role", "status");
+
+  const text =
+    entry.lastStatus === "date-only"
+      ? `Republished since you saved it on ${savedDateText(entry.savedAt)} — content looks unchanged`
+      : `This page changed since you saved it on ${savedDateText(entry.savedAt)}`;
+  pill.append(createEl("span", "gcpro-saved-pill-text", text));
+
+  const view = createEl("button", "gcpro-saved-pill-btn", "View changes");
+  view.type = "button";
+  view.addEventListener("click", () => showSavedDiffPanel(entry, snapshot));
+
+  const dismiss = createEl("button", "gcpro-saved-pill-dismiss", "×");
+  dismiss.type = "button";
+  dismiss.setAttribute("aria-label", "Dismiss");
+  dismiss.addEventListener("click", async () => {
+    const pages = await readSavedPages();
+    const current = pages[entry.key];
+    if (current) {
+      current.dismissedHash = snapshot.hash;
+      current.dismissedModified = snapshot.modified;
+      await writeSavedPages(pages);
+    }
+    removeSavedPill();
+  });
+
+  pill.append(view, dismiss);
+
+  const stackedAbove =
+    (document.querySelector(".gcpro-health") ? 64 : 0) +
+    (document.querySelector(".gcpro-linkcheck") ? 48 : 0);
+  pill.style.bottom = `${16 + stackedAbove}px`;
+
+  document.body.append(pill);
+  savedPillEl = pill;
+}
+
+/** Added, removed and modified blocks between the saved and current text. */
+function diffSavedBlocks(savedBlocks, currentBlocks) {
+  const key = (block) => `${block.t}|${block.text}`;
+  const rows = savedBlocks.length;
+  const cols = currentBlocks.length;
+
+  // Longest common subsequence over block identities (tag + text).
+  const lengths = Array.from({ length: rows + 1 }, () =>
+    new Uint16Array(cols + 1)
+  );
+  for (let i = rows - 1; i >= 0; i -= 1) {
+    for (let j = cols - 1; j >= 0; j -= 1) {
+      lengths[i][j] =
+        key(savedBlocks[i]) === key(currentBlocks[j])
+          ? lengths[i + 1][j + 1] + 1
+          : Math.max(lengths[i + 1][j], lengths[i][j + 1]);
+    }
+  }
+
+  const ops = [];
+  let i = 0;
+  let j = 0;
+  while (i < rows && j < cols) {
+    if (key(savedBlocks[i]) === key(currentBlocks[j])) {
+      ops.push({ type: "match" });
+      i += 1;
+      j += 1;
+    } else if (lengths[i + 1][j] >= lengths[i][j + 1]) {
+      ops.push({ type: "removed", block: savedBlocks[i] });
+      i += 1;
+    } else {
+      ops.push({ type: "added", block: currentBlocks[j] });
+      j += 1;
+    }
+  }
+  for (; i < rows; i += 1) ops.push({ type: "removed", block: savedBlocks[i] });
+  for (; j < cols; j += 1) ops.push({ type: "added", block: currentBlocks[j] });
+
+  // Between two matches, pair deletions with insertions as modifications.
+  const added = [];
+  const removed = [];
+  const modified = [];
+  let gapRemoved = [];
+  let gapAdded = [];
+  const flushGap = () => {
+    const paired = Math.min(gapRemoved.length, gapAdded.length);
+    for (let k = 0; k < paired; k += 1) {
+      modified.push({ old: gapRemoved[k], next: gapAdded[k] });
+    }
+    removed.push(...gapRemoved.slice(paired));
+    added.push(...gapAdded.slice(paired));
+    gapRemoved = [];
+    gapAdded = [];
+  };
+  for (const op of ops) {
+    if (op.type === "match") flushGap();
+    else if (op.type === "removed") gapRemoved.push(op.block);
+    else gapAdded.push(op.block);
+  }
+  flushGap();
+
+  return { added, removed, modified };
+}
+
+/** Word-level highlights for one modified pair (capped for safety). */
+function wordDiffSpans(oldText, newText) {
+  const oldWords = oldText.split(/\s+/).filter(Boolean);
+  const newWords = newText.split(/\s+/).filter(Boolean);
+  const plain = (text) => [document.createTextNode(text)];
+
+  if (!oldWords.length || !newWords.length || oldWords.length > 300 || newWords.length > 300) {
+    return {
+      oldNodes: [document.createTextNode(oldText)],
+      newNodes: [document.createTextNode(newText)],
+    };
+  }
+
+  const rows = oldWords.length;
+  const cols = newWords.length;
+  const lengths = Array.from({ length: rows + 1 }, () => new Uint16Array(cols + 1));
+  for (let r = rows - 1; r >= 0; r -= 1) {
+    for (let c = cols - 1; c >= 0; c -= 1) {
+      lengths[r][c] =
+        oldWords[r] === newWords[c]
+          ? lengths[r + 1][c + 1] + 1
+          : Math.max(lengths[r + 1][c], lengths[r][c + 1]);
+    }
+  }
+
+  const oldNodes = [];
+  const newNodes = [];
+  const pushWord = (nodes, word, tag) => {
+    if (nodes.length) nodes.push(document.createTextNode(" "));
+    if (tag) {
+      const el = document.createElement(tag);
+      el.textContent = word;
+      nodes.push(el);
+    } else {
+      nodes.push(document.createTextNode(word));
+    }
+  };
+
+  let r = 0;
+  let c = 0;
+  while (r < rows && c < cols) {
+    if (oldWords[r] === newWords[c]) {
+      pushWord(oldNodes, oldWords[r], null);
+      pushWord(newNodes, newWords[c], null);
+      r += 1;
+      c += 1;
+    } else if (lengths[r + 1][c] >= lengths[r][c + 1]) {
+      pushWord(oldNodes, oldWords[r], "del");
+      r += 1;
+    } else {
+      pushWord(newNodes, newWords[c], "ins");
+      c += 1;
+    }
+  }
+  for (; r < rows; r += 1) pushWord(oldNodes, oldWords[r], "del");
+  for (; c < cols; c += 1) pushWord(newNodes, newWords[c], "ins");
+
+  return { oldNodes: oldNodes.length ? oldNodes : plain(oldText), newNodes: newNodes.length ? newNodes : plain(newText) };
+}
+
+function savedBlockLabel(block) {
+  if (/^h[1-6]$/.test(block.t)) return "Heading";
+  return (
+    {
+      p: "Paragraph",
+      li: "List item",
+      table: "Table",
+      img: "Image",
+      dt: "Term",
+      dd: "Description",
+      blockquote: "Quote",
+    }[block.t] || block.t.toUpperCase()
+  );
+}
+
+function showSavedDiffPanel(entry, snapshot) {
+  closeSavedDiffPanel();
+
+  const diff = diffSavedBlocks(entry.blocks || [], snapshot.blocks || []);
+  const total =
+    diff.added.length + diff.removed.length + diff.modified.length;
+
+  const panel = createEl("section", "gcpro-saved-panel");
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", "Changes since saved");
+
+  const head = createEl("div", "gcpro-saved-panel-head");
+  const titles = createEl("div", "gcpro-saved-panel-titles");
+  titles.append(
+    createEl("h2", "gcpro-saved-panel-title", "Changes since saved"),
+    createEl(
+      "p",
+      "gcpro-saved-panel-sub",
+      `Saved ${savedDateText(entry.savedAt)} · ${entry.title || entry.url}`
+    )
+  );
+  const close = createEl("button", "gcpro-saved-panel-close", "×");
+  close.type = "button";
+  close.setAttribute("aria-label", "Close");
+  close.addEventListener("click", closeSavedDiffPanel);
+  head.append(titles, close);
+  panel.append(head);
+
+  const body = createEl("div", "gcpro-saved-panel-body");
+
+  if (entry.modified !== snapshot.modified) {
+    body.append(
+      createEl(
+        "p",
+        "gcpro-saved-date-line",
+        `Date modified: ${entry.modified || "—"} → ${snapshot.modified || "—"}`
+      )
+    );
+  }
+
+  body.append(
+    createEl(
+      "p",
+      "gcpro-saved-summary",
+      total
+        ? `${diff.added.length} added · ${diff.removed.length} removed · ${diff.modified.length} modified`
+        : "No block-level differences were found in the stored snapshot."
+    )
+  );
+
+  const entryEl = (heading, text, tone, nodes = null) => {
+    const item = createEl("div", `gcpro-saved-entry is-${tone}`);
+    if (heading) {
+      item.append(createEl("span", "gcpro-saved-entry-kind", heading));
+    }
+    const p = createEl("p", "gcpro-saved-entry-text");
+    if (nodes) p.append(...nodes);
+    else p.textContent = text;
+    item.append(p);
+    return item;
+  };
+
+  const MAX_SHOWN = 100;
+  let shown = 0;
+  const sections = [
+    ["Added", diff.added.map((block) => ({ block, tone: "added" }))],
+    ["Removed", diff.removed.map((block) => ({ block, tone: "removed" }))],
+    ["Modified", diff.modified.map((pair) => ({ pair, tone: "modified" }))],
+  ];
+
+  for (const [title, items] of sections) {
+    if (!items.length) continue;
+    body.append(createEl("h3", "gcpro-saved-section-title", title));
+    const list = createEl("div", "gcpro-saved-list");
+
+    for (const item of items) {
+      if (shown >= MAX_SHOWN) break;
+      shown += 1;
+      if (item.pair) {
+        const wrap = createEl("div", "gcpro-saved-entry is-modified");
+        const { oldNodes, newNodes } = wordDiffSpans(
+          item.pair.old.text,
+          item.pair.next.text
+        );
+        const before = createEl("p", "gcpro-saved-entry-text");
+        before.append(...oldNodes);
+        const after = createEl("p", "gcpro-saved-entry-text");
+        after.append(...newNodes);
+        wrap.append(
+          createEl("span", "gcpro-saved-entry-kind", savedBlockLabel(item.pair.next)),
+          createEl("span", "gcpro-saved-entry-when", "Before"),
+          before,
+          createEl("span", "gcpro-saved-entry-when", "After"),
+          after
+        );
+        list.append(wrap);
+      } else {
+        list.append(
+          entryEl(savedBlockLabel(item.block), item.block.text, item.tone)
+        );
+      }
+    }
+    body.append(list);
+  }
+
+  if (total > MAX_SHOWN) {
+    body.append(
+      createEl("p", "gcpro-saved-more", `Showing ${MAX_SHOWN} of ${total} changed blocks.`)
+    );
+  }
+
+  panel.append(body);
+  panel.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeSavedDiffPanel();
+  });
+  document.body.append(panel);
+  savedPanelEl = panel;
+  close.focus({ preventScroll: true });
+}
+
+async function buildSavedEntry(snapshot) {
+  const hash = await savedTextHash(snapshot.blocks);
+  const key = savedEntryKey(snapshot.guid, snapshot.canonicalUrl);
+  return {
+    ...snapshot,
+    key,
+    hash,
+    url: location.href,
+    savedAt: Date.now(),
+    lastCheckedAt: Date.now(),
+    lastStatus: "unchanged",
+    dismissedHash: "",
+    dismissedModified: "",
+  };
+}
+
+async function toggleSavedPage() {
+  const pages = await readSavedPages();
+  await fetchAuthorProvider();
+
+  const snapshot = currentPageSnapshot();
+  snapshot.guid = healthAemGuid || snapshot.guid;
+  snapshot.provider = healthAuthorProvider || snapshot.provider;
+
+  const existingKey = findSavedEntryKey(pages, snapshot.guid, snapshot.canonicalUrl);
+  if (existingKey) {
+    delete pages[existingKey];
+    await writeSavedPages(pages);
+    removeSavedPill();
+    closeSavedDiffPanel();
+    savedCurrentEntry = null;
+    savedCurrentSnapshot = null;
+    return { ok: true, saved: false };
+  }
+
+  const entry = await buildSavedEntry(snapshot);
+  pages[entry.key] = entry;
+
+  const keys = Object.keys(pages).sort(
+    (a, b) => (pages[a].savedAt || 0) - (pages[b].savedAt || 0)
+  );
+  for (const key of keys.slice(0, Math.max(0, keys.length - SAVED_PAGES_LIMIT))) {
+    delete pages[key];
+  }
+
+  if (!(await writeSavedPages(pages))) {
+    return { ok: false, error: "storage" };
+  }
+  savedCurrentEntry = entry;
+  savedCurrentSnapshot = { ...snapshot, hash: entry.hash };
+  return { ok: true, saved: true };
+}
+
+async function checkSavedPageOnVisit() {
+  try {
+    const pages = await readSavedPages();
+    if (!Object.keys(pages).length) return;
+
+    await fetchAuthorProvider();
+
+    const snapshot = currentPageSnapshot();
+    snapshot.guid = healthAemGuid || snapshot.guid;
+    snapshot.provider = healthAuthorProvider || snapshot.provider;
+
+    const key = findSavedEntryKey(pages, snapshot.guid, snapshot.canonicalUrl);
+    if (!key) return;
+
+    const entry = pages[key];
+    const hash = await savedTextHash(snapshot.blocks);
+    const dateChanged =
+      Boolean(snapshot.modified && entry.modified) &&
+      snapshot.modified !== entry.modified;
+    const contentChanged = hash !== entry.hash;
+
+    entry.lastCheckedAt = Date.now();
+    entry.lastStatus = contentChanged
+      ? "changed"
+      : dateChanged
+        ? "date-only"
+        : "unchanged";
+    savedCurrentEntry = entry;
+    savedCurrentSnapshot = { ...snapshot, hash };
+
+    await writeSavedPages(pages);
+
+    const undismissed =
+      (entry.lastStatus === "changed" && entry.dismissedHash !== hash) ||
+      (entry.lastStatus === "date-only" &&
+        entry.dismissedModified !== snapshot.modified);
+    if (undismissed) showSavedPill(entry, savedCurrentSnapshot);
+  } catch {
+    // Storage or hashing unavailable; checking is best-effort.
+  }
+}
+
 /* ------------------------------------------------------------------ setup */
 
 function sync(settings) {
@@ -11417,6 +11998,7 @@ async function readSettings() {
 whenDocumentRoot(async () => {
   sync(await readSettings());
   loadCompareViewSettings();
+  checkSavedPageOnVisit();
 
   browser.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
@@ -11427,6 +12009,9 @@ whenDocumentRoot(async () => {
 
 browser.runtime.onMessage.addListener((message) => {
   if (message?.type === "gcpro:compare") openComparePanel();
+
+  // The popup's save button toggles this page in the saved list.
+  if (message?.type === "gcpro:save-page") return toggleSavedPage();
 
   // The popup just granted (or lost) access to sites outside canada.ca.
   if (message?.type === "gcpro:rescan-links") {

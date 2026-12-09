@@ -253,3 +253,24 @@ browser.runtime.onMessage.addListener((message) => {
     }))
     .finally(() => clearTimeout(timer));
 });
+
+// Keep the toolbar badge counting saved pages known to have changed.
+try {
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local" || !("savedPages" in changes)) return;
+    const pages = changes.savedPages.newValue || {};
+    const changed = Object.values(pages).filter(
+      (entry) => entry?.lastStatus === "changed"
+    ).length;
+    try {
+      browser.action.setBadgeText({
+        text: changed ? String(changed) : "",
+      });
+      browser.action.setBadgeBackgroundColor?.({ color: "#b45309" });
+    } catch {
+      // Badge API unavailable in this context.
+    }
+  });
+} catch {
+  // Storage events unavailable; the popup list still shows statuses.
+}

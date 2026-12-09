@@ -3003,6 +3003,259 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
   }
 }
 
+/* ---------------------------------------------------------- saved pages */
+
+/* The "this page changed" pill: bottom-left, stacked above the link checker
+   and Page health pills by the offset the script sets. */
+.gcpro-saved-pill {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left, 0px));
+  bottom: 16px;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(430px, calc(100vw - 32px));
+  padding: 9px 10px 9px 12px;
+  border: 1px solid #d9a441;
+  border-radius: 8px;
+  background-color: #fff9e8;
+  color: #1a2530;
+  font: 13px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif;
+  box-shadow:
+    0 6px 18px -8px rgba(16, 32, 48, 0.35),
+    0 1px 2px rgba(16, 32, 48, 0.08);
+}
+
+.gcpro-saved-pill-text {
+  min-width: 0;
+}
+
+.gcpro-saved-pill-btn {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid #26374a;
+  border-radius: 6px;
+  background-color: #26374a;
+  color: #ffffff;
+  font: 600 12px/1.4 "Segoe UI", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.gcpro-saved-pill-dismiss {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background-color: transparent;
+  color: #5c6b7a;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.gcpro-saved-pill-dismiss:hover {
+  background-color: #eef3f8;
+  color: #1a2530;
+}
+
+/* The changes panel: added, removed and modified blocks since saving. */
+.gcpro-saved-panel {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  border: 1px solid #d6dde5;
+  border-radius: 10px;
+  background-color: #ffffff;
+  color: #1a2530;
+  font: 14px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
+  box-shadow: 0 18px 48px rgba(16, 32, 48, 0.25);
+}
+
+.gcpro-saved-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid #e3e8ee;
+}
+
+.gcpro-saved-panel-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.gcpro-saved-panel-sub {
+  margin: 2px 0 0;
+  color: #5c6b7a;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.gcpro-saved-panel-close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background-color: transparent;
+  color: #5c6b7a;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.gcpro-saved-panel-close:hover {
+  background-color: #eef3f8;
+  color: #1a2530;
+}
+
+.gcpro-saved-panel-body {
+  padding: 12px 16px 16px;
+  overflow-y: auto;
+}
+
+.gcpro-saved-date-line,
+.gcpro-saved-summary {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+
+.gcpro-saved-section-title {
+  margin: 16px 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.gcpro-saved-entry {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border: 1px solid #e3e8ee;
+  border-radius: 6px;
+  background-color: #f8fafc;
+}
+
+.gcpro-saved-entry.is-added {
+  border-left: 3px solid #15803d;
+}
+
+.gcpro-saved-entry.is-removed {
+  border-left: 3px solid #b91c1c;
+}
+
+.gcpro-saved-entry.is-modified {
+  border-left: 3px solid #b45309;
+}
+
+.gcpro-saved-entry-kind {
+  display: block;
+  margin-bottom: 3px;
+  color: #5c6b7a;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gcpro-saved-entry-when {
+  display: block;
+  margin: 6px 0 2px;
+  color: #5c6b7a;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.gcpro-saved-entry-text {
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.gcpro-saved-entry-text del {
+  background-color: #fde8e8;
+  text-decoration: line-through;
+}
+
+.gcpro-saved-entry-text ins {
+  background-color: #e2f4e5;
+  text-decoration: none;
+}
+
+.gcpro-saved-more {
+  margin: 10px 0 0;
+  color: #5c6b7a;
+  font-size: 12px;
+}
+
+@media print {
+  .gcpro-saved-pill,
+  .gcpro-saved-panel {
+    display: none !important;
+  }
+}
+
+html.gcpro-dark .gcpro-saved-pill {
+  border-color: #8a6d1f;
+  background-color: #2e2410;
+  color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-saved-pill-btn {
+  border-color: #9cc7f0;
+  background-color: #9cc7f0;
+  color: #0e1319;
+}
+
+html.gcpro-dark .gcpro-saved-pill-dismiss:hover {
+  background-color: #232b35;
+  color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-saved-panel {
+  border-color: #2e3a46;
+  background-color: #161d25;
+  color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-saved-panel-head {
+  border-color: #2e3a46;
+}
+
+html.gcpro-dark .gcpro-saved-panel-sub,
+html.gcpro-dark .gcpro-saved-entry-kind,
+html.gcpro-dark .gcpro-saved-entry-when,
+html.gcpro-dark .gcpro-saved-more {
+  color: #94a3b8;
+}
+
+html.gcpro-dark .gcpro-saved-panel-close:hover {
+  background-color: #232b35;
+  color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-saved-entry {
+  border-color: #2e3a46;
+  background-color: #121820;
+}
+
+html.gcpro-dark .gcpro-saved-entry-text del {
+  background-color: #3a1d1d;
+}
+
+html.gcpro-dark .gcpro-saved-entry-text ins {
+  background-color: #17351d;
+}
+
 /* ---------------------------------------------------------- EN / FR compare */
 
 /* Full-screen viewer: the current page and its other language version side by

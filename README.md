@@ -105,6 +105,18 @@ each entry jumps to its element. Every flagged row links to the Canada.ca or WCA
 rule behind it, opening in a new tab. Long values — the page title, description,
 keywords and content provider — show in full on hover or focus. Off by default.
 
+**Saved pages.** The bookmark button in the popup header saves the current
+page: its title, dates and content provider, a hash of its main-content blocks
+and the block texts themselves (capped), kept in extension storage under
+`savedPages`. Coming back to a saved page recomputes the fingerprint; if the
+content (or just its date) has changed since saving, a pill at the bottom-left
+says when you saved it, **View changes** lists the blocks that were added,
+removed or modified (with word-level highlights) and the date change, and
+dismissing the pill silences it until the page changes again. The popup lists
+saved pages with their last-known status — unchanged, republished unchanged,
+or changed at the last visit — and the toolbar badge counts the changed ones.
+Checks run only when you revisit a page; nothing is polled in the background.
+
 **Compare EN / FR.** Shows the page and its other language version side by side,
 with a dock at the bottom listing what differs: dates, the section outline, block
 counts, table shapes, formatting, links and footnotes. The panel carries a
