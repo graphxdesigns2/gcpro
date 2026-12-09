@@ -143,13 +143,17 @@ if (dryRun) {
 }
 
 // Keep the two version numbers in sync; the manifest's is authoritative for
-// Firefox, package.json's is what this script bumps from.
-for (const [file, data] of [
-  [pkgPath, pkg],
-  [manifestPath, manifest],
-]) {
-  data.version = version;
-  writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+// Firefox, package.json's is what this script bumps from. Replace only the
+// version string so the files keep their formatting.
+for (const file of [pkgPath, manifestPath]) {
+  const text = readFileSync(file, "utf8");
+  if (!/"version"\s*:/.test(text)) {
+    throw new Error(`No version field found in ${path.basename(file)}.`);
+  }
+  writeFileSync(
+    file,
+    text.replace(/"version"\s*:\s*"[^"]*"/, `"version": "${version}"`)
+  );
 }
 console.log(`Bumped version to ${version} in package.json and manifest.json.`);
 
