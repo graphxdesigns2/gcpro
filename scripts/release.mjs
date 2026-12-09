@@ -1,0 +1,227 @@
+#!/usr/bin/env node
+/**
+ * GCPro release: bump the version, lint, sign with AMO, hash the signed
+ * .xpi, and write docs/updates.json — the manifest Firefox polls (via the
+ * update_url in manifest.json) to offer users the new version.
+ *
+ * Usage:
+ *   node scripts/release.mjs [--bump patch|minor|major] [--version X.Y.Z]
+ *                            [--channel unlisted|listed]
+ *                            [--skip-sign] [--bump-only] [--dry-run]
+ *
+ * Signing needs AMO API credentials (addons.mozilla.org -> Management ->
+ * API keys) in AMO_API_KEY / AMO_API_SECRET, or WEB_EXT_API_KEY /
+ * WEB_EXT_API_SECRET. The GitHub workflow supplies them from secrets.
+ * The signed .xpi it leaves in web-ext-artifacts/ is the file to publish
+ * as the GitHub Release asset the update_link points at.
+ */
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const pkgPath = path.join(root, "package.json");
+const manifestPath = path.join(root, "manifest.json");
+const artifactsDir = path.join(root, "web-ext-artifacts");
+const updatesPath = path.join(root, "docs", "updates.json");
+const webExtBin = path.join(root, "node_modules", "web-ext", "bin", "web-ext.js");
+const RELEASE_BASE =
+  process.env.RELEASE_BASE_URL || "https://github.com/graphxdesigns2/gcpro/releases/download";
+
+function argValue(name) {
+  const eq = process.argv.find((arg) => arg.startsWith(`${name}=`));
+  if (eq) return eq.slice(name.length + 1);
+  const index = process.argv.indexOf(name);
+  return index >= 0 ? process.argv[index + 1] : undefined;
+}
+
+const hasFlag = (name) => process.argv.includes(name);
+const dryRun = hasFlag("--dry-run") || hasFlag("--dryrun");
+const skipSign = hasFlag("--skip-sign") || hasFlag("--bump-only");
+const channel = argValue("--channel") || "unlisted";
+
+function readJson(file) {
+  return JSON.parse(readFileSync(file, "utf8"));
+}
+
+function bumpVersion(version, kind) {
+  const parts = String(version).split(".").map((part) => parseInt(part, 10));
+  if (parts.length !== 3 || parts.some((part) => !Number.isFinite(part))) {
+    throw new Error(`Cannot bump version "${version}"; expected X.Y.Z.`);
+  }
+  if (kind === "major") return `${parts[0] + 1}.0.0`;
+  if (kind === "minor") return `${parts[0]}.${parts[1] + 1}.0`;
+  return `${parts[0]}.${parts[1]}.${parts[2] + 1}`;
+}
+
+function runWebExt(args) {
+  const result = spawnSync(process.execPath, [webExtBin, ...args], {
+    cwd: root,
+    stdio: "inherit",
+  });
+  if (result.status !== 0) {
+    throw new Error(`web-ext ${args[0]} failed (exit ${result.status}).`);
+  }
+}
+
+/**
+ * Lint the source, tolerating the one error that does not apply here:
+ * MANIFEST_UPDATE_URL is rejected for AMO-hosted listings, but an unlisted,
+ * self-hosted build needs update_url to receive updates at all.
+ */
+function lintRelease() {
+  const result = spawnSync(
+    process.execPath,
+    [webExtBin, "lint", "--source-dir", ".", "--output", "json"],
+    { cwd: root, encoding: "utf8" }
+  );
+
+  let report = null;
+  try {
+    report = JSON.parse(result.stdout || "{}");
+  } catch {
+    // Fall through to the status check below.
+  }
+
+  const errors = (report?.errors || []).filter(
+    (error) => error.code !== "MANIFEST_UPDATE_URL"
+  );
+  if (errors.length) {
+    console.error(JSON.stringify(errors, null, 2));
+    throw new Error(`web-ext lint failed with ${errors.length} error(s).`);
+  }
+  if (!report) {
+    throw new Error(`web-ext lint failed (exit ${result.status}).`);
+  }
+  console.log(
+    `Lint clean (${report.summary?.warnings || 0} warning(s), ` +
+      "update_url accepted for self-hosted updates)."
+  );
+}
+
+const pkg = readJson(pkgPath);
+const manifest = readJson(manifestPath);
+const extensionId = manifest.browser_specific_settings?.gecko?.id;
+if (!extensionId) throw new Error("manifest.json has no browser_specific_settings.gecko.id.");
+
+const requested = argValue("--version");
+const bump = argValue("--bump") || "patch";
+const version = requested || bumpVersion(pkg.version, bump);
+if (!/^\d+\.\d+\.\d+$/.test(version)) {
+  throw new Error(`Version "${version}" is not X.Y.Z.`);
+}
+
+const apiKey = process.env.AMO_API_KEY || process.env.WEB_EXT_API_KEY;
+const apiSecret = process.env.AMO_API_SECRET || process.env.WEB_EXT_API_SECRET;
+if (!skipSign && !dryRun && (!apiKey || !apiSecret)) {
+  throw new Error(
+    "AMO API credentials missing: set AMO_API_KEY and AMO_API_SECRET " +
+      "(addons.mozilla.org -> Management -> API keys), or pass --skip-sign."
+  );
+}
+if (!existsSync(webExtBin)) {
+  throw new Error("web-ext not installed; run `npm ci` first.");
+}
+
+console.log(`GCPro ${pkg.version} -> ${version} (channel: ${channel})`);
+if (dryRun) {
+  console.log(
+    "Dry run: would bump manifest.json/package.json, lint, sign" +
+      (skipSign ? " (skipped)" : "") +
+      ", hash the .xpi, and write docs/updates.json. Nothing was changed."
+  );
+  process.exit(0);
+}
+
+// Keep the two version numbers in sync; the manifest's is authoritative for
+// Firefox, package.json's is what this script bumps from.
+for (const [file, data] of [
+  [pkgPath, pkg],
+  [manifestPath, manifest],
+]) {
+  data.version = version;
+  writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+}
+console.log(`Bumped version to ${version} in package.json and manifest.json.`);
+
+if (hasFlag("--bump-only")) {
+  console.log("Bump only: commit these files, tag v" + version + ", and push the tag.");
+  process.exit(0);
+}
+
+lintRelease();
+
+let signedFile = null;
+if (skipSign) {
+  runWebExt(["build", "--source-dir", ".", "--overwrite-dest"]);
+  console.log("Signed nothing (--skip-sign); unsigned build left in web-ext-artifacts/.");
+  process.exit(0);
+}
+
+runWebExt([
+  "sign",
+  "--source-dir",
+  ".",
+  "--api-key",
+  apiKey,
+  "--api-secret",
+  apiSecret,
+  "--channel",
+  channel,
+]);
+
+const xpis = readdirSync(artifactsDir)
+  .filter((name) => name.endsWith(".xpi"))
+  .map((name) => ({
+    name,
+    path: path.join(artifactsDir, name),
+    mtime: statSync(path.join(artifactsDir, name)).mtimeMs,
+  }))
+  .sort((a, b) => b.mtime - a.mtime);
+signedFile = xpis.find((entry) => entry.name.includes(version)) || xpis[0];
+if (!signedFile) throw new Error(`No signed .xpi found in ${artifactsDir}.`);
+
+const hash = createHash("sha512")
+  .update(readFileSync(signedFile.path))
+  .digest("base64");
+const updateLink = `${RELEASE_BASE}/v${version}/${signedFile.name}`;
+
+mkdirSync(path.dirname(updatesPath), { recursive: true });
+writeFileSync(
+  updatesPath,
+  `${JSON.stringify(
+    {
+      addons: {
+        [extensionId]: {
+          updates: [
+            {
+              version,
+              update_link: updateLink,
+              update_hash: `sha512=${hash}`,
+            },
+          ],
+        },
+      },
+    },
+    null,
+    2
+  )}\n`
+);
+
+console.log(`Signed ${signedFile.name} and wrote docs/updates.json.`);
+console.log("");
+console.log("Next steps:");
+console.log(`  git add manifest.json package.json docs/updates.json`);
+console.log(`  git commit -m "Release v${version}"`);
+console.log(`  git tag v${version} && git push origin main v${version}`);
+console.log("The tag triggers .github/workflows/release.yml, which uploads");
+console.log("the signed .xpi to the GitHub Release and publishes updates.json.");

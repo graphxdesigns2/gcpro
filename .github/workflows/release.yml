@@ -1,0 +1,48 @@
+name: Release
+
+# Push a tag like v0.5.0: lint, sign with AMO (unlisted), upload the signed
+# .xpi to the GitHub Release, and commit docs/updates.json back to main so
+# GitHub Pages serves the update manifest Firefox polls.
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Sign and write the update manifest
+        run: node scripts/release.mjs --version "${GITHUB_REF_NAME#v}"
+        env:
+          AMO_API_KEY: ${{ secrets.AMO_API_KEY }}
+          AMO_API_SECRET: ${{ secrets.AMO_API_SECRET }}
+
+      - name: Upload the signed .xpi to the GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: web-ext-artifacts/*.xpi
+
+      - name: Publish updates.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/updates.json manifest.json package.json
+          if git diff --cached --quiet; then
+            echo "Nothing to commit."
+          else
+            git commit -m "Record update manifest for ${GITHUB_REF_NAME}"
+            git push origin HEAD:main
+          fi

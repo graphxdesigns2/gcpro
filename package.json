@@ -7,7 +7,8 @@
     "start": "web-ext run --source-dir .",
     "demo": "node demo/serve.mjs",
     "lint": "web-ext lint --source-dir .",
-    "build": "web-ext build --source-dir . --overwrite-dest"
+    "build": "web-ext build --source-dir . --overwrite-dest",
+    "release": "node scripts/release.mjs"
   },
   "devDependencies": {
     "web-ext": "^10.8.0"

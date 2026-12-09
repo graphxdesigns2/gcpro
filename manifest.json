@@ -6,6 +6,7 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "gcpro@example.ca",
+      "update_url": "https://graphxdesigns2.github.io/gcpro/updates.json",
       "strict_min_version": "142.0",
       "data_collection_permissions": {
         "required": ["none"],

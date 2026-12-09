@@ -437,10 +437,46 @@ starts in the top-left corner and also stores its last position under
 
 - Change `browser_specific_settings.gecko.id` in `manifest.json` to an address you
   control. Changing it later orphans existing installs.
-- Run `npm run lint`, then submit the zip from `npm run build` at
-  <https://addons.mozilla.org/developers/>.
+- Run `npm run lint`, then release through the auto-update flow below (or submit
+  the zip from `npm run build` at <https://addons.mozilla.org/developers/> for a
+  public listing instead).
 - Submit the zip from `web-ext-artifacts/` exactly as built. Do not zip the
   `GCPro` folder or the project root yourself: the archive must contain
   `manifest.json` at its top level, with no containing folder and no
   `node_modules/`, `demo/`, `skills/` or `.openchamber/`.
 - Keep the "not affiliated" line in the listing description.
+
+## Auto-updates
+
+Installed copies update through the `update_url` in `manifest.json`: Firefox
+polls <https://graphxdesigns2.github.io/gcpro/updates.json> (served from
+`docs/` by GitHub Pages) and installs the signed `.xpi` it points to when the
+version is newer. Signing is through AMO on the unlisted channel, so there is
+no public listing, but a signature is still required by release Firefox.
+
+One-time setup:
+
+1. Enable GitHub Pages: repository Settings → Pages → deploy from branch
+   `main`, folder `/docs`.
+2. Create AMO API credentials (addons.mozilla.org → Management → API keys)
+   and add them as repository Actions secrets named `AMO_API_KEY` and
+   `AMO_API_SECRET`. Never commit them.
+
+To release:
+
+1. `npm run release -- --bump patch` (or `minor`, `major`, or
+   `--version X.Y.Z`) bumps the version in `manifest.json` and `package.json`.
+2. Commit both files, tag the commit `vX.Y.Z` with the same version, and push
+   the branch and tag.
+3. `.github/workflows/release.yml` lints, signs the unlisted build, uploads
+   the signed `.xpi` to the GitHub Release for the tag, and commits the
+   updated `docs/updates.json` back to `main` for Pages to serve.
+
+`scripts/release.mjs` can also do the whole release locally (with the AMO keys
+in your environment): it bumps, lints, signs, hashes the `.xpi` (SHA-512), and
+writes `docs/updates.json`. `--dry-run` prints the plan without changing
+anything and `--skip-sign` stops after an unsigned build. Never reuse a
+version number with different contents: AMO refuses to sign it again and
+Firefox will not update to it. Note that a plain `npm run lint` reports
+`MANIFEST_UPDATE_URL` as an error; that rule is for AMO-hosted listings, and
+the release script's lint step ignores that one code for self-hosted builds.
