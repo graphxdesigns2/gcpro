@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="GC monogram">
+  <defs>
+    <linearGradient id="d4bg" x1="18" y1="6" x2="110" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#183454"/>
+      <stop offset=".55" stop-color="#0b1a2e"/>
+      <stop offset="1" stop-color="#050b14"/>
+    </linearGradient>
+    <linearGradient id="d4red" x1="70" y1="40" x2="106" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff4b4b"/>
+      <stop offset=".5" stop-color="#e0242f"/>
+      <stop offset="1" stop-color="#b40f1b"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="128" height="128" rx="28" fill="url(#d4bg)"/>
+  <rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#ffffff" stroke-opacity=".1"/>
+
+  <path d="M54 48A20 20 0 1 0 54 80H61V64H42" fill="none" stroke="#f7fbff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M98 48A20 20 0 1 0 98 80" fill="none" stroke="url(#d4red)" stroke-width="12" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GCPro popup — four directions</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 26px 24px 34px;
+        background: #eef2f7;
+        color: #16263b;
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      }
+
+      header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        margin: 0 0 22px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      header p {
+        margin: 5px 0 0;
+        color: #63748a;
+        font-size: 13px;
+      }
+
+      .tag {
+        flex: none;
+        padding: 7px 11px;
+        border: 1px solid #d3dde9;
+        border-radius: 999px;
+        background: #ffffff;
+        color: #51657e;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px 18px;
+      }
+
+      .item {
+        margin: 0;
+        min-width: 0;
+      }
+
+      figcaption {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        margin: 0 0 9px;
+        padding: 0 2px;
+      }
+
+      .num {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        background: #172c48;
+        color: #ffffff;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+
+      .item h2 {
+        margin: 1px 0 0;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .item .why {
+        margin: 2px 0 0;
+        color: #63748a;
+        font-size: 11.5px;
+        line-height: 1.4;
+      }
+
+      .stage {
+        padding: 10px;
+        border: 1px solid #dde5ef;
+        border-radius: 14px;
+        background:
+          linear-gradient(#f8fafd, #f2f6fb);
+        overflow-x: auto;
+      }
+
+      iframe {
+        display: block;
+        border: 0;
+        margin: 0 auto;
+        border-radius: 12px;
+        background: #ffffff;
+        box-shadow:
+          0 12px 28px rgba(16, 32, 48, 0.1),
+          0 1px 3px rgba(16, 32, 48, 0.06);
+      }
+
+      @media (max-width: 780px) {
+        body {
+          padding: 18px;
+        }
+
+        header {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>GCPro popup — four directions</h1>
+        <p>Same eight enhancements and the EN / FR compare action, arranged four ways. Shown at natural size.</p>
+      </div>
+      <div class="tag">Toolbar panel</div>
+    </header>
+
+    <div class="grid">
+      <figure class="item">
+        <figcaption>
+          <span class="num">01</span>
+          <div>
+            <h2>Grouped sections</h2>
+            <p class="why">Reading, Interface and Checks as labelled cards. Calm, scannable, closest to the current layout.</p>
+          </div>
+        </figcaption>
+        <div class="stage">
+          <iframe src="design-1-sections.html" width="400" title="Design 01, grouped sections"></iframe>
+        </div>
+      </figure>
+
+      <figure class="item">
+        <figcaption>
+          <span class="num">02</span>
+          <div>
+            <h2>Command list</h2>
+            <p class="why">A search field and one dense list per group. Fastest to scan, feels like a launcher.</p>
+          </div>
+        </figcaption>
+        <div class="stage">
+          <iframe src="design-2-command.html" width="420" title="Design 02, command list"></iframe>
+        </div>
+      </figure>
+
+      <figure class="item">
+        <figcaption>
+          <span class="num">03</span>
+          <div>
+            <h2>Tile grid</h2>
+            <p class="why">Eight tiles with large touch targets and a score in the header. The most visual option.</p>
+          </div>
+        </figcaption>
+        <div class="stage">
+          <iframe src="design-3-tiles.html" width="440" title="Design 03, tile grid"></iframe>
+        </div>
+      </figure>
+
+      <figure class="item">
+        <figcaption>
+          <span class="num">04</span>
+          <div>
+            <h2>Split settings</h2>
+            <p class="why">A category rail beside the active pane. Reads like a mini settings app and stays short.</p>
+          </div>
+        </figcaption>
+        <div class="stage">
+          <iframe src="design-4-split.html" width="460" title="Design 04, split settings"></iframe>
+        </div>
+      </figure>
+    </div>
+
+    <script>
+      const frames = Array.from(document.querySelectorAll("iframe"));
+
+      function fit(frame) {
+        try {
+          const doc = frame.contentDocument;
+          if (!doc) return;
+          const height = Math.max(
+            doc.documentElement.scrollHeight,
+            doc.body ? doc.body.scrollHeight : 0
+          );
+          if (height > 0) frame.style.height = height + 2 + "px";
+        } catch (error) {
+          /* Leave the frame at its default height. */
+        }
+      }
+
+      frames.forEach((frame) => {
+        frame.addEventListener("load", () => fit(frame));
+        if (frame.contentDocument && frame.contentDocument.readyState === "complete") fit(frame);
+      });
+
+      window.addEventListener("resize", () => frames.forEach(fit));
+    </script>
+  </body>
+</html>

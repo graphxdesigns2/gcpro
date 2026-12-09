@@ -1,0 +1,130 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GCPro logo directions v2</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 28px 30px 34px;
+        background: #eef2f7;
+        color: #16263b;
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      }
+      header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 0 0 20px; }
+      h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+      header p { margin: 5px 0 0; font-size: 13px; color: #63748a; }
+      .tag { flex: none; padding: 7px 11px; border: 1px solid #d3dde9; border-radius: 999px; background: #fff; color: #51657e; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+      .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+      .card { overflow: hidden; border: 1px solid #d9e2ec; border-radius: 16px; background: #fff; box-shadow: 0 12px 30px rgba(26,48,76,.07); }
+      .preview { display: grid; grid-template-columns: 1fr 1fr; min-height: 190px; }
+      .half { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 18px 14px 14px; }
+      .half.light { background: #f3f5f8; }
+      .half.dark { background: #1c1f24; }
+      .half .mode { position: absolute; top: 9px; left: 11px; font-size: 9px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #8a99ac; }
+      .half.dark .mode { color: #7d8796; }
+      .half .big { width: 112px; height: 112px; display: block; }
+      .small { display: flex; align-items: center; gap: 11px; }
+      .small img { display: block; }
+      .meta { padding: 14px 16px 16px; }
+      .meta .eyebrow { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+      .num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: #172c48; color: #fff; font-size: 10px; font-weight: 700; letter-spacing: .04em; }
+      h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+      .meta p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.45; color: #5c6f86; }
+      @media (max-width: 760px) {
+        body { padding: 18px; }
+        .grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>GCPro logo directions - second set</h1>
+        <p>Flat, transparent marks. No tile, no gradients, no shadows. Tested on light and dark toolbars.</p>
+      </div>
+      <div class="tag">Transparent</div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <div class="preview">
+          <div class="half light">
+            <span class="mode">Light</span>
+            <img class="big" src="design-1-leaf-check.svg" alt="Leaf Cut" />
+            <div class="small"><img src="design-1-leaf-check.svg" width="32" height="32" alt="" /><img src="design-1-leaf-check.svg" width="16" height="16" alt="" /></div>
+          </div>
+          <div class="half dark">
+            <span class="mode">Dark</span>
+            <img class="big" src="design-1-leaf-check.svg" alt="" />
+            <div class="small"><img src="design-1-leaf-check.svg" width="32" height="32" alt="" /><img src="design-1-leaf-check.svg" width="16" height="16" alt="" /></div>
+          </div>
+        </div>
+        <div class="meta">
+          <div class="eyebrow"><span class="num">01</span><h2>Leaf Check</h2></div>
+          <p>A single maple leaf with a bold white check. Canada-first, no badge, no tile, and readable on both themes.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="preview">
+          <div class="half light">
+            <span class="mode">Light</span>
+            <img class="big" src="design-2-bilingual-leaf.svg" alt="Bilingual Leaf" />
+            <div class="small"><img src="design-2-bilingual-leaf.svg" width="32" height="32" alt="" /><img src="design-2-bilingual-leaf.svg" width="16" height="16" alt="" /></div>
+          </div>
+          <div class="half dark">
+            <span class="mode">Dark</span>
+            <img class="big" src="design-2-bilingual-leaf.svg" alt="" />
+            <div class="small"><img src="design-2-bilingual-leaf.svg" width="32" height="32" alt="" /><img src="design-2-bilingual-leaf.svg" width="16" height="16" alt="" /></div>
+          </div>
+        </div>
+        <div class="meta">
+          <div class="eyebrow"><span class="num">02</span><h2>Bilingual Leaf</h2></div>
+          <p>The maple leaf split into red and blue halves. A quiet nod to EN/FR comparison, with no extra badge or background.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="preview">
+          <div class="half light">
+            <span class="mode">Light</span>
+            <img class="big" src="design-3-page-check.svg" alt="Page Check" />
+            <div class="small"><img src="design-3-page-check.svg" width="32" height="32" alt="" /><img src="design-3-page-check.svg" width="16" height="16" alt="" /></div>
+          </div>
+          <div class="half dark">
+            <span class="mode">Dark</span>
+            <img class="big" src="design-3-page-check.svg" alt="" />
+            <div class="small"><img src="design-3-page-check.svg" width="32" height="32" alt="" /><img src="design-3-page-check.svg" width="16" height="16" alt="" /></div>
+          </div>
+        </div>
+        <div class="meta">
+          <div class="eyebrow"><span class="num">03</span><h2>Page Check</h2></div>
+          <p>Two offset page cards in red and blue, with the check knocked out of the front sheet. Speaks to comparison and page review.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="preview">
+          <div class="half light">
+            <span class="mode">Light</span>
+            <img class="big" src="design-4-g-leaf.svg" alt="G Leaf" />
+            <div class="small"><img src="design-4-g-leaf.svg" width="32" height="32" alt="" /><img src="design-4-g-leaf.svg" width="16" height="16" alt="" /></div>
+          </div>
+          <div class="half dark">
+            <span class="mode">Dark</span>
+            <img class="big" src="design-4-g-leaf.svg" alt="" />
+            <div class="small"><img src="design-4-g-leaf.svg" width="32" height="32" alt="" /><img src="design-4-g-leaf.svg" width="16" height="16" alt="" /></div>
+          </div>
+        </div>
+        <div class="meta">
+          <div class="eyebrow"><span class="num">04</span><h2>G Leaf</h2></div>
+          <p>A bold red G with a blue maple leaf in the counter. The most brand-first option, and the cleanest silhouette at 16 px.</p>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>
+

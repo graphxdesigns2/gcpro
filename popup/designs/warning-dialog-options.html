@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GCPro warning dialog designs</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        color: var(--foreground);
+        font-family: var(--font-sans, system-ui, sans-serif);
+      }
+
+      main {
+        width: 100%;
+        max-width: 100%;
+        padding: 0;
+      }
+
+      .eyebrow {
+        margin: 0 0 5px;
+        color: var(--muted-foreground);
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1.55rem;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+      }
+
+      .lead {
+        max-width: 68ch;
+        margin: 8px 0 0;
+        color: var(--muted-foreground);
+        font-size: 0.86rem;
+        line-height: 1.55;
+      }
+
+      .current {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 7px 12px;
+        margin: 14px 0 0;
+        padding: 9px 11px;
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) - 2px);
+        background: var(--card);
+        color: var(--muted-foreground);
+        font-size: 0.72rem;
+      }
+
+      .current > span:first-child {
+        color: var(--foreground);
+        font-weight: 650;
+      }
+
+      .swatch {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+      }
+
+      .swatch i {
+        display: inline-block;
+        flex: none;
+        width: 11px;
+        height: 11px;
+        border: 1px solid rgba(128, 128, 128, 0.35);
+        border-radius: 3px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin: 14px 0 0;
+      }
+
+      .design {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        width: 100%;
+        margin: 0;
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--card);
+        color: var(--foreground);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition:
+          border-color 150ms ease,
+          box-shadow 150ms ease;
+      }
+
+      .design:hover {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 16%, transparent);
+      }
+
+      .design:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+      }
+
+      .design:disabled {
+        cursor: progress;
+        opacity: 0.65;
+      }
+
+      .design-top {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .design-num {
+        color: var(--muted-foreground);
+        font-family: var(--font-mono, ui-monospace, monospace);
+        font-size: 0.7rem;
+        font-weight: 600;
+      }
+
+      .design-name {
+        font-size: 0.95rem;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+
+      .badge {
+        margin-left: auto;
+        padding: 2px 6px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        color: var(--muted-foreground);
+        font-size: 0.62rem;
+        font-weight: 650;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .design-desc {
+        display: block;
+        margin: 0;
+        color: var(--muted-foreground);
+        font-size: 0.76rem;
+        line-height: 1.45;
+      }
+
+      .scene {
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-height: 208px;
+        padding: 10px;
+        overflow: hidden;
+        border-radius: 10px;
+        background:
+          radial-gradient(120% 100% at 50% 0%, rgba(255, 255, 255, 0.12), transparent 58%),
+          var(--scene);
+      }
+
+      .scene::before {
+        content: "";
+        position: absolute;
+        inset: 12px 14px auto;
+        height: 24px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.06);
+        box-shadow:
+          0 36px 0 rgba(255, 255, 255, 0.045),
+          0 72px 0 rgba(255, 255, 255, 0.04),
+          0 108px 0 rgba(255, 255, 255, 0.03);
+        pointer-events: none;
+      }
+
+      .dialog {
+        position: relative;
+        z-index: 1;
+        display: block;
+        width: 100%;
+        padding: 0;
+        border: 1px solid var(--dlg-line);
+        border-radius: 12px;
+        background: var(--dlg-bg);
+        color: var(--dlg-text);
+        box-shadow:
+          0 14px 34px rgba(0, 0, 0, 0.42),
+          0 2px 8px rgba(0, 0, 0, 0.24);
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        font-size: 10px;
+        line-height: 1.45;
+      }
+
+      .d-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 12px 12px 0;
+      }
+
+      .d-ic {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 27px;
+        height: 27px;
+        border: 1px solid var(--dlg-icon-line);
+        border-radius: 8px;
+        background: var(--dlg-icon-bg);
+        color: var(--dlg-icon);
+      }
+
+      .d-ic svg {
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .d-title {
+        display: block;
+        margin: 0;
+        padding-top: 4px;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.25;
+        letter-spacing: -0.01em;
+      }
+
+      .d-body {
+        display: block;
+        margin: 7px 12px 0;
+        color: var(--dlg-muted);
+        font-size: 10px;
+        line-height: 1.45;
+      }
+
+      .d-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 6px;
+        padding: 10px 12px 12px;
+      }
+
+      .d-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 62px;
+        padding: 5px 11px;
+        border-radius: 6px;
+        color: #ffffff;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+
+      .d-cancel {
+        background: var(--dlg-danger);
+      }
+
+      .d-proceed {
+        background: #2f6fed;
+      }
+
+      .swatches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        color: var(--muted-foreground);
+        font-size: 0.65rem;
+      }
+
+      .choose {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        margin-top: 1px;
+        padding: 6px 10px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        color: var(--primary);
+        font-size: 0.72rem;
+        font-weight: 650;
+      }
+
+      .choose::after {
+        content: "›";
+        font-size: 0.95rem;
+        line-height: 1;
+      }
+
+      .design:hover .choose {
+        border-color: var(--primary);
+      }
+
+      @media (max-width: 620px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">GCPro · dark theme warning</p>
+      <h1>Four warning-dialog designs</h1>
+      <p class="lead">
+        The warning card is <strong>#ffffff</strong> today, and that white panel is the bright part.
+        These four keep the same wording, buttons and backdrop, but give the card a lower-glare
+        surface. Click a design to apply it.
+      </p>
+
+      <div class="current">
+        <span>Current warning card</span>
+        <span class="swatch"><i style="background: #ffffff"></i>Card #ffffff</span>
+        <span class="swatch"><i style="background: #16263b"></i>Text #16263b</span>
+        <span class="swatch"><i style="background: #2f6fed"></i>Accent #2f6fed</span>
+      </div>
+
+      <div class="grid" id="grid"></div>
+    </main>
+
+    <script>
+      (() => {
+        const WARN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 9.5v4.5"/><path d="M12 17h.01"/></svg>`;
+        const BODY =
+          "Dark theme overrides WET 4 styling, so Page health may report false positives. Turn it off to check the page as published.";
+
+        const DESIGNS = [
+          {
+            value: "parchment",
+            num: "01",
+            name: "Warm Parchment",
+            badge: "Light",
+            desc: "Warm paper instead of white. Still light, much softer on the eyes.",
+            scene: "#4a4640",
+            card: "#f6eddc",
+            text: "#2e2a22",
+            muted: "#6b5d49",
+            line: "#e2cfae",
+            iconBg: "#f3d9a4",
+            iconLine: "#d9b97a",
+            icon: "#8a5a00",
+            danger: "#b91c1c",
+          },
+          {
+            value: "slate",
+            num: "02",
+            name: "Soft Slate",
+            badge: "Light",
+            desc: "A cool grey card with no white surface. Quiet and neutral.",
+            scene: "#414c59",
+            card: "#e8ebef",
+            text: "#1d2835",
+            muted: "#5c6877",
+            line: "#cfd7e0",
+            iconBg: "#f6e7bf",
+            iconLine: "#e0c98a",
+            icon: "#7a5200",
+            danger: "#b91c1c",
+          },
+          {
+            value: "graphite",
+            num: "03",
+            name: "Graphite",
+            badge: "Always dark",
+            desc: "An always-dark charcoal modal. The biggest drop in brightness.",
+            scene: "#101419",
+            card: "#20242a",
+            text: "#eef1f4",
+            muted: "#a7b2bf",
+            line: "#343b44",
+            iconBg: "#3a2e18",
+            iconLine: "#5e4a22",
+            icon: "#f0c36a",
+            danger: "#d32f2f",
+          },
+          {
+            value: "navy",
+            num: "04",
+            name: "Deep Navy",
+            badge: "Always dark",
+            desc: "A dark blue modal matched to the Compare card. Dark without feeling black.",
+            scene: "#0c141e",
+            card: "#142132",
+            text: "#e7eef8",
+            muted: "#a4b4c8",
+            line: "#2a3d52",
+            iconBg: "#3b2f18",
+            iconLine: "#5e4a22",
+            icon: "#f0c36a",
+            danger: "#d32f2f",
+          },
+        ];
+
+        const dialog = (d) => {
+          const style = [
+            `--dlg-bg:${d.card}`,
+            `--dlg-text:${d.text}`,
+            `--dlg-muted:${d.muted}`,
+            `--dlg-line:${d.line}`,
+            `--dlg-icon-bg:${d.iconBg}`,
+            `--dlg-icon-line:${d.iconLine}`,
+            `--dlg-icon:${d.icon}`,
+            `--dlg-danger:${d.danger}`,
+          ].join(";");
+          return `<span class="dialog" style="${style}" aria-hidden="true">
+            <span class="d-head">
+              <span class="d-ic">${WARN}</span>
+              <span class="d-title">Turn on dark theme?</span>
+            </span>
+            <span class="d-body">${BODY}</span>
+            <span class="d-actions">
+              <span class="d-btn d-cancel">Cancel</span>
+              <span class="d-btn d-proceed">Proceed</span>
+            </span>
+          </span>`;
+        };
+
+        const card = (d) => `<button type="button" class="design" data-design="${d.value}" data-name="${d.name}" aria-label="Choose ${d.name}: ${d.desc}">
+          <span class="design-top">
+            <span class="design-num">${d.num}</span>
+            <span class="design-name">${d.name}</span>
+            <span class="badge">${d.badge}</span>
+          </span>
+          <span class="design-desc">${d.desc}</span>
+          <span class="scene" style="--scene:${d.scene}">${dialog(d)}</span>
+          <span class="swatches" aria-hidden="true">
+            <span class="swatch"><i style="background: ${d.card}"></i>${d.card}</span>
+            <span class="swatch"><i style="background: ${d.text}"></i>${d.text}</span>
+            <span class="swatch"><i style="background: ${d.icon}"></i>${d.icon}</span>
+          </span>
+          <span class="choose">Choose ${d.name}</span>
+        </button>`;
+
+        const grid = document.getElementById("grid");
+        grid.innerHTML = DESIGNS.map(card).join("");
+
+        const cards = [...grid.querySelectorAll(".design")];
+        let busy = false;
+
+        cards.forEach((card) => {
+          card.addEventListener("click", async () => {
+            if (busy) return;
+            busy = true;
+            cards.forEach((item) => {
+              item.disabled = true;
+            });
+            try {
+              await openchamber.submit(
+                { design: card.dataset.design, name: card.dataset.name },
+                `Use ${card.dataset.name}`,
+              );
+            } catch {
+              busy = false;
+              cards.forEach((item) => {
+                item.disabled = false;
+              });
+            }
+          });
+        });
+
+        const prior = window.openchamber?.answer;
+        if (prior?.design) {
+          const match = cards.find((card) => card.dataset.design === prior.design);
+          if (match) match.classList.add("is-chosen");
+        }
+      })();
+    </script>
+  </body>
+</html>

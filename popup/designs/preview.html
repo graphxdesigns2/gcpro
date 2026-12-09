@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GCPro popup — five directions</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 26px 24px 34px;
+        background: #eef2f7;
+        color: #16263b;
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      }
+
+      header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        margin: 0 0 22px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      header p {
+        margin: 5px 0 0;
+        color: #63748a;
+        font-size: 13px;
+      }
+
+      .tag {
+        flex: none;
+        padding: 7px 11px;
+        border: 1px solid #d3dde9;
+        border-radius: 999px;
+        background: #ffffff;
+        color: #51657e;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px 18px;
+      }
+
+      .item {
+        margin: 0;
+        min-width: 0;
+      }
+
+      .item.wide {
+        grid-column: 1 / -1;
+        justify-self: center;
+        width: 100%;
+        max-width: 540px;
+      }
+
+      figcaption {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        margin: 0 0 9px;
+        padding: 0 2px;
+      }
+
+      .num {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        background: #172c48;
+        color: #ffffff;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+
+      .item h2 {
+        margin: 1px 0 0;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .item .why {
+        margin: 2px 0 0;
+        color: #63748a;
+        font-size: 11.5px;
+        line-height: 1.4;
+      }
+
+      .kept {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: #e3ecf7;
+        color: #3f5a7a;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        vertical-align: 2px;
+      }
+
+      .stage {
+        padding: 10px;
+        border: 1px solid #dde5ef;
+        border-radius: 14px;
+        background: linear-gradient(#f8fafd, #f2f6fb);
+        overflow-x: auto;
+      }
+
+      iframe {
+        display: block;
+        border: 0;
+        margin: 0 auto;
+        border-radius: 12px;
+        background: #ffffff;
+        box-shadow:
+          0 12px 28px rgba(16, 32, 48, 0.1),
+          0 1px 3px rgba(16, 32, 48, 0.06);
+      }
+
+      @media (max-width: 780px) {
+        body {
+          padding: 18px;
+        }
+
+        header {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .grid {
+          grid-template-columns: 1fr;
+        }
+
+        .item.wide {
+          grid-column: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>GCPro popup — five directions</h1>
+        <p>Four new layouts, plus the split settings kept from the last set. Shown at natural size.</p>
+      </div>
+      <div class="tag">5 options</div>
+    </header>
+
+    <div class="grid">
+      <figure class="item">
+        <figcaption>
+          <span class="num">01</span>
+          <div>
+            <h2>Tabs</h2>
+            <p class="why">Three tabs across the top, one group at a time. Shorter than a stacked list.</p>
+          </div>
+        </figcaption>
+        <div class="stage">
+          <iframe src="design-1-tabs.html" width="400" title="Design 01, tabs"></iframe>
+        </div>
+      </figure>
+
+      <figure class="item">
+        <figcaption>
+          <span class="num">02</span>
+          <div>
+            <h2>Pills</h2>
+            <p class="why">Enhancements as toggle pills. No switches; the filled pill is on.</p>
+          </div>
+        </figcaption>
+        <div class="stage">
+          <iframe src="design-2-pills.html" width="400" title="Design 02, pills"></iframe>
+        </div>
+      </figure>
+
+      <figure class="item">
+        <figcaption>
+          <span class="num">03</span>
+          <div>
+            <h2>Accordion</h2>
+            <p class="why">Collapsible groups; only the open section takes space. Compact when closed.</p>
+          </div>
+        </figcaption>
+        <div class="stage">
+          <iframe src="design-3-accordion.html" width="380" title="Design 03, accordion"></iframe>
+        </div>
+      </figure>
+
+      <figure class="item">
+        <figcaption>
+          <span class="num">04</span>
+          <div>
+            <h2>Hero</h2>
+            <p class="why">Compare EN / FR promoted to a hero card, with a flat list of switches below.</p>
+          </div>
+        </figcaption>
+        <div class="stage">
+          <iframe src="design-4-hero.html" width="420" title="Design 04, hero"></iframe>
+        </div>
+      </figure>
+
+      <figure class="item wide">
+        <figcaption>
+          <span class="num">05</span>
+          <div>
+            <h2>Split settings <span class="kept">Kept</span></h2>
+            <p class="why">A category rail beside the active pane. Reads like a mini settings app and stays short.</p>
+          </div>
+        </figcaption>
+        <div class="stage">
+          <iframe src="design-5-split.html" width="460" title="Design 05, split settings"></iframe>
+        </div>
+      </figure>
+    </div>
+
+    <script>
+      const frames = Array.from(document.querySelectorAll("iframe"));
+
+      function fit(frame) {
+        try {
+          const doc = frame.contentDocument;
+          if (!doc) return;
+          const height = Math.max(
+            doc.documentElement.scrollHeight,
+            doc.body ? doc.body.scrollHeight : 0
+          );
+          if (height > 0) frame.style.height = height + 2 + "px";
+        } catch (error) {
+          /* Leave the frame at its default height. */
+        }
+      }
+
+      frames.forEach((frame) => {
+        frame.addEventListener("load", () => fit(frame));
+        if (frame.contentDocument && frame.contentDocument.readyState === "complete") fit(frame);
+      });
+
+      window.addEventListener("resize", () => frames.forEach(fit));
+    </script>
+  </body>
+</html>

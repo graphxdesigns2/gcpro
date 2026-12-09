@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GCPro popup — four icon treatments</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --page: #e8eef5;
+        --bg: #f3f5f9;
+        --surface: #ffffff;
+        --surface2: #f1f4f8;
+        --text: #16263b;
+        --muted: #5e7086;
+        --line: #e4e9f0;
+        --blue: #2f6fed;
+        --blue-soft: #e3edff;
+        --blue-strong: #2f6fed;
+        --track: #bcc7d4;
+        --icon: #5a6d84;
+        --chip: #eef2f7;
+        --chip-line: rgba(22, 38, 59, 0.06);
+        --blue-line: rgba(47, 111, 237, 0.28);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page: #0d1116;
+          --bg: #171b20;
+          --surface: #20252c;
+          --surface2: #272e37;
+          --text: #e9eef4;
+          --muted: #a3afbd;
+          --line: #2e353e;
+          --blue: #4a86f7;
+          --blue-soft: rgba(74, 134, 247, 0.22);
+          --blue-strong: #7fb0ff;
+          --track: #5d6876;
+          --icon: #a9b6c6;
+          --chip: #2a323c;
+          --chip-line: rgba(255, 255, 255, 0.05);
+          --blue-line: rgba(126, 170, 255, 0.38);
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 22px 24px 18px;
+        background: var(--page);
+        color: var(--text);
+        font: 13px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .sprite {
+        display: none;
+      }
+
+      svg.icon {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* Page ------------------------------------------------------------------ */
+
+      .page-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+        max-width: 880px;
+        margin: 0 auto 18px;
+      }
+
+      .page-head h1 {
+        margin: 0;
+        font-size: 21px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .page-head p {
+        margin: 4px 0 0;
+        max-width: 560px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .tag {
+        flex: none;
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, 420px);
+        gap: 16px 28px;
+        justify-content: center;
+      }
+
+      .cap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 2px 7px;
+      }
+
+      .cap .n {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: var(--blue-soft);
+        color: var(--blue-strong);
+        font-size: 10px;
+        font-weight: 700;
+      }
+
+      .cap h2 {
+        margin: 0;
+        font-size: 13.5px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .cap .pick {
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: var(--blue-soft);
+        color: var(--blue-strong);
+        font-size: 8.5px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .cap .why {
+        margin-left: auto;
+        color: var(--muted);
+        font-size: 11px;
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      /* Mock popup ------------------------------------------------------------ */
+
+      .mini {
+        width: 420px;
+        padding: 10px 14px 12px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--bg);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+      }
+
+      .label-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 2px 7px;
+      }
+
+      .label {
+        margin: 0;
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .count {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--muted);
+        font-size: 10.5px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .count-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--blue);
+      }
+
+      .list {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+        overflow: hidden;
+      }
+
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 7px 12px;
+        border-top: 1px solid var(--line);
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 140ms ease;
+      }
+
+      .row:first-child {
+        border-top: 0;
+      }
+
+      .row:hover {
+        background: var(--row-hover, rgba(127, 176, 255, 0.07));
+      }
+
+      .row .ic {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        color: var(--icon);
+        transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
+      }
+
+      .row .ic svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .row:has(.switch:checked) .ic {
+        color: var(--blue-strong);
+      }
+
+      .name {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .switch {
+        position: relative;
+        flex: none;
+        width: 32px;
+        height: 19px;
+        margin: 0;
+        appearance: none;
+        border-radius: 999px;
+        background: var(--track);
+        cursor: pointer;
+        transition: background 140ms ease;
+      }
+
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 2.5px;
+        left: 2.5px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+        transition: transform 140ms ease;
+      }
+
+      .switch:checked {
+        background: var(--blue);
+      }
+
+      .switch:checked::after {
+        transform: translateX(13px);
+      }
+
+      /* 01 — soft tiles -------------------------------------------------------- */
+
+      .v-tiles .row .ic {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: var(--chip);
+        box-shadow: inset 0 0 0 1px var(--chip-line);
+        color: var(--muted);
+      }
+
+      .v-tiles .row .ic svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .v-tiles .row:has(.switch:checked) .ic {
+        background: var(--blue-soft);
+        box-shadow: inset 0 0 0 1px var(--blue-line);
+        color: var(--blue-strong);
+      }
+
+      /* 02 — bare text --------------------------------------------------------- */
+
+      .v-bare .row {
+        padding-left: 14px;
+      }
+
+      .v-bare .row .ic {
+        display: none;
+      }
+
+      /* 03 — circle badges ----------------------------------------------------- */
+
+      .v-circles .row .ic {
+        width: 22px;
+        height: 22px;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        color: var(--muted);
+      }
+
+      .v-circles .row:has(.switch:checked) .ic {
+        border-color: var(--blue);
+        background: var(--blue-soft);
+        color: var(--blue-strong);
+      }
+
+      /* 04 — quiet icons + rail ------------------------------------------------ */
+
+      .v-rail .row {
+        position: relative;
+        padding-left: 14px;
+      }
+
+      .v-rail .row::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 6px;
+        bottom: 6px;
+        width: 2px;
+        border-radius: 0 2px 2px 0;
+        background: transparent;
+        transition: background 140ms ease;
+      }
+
+      .v-rail .row:has(.switch:checked)::before {
+        background: var(--blue);
+      }
+
+      .v-rail .row .ic,
+      .v-rail .row:has(.switch:checked) .ic {
+        color: var(--icon);
+        opacity: 0.8;
+      }
+
+      @media (max-width: 920px) {
+        .grid {
+          grid-template-columns: 420px;
+        }
+
+        .page-head {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.6 6.6 0 0 0 10.7 10.7Z"/></symbol>
+      <symbol id="i-top" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></symbol>
+      <symbol id="i-note" viewBox="0 0 24 24"><path d="M12 4v16"/><path d="M5.5 8l13 8"/><path d="M18.5 8l-13 8"/></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 16V8"/><path d="m9 11 3-3 3 3"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+      <symbol id="i-broken" viewBox="0 0 24 24"><path d="M9 13a4 4 0 0 0 5.66.34l2.5-2.5a4 4 0 0 0-5.66-5.66l-1.4 1.4"/><path d="M12 8.5a4 4 0 0 0-5.66-.34l-2.5 2.5a4 4 0 0 0 5.66 5.66l1.4-1.4"/><path d="M15.5 15.5 21 21"/><path d="M21 15.5 15.5 21"/></symbol>
+      <symbol id="i-health" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+      <symbol id="i-env" viewBox="0 0 24 24"><path d="m12 4 8 4-8 4-8-4 8-4Z"/><path d="m4 12 8 4 8-4"/><path d="m4 16 8 4 8-4"/></symbol>
+    </svg>
+
+    <header class="page-head">
+      <div>
+        <h1>Four icon treatments</h1>
+        <p>
+          Only the list changes — header, hero, and footer stay put.
+          Five of eight switches are on.
+        </p>
+      </div>
+      <span class="tag">Drafts</span>
+    </header>
+
+    <div class="grid">
+      <!-- 01 -->
+      <figure style="margin: 0">
+        <figcaption class="cap">
+          <span class="n">01</span>
+          <h2>Soft tiles</h2>
+          <span class="why">A quiet chip behind each icon</span>
+        </figcaption>
+        <div class="mini v-tiles">
+          <div class="label-row">
+            <h3 class="label">Enhancements</h3>
+            <span class="count"><span class="count-dot"></span>5 active</span>
+          </div>
+          <div class="list">
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-top" /></svg></span><span class="name">Date modified at top</span><input type="checkbox" class="switch" checked aria-label="Date modified at top" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-note" /></svg></span><span class="name">Red footnotes</span><input type="checkbox" class="switch" aria-label="Red footnotes" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-link" /></svg></span><span class="name">Copy anchor links</span><input type="checkbox" class="switch" checked aria-label="Copy anchor links" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-moon" /></svg></span><span class="name">Dark theme</span><input type="checkbox" class="switch" checked aria-label="Dark theme" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-up" /></svg></span><span class="name">Back to top</span><input type="checkbox" class="switch" checked aria-label="Back to top" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-env" /></svg></span><span class="name">Environment switcher</span><input type="checkbox" class="switch" aria-label="Environment switcher" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-broken" /></svg></span><span class="name">Broken link checker</span><input type="checkbox" class="switch" aria-label="Broken link checker" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-health" /></svg></span><span class="name">Page health</span><input type="checkbox" class="switch" checked aria-label="Page health" /></label>
+          </div>
+        </div>
+      </figure>
+
+      <!-- 02 -->
+      <figure style="margin: 0">
+        <figcaption class="cap">
+          <span class="n">02</span>
+          <h2>Bare text</h2>
+          <span class="why">Drop the icon column entirely</span>
+        </figcaption>
+        <div class="mini v-bare">
+          <div class="label-row">
+            <h3 class="label">Enhancements</h3>
+            <span class="count"><span class="count-dot"></span>5 active</span>
+          </div>
+          <div class="list">
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-top" /></svg></span><span class="name">Date modified at top</span><input type="checkbox" class="switch" checked aria-label="Date modified at top" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-note" /></svg></span><span class="name">Red footnotes</span><input type="checkbox" class="switch" aria-label="Red footnotes" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-link" /></svg></span><span class="name">Copy anchor links</span><input type="checkbox" class="switch" checked aria-label="Copy anchor links" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-moon" /></svg></span><span class="name">Dark theme</span><input type="checkbox" class="switch" checked aria-label="Dark theme" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-up" /></svg></span><span class="name">Back to top</span><input type="checkbox" class="switch" checked aria-label="Back to top" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-env" /></svg></span><span class="name">Environment switcher</span><input type="checkbox" class="switch" aria-label="Environment switcher" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-broken" /></svg></span><span class="name">Broken link checker</span><input type="checkbox" class="switch" aria-label="Broken link checker" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-health" /></svg></span><span class="name">Page health</span><input type="checkbox" class="switch" checked aria-label="Page health" /></label>
+          </div>
+        </div>
+      </figure>
+
+      <!-- 03 -->
+      <figure style="margin: 0">
+        <figcaption class="cap">
+          <span class="n">03</span>
+          <h2>Circle badges</h2>
+          <span class="why">Outlined circles, blue when on</span>
+        </figcaption>
+        <div class="mini v-circles">
+          <div class="label-row">
+            <h3 class="label">Enhancements</h3>
+            <span class="count"><span class="count-dot"></span>5 active</span>
+          </div>
+          <div class="list">
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-top" /></svg></span><span class="name">Date modified at top</span><input type="checkbox" class="switch" checked aria-label="Date modified at top" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-note" /></svg></span><span class="name">Red footnotes</span><input type="checkbox" class="switch" aria-label="Red footnotes" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-link" /></svg></span><span class="name">Copy anchor links</span><input type="checkbox" class="switch" checked aria-label="Copy anchor links" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-moon" /></svg></span><span class="name">Dark theme</span><input type="checkbox" class="switch" checked aria-label="Dark theme" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-up" /></svg></span><span class="name">Back to top</span><input type="checkbox" class="switch" checked aria-label="Back to top" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-env" /></svg></span><span class="name">Environment switcher</span><input type="checkbox" class="switch" aria-label="Environment switcher" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-broken" /></svg></span><span class="name">Broken link checker</span><input type="checkbox" class="switch" aria-label="Broken link checker" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-health" /></svg></span><span class="name">Page health</span><input type="checkbox" class="switch" checked aria-label="Page health" /></label>
+          </div>
+        </div>
+      </figure>
+
+      <!-- 04 -->
+      <figure style="margin: 0">
+        <figcaption class="cap">
+          <span class="n">04</span>
+          <h2>Quiet icons + rail</h2>
+          <span class="why">Icons stay gray, blue edge marks on</span>
+        </figcaption>
+        <div class="mini v-rail">
+          <div class="label-row">
+            <h3 class="label">Enhancements</h3>
+            <span class="count"><span class="count-dot"></span>5 active</span>
+          </div>
+          <div class="list">
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-top" /></svg></span><span class="name">Date modified at top</span><input type="checkbox" class="switch" checked aria-label="Date modified at top" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-note" /></svg></span><span class="name">Red footnotes</span><input type="checkbox" class="switch" aria-label="Red footnotes" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-link" /></svg></span><span class="name">Copy anchor links</span><input type="checkbox" class="switch" checked aria-label="Copy anchor links" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-moon" /></svg></span><span class="name">Dark theme</span><input type="checkbox" class="switch" checked aria-label="Dark theme" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-up" /></svg></span><span class="name">Back to top</span><input type="checkbox" class="switch" checked aria-label="Back to top" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-env" /></svg></span><span class="name">Environment switcher</span><input type="checkbox" class="switch" aria-label="Environment switcher" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-broken" /></svg></span><span class="name">Broken link checker</span><input type="checkbox" class="switch" aria-label="Broken link checker" /></label>
+            <label class="row"><span class="ic"><svg class="icon"><use href="#i-health" /></svg></span><span class="name">Page health</span><input type="checkbox" class="switch" checked aria-label="Page health" /></label>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </body>
+</html>

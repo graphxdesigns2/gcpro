@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Twin page check">
+  <defs>
+    <mask id="cardCut" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+      <rect width="128" height="128" fill="#fff"/>
+      <path d="M44 72 L58 86 L82 58" fill="none" stroke="#000" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <rect x="42" y="18" width="58" height="76" rx="14" fill="#2f6fed"/>
+  <g mask="url(#cardCut)">
+    <rect x="28" y="34" width="58" height="76" rx="14" fill="#e0242f"/>
+  </g>
+</svg>

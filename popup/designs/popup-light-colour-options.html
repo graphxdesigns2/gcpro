@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GCPro light popup colour designs</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; background: transparent; color: var(--foreground); font-family: var(--font-sans, system-ui, sans-serif); }
+      main { width: 100%; max-width: 100%; padding: 0; }
+      .eyebrow { margin: 0 0 5px; color: var(--muted-foreground); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+      h1 { margin: 0; font-size: 1.55rem; line-height: 1.2; letter-spacing: -0.02em; }
+      .lead { max-width: 68ch; margin: 8px 0 0; color: var(--muted-foreground); font-size: 0.86rem; line-height: 1.55; }
+      .current { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; margin: 14px 0 0; padding: 9px 11px; border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px); background: var(--card); color: var(--muted-foreground); font-size: 0.72rem; }
+      .current > span:first-child { color: var(--foreground); font-weight: 650; }
+      .swatch { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+      .swatch i { display: inline-block; flex: none; width: 11px; height: 11px; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 3px; }
+      .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0 0; }
+      .design { display: flex; flex-direction: column; gap: 7px; width: 100%; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--foreground); font: inherit; text-align: left; cursor: pointer; transition: border-color 150ms ease, box-shadow 150ms ease; }
+      .design:hover { border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 16%, transparent); }
+      .design:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+      .design:disabled { cursor: progress; opacity: 0.65; }
+      .design-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+      .design-num { color: var(--muted-foreground); font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.7rem; font-weight: 600; }
+      .design-name { font-size: 0.95rem; font-weight: 650; letter-spacing: -0.01em; white-space: nowrap; }
+      .badge { margin-left: auto; padding: 2px 6px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted-foreground); font-size: 0.62rem; font-weight: 650; letter-spacing: 0.07em; text-transform: uppercase; white-space: nowrap; }
+      .design-desc { display: block; margin: 0; color: var(--muted-foreground); font-size: 0.76rem; line-height: 1.45; }
+      .swatches { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--muted-foreground); font-size: 0.65rem; }
+      .choose { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 1px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 7px; color: var(--primary); font-size: 0.72rem; font-weight: 650; }
+      .choose::after { content: "›"; font-size: 0.95rem; line-height: 1; }
+      .design:hover .choose { border-color: var(--primary); }
+
+      /* Popup mock ---------------------------------------------------------- */
+      .mock {
+        display: block;
+        overflow: hidden;
+        padding: 10px;
+        border: 1px solid var(--mock-line);
+        border-radius: 14px;
+        background: var(--mock-canvas);
+        color: var(--mock-text);
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        font-size: 10px;
+        line-height: 1.35;
+        -webkit-font-smoothing: antialiased;
+      }
+      .mock-head { display: flex; align-items: center; gap: 6px; }
+      .mark { flex: none; width: 26px; height: 26px; }
+      .mark path { fill: #d8232a; }
+      .mock-id { display: block; min-width: 0; }
+      .mock-title { display: flex; align-items: baseline; gap: 4px; font-size: 13px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.1; }
+      .mock-ver { color: var(--mock-muted); font-size: 7.5px; font-weight: 600; white-space: nowrap; }
+      .mock-sub { display: block; margin-top: 1px; color: var(--mock-muted); font-size: 8px; }
+      .mock-tour { display: grid; place-items: center; flex: none; margin-left: auto; width: 22px; height: 22px; border: 1px solid var(--mock-line); border-radius: 7px; background: var(--mock-surface); color: var(--mock-icon); }
+      .mock-tour svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .mock-hero { position: relative; display: block; overflow: hidden; margin-top: 8px; padding: 8px 10px 9px; border-radius: 9px; background: var(--mock-hero); color: var(--mock-hero-text); }
+      .mock-hero .eyebrow { margin: 0 0 2px; color: var(--mock-hero-muted); font-size: 6px; letter-spacing: 0.13em; }
+      .mock-hero-title { display: block; font-size: 13px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
+      .mock-hero-copy { display: block; margin: 1px 0 6px; max-width: 190px; color: var(--mock-hero-muted); font-size: 8px; line-height: 1.35; }
+      .mock-cta { display: inline-flex; align-items: center; gap: 3px; padding: 3px 7px; border-radius: 5px; background: var(--mock-hero-btn); color: #ffffff; font-size: 8px; font-weight: 700; }
+      .mock-leaf { position: absolute; right: -6px; bottom: -9px; width: 56px; height: 56px; opacity: 0.12; transform: rotate(-8deg); }
+      .mock-leaf path { fill: #ffffff; }
+      .mock-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 2px 4px; color: var(--mock-muted); font-size: 6.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+      .mock-count { display: inline-flex; align-items: center; gap: 4px; letter-spacing: 0; text-transform: none; font-size: 7px; font-weight: 600; }
+      .mock-count i { width: 4px; height: 4px; border-radius: 50%; background: var(--mock-accent); }
+      .mock-list { display: block; overflow: hidden; border: 1px solid var(--mock-line); border-radius: 8px; background: var(--mock-surface); }
+      .mock-row { display: flex; align-items: center; gap: 6px; padding: 4px 7px; border-top: 1px solid var(--mock-line); }
+      .mock-row:first-child { border-top: 0; }
+      .mock-ic { flex: none; width: 12px; height: 12px; color: var(--mock-icon); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .mock-name { flex: 1; min-width: 0; font-size: 9px; font-weight: 500; white-space: nowrap; }
+      .mock-switch { position: relative; flex: none; width: 20px; height: 12px; border-radius: 999px; background: var(--mock-track); }
+      .mock-switch::after { content: ""; position: absolute; top: 1.7px; left: 1.7px; width: 8.6px; height: 8.6px; border-radius: 50%; background: #ffffff; box-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.25); }
+      .mock-switch.on { background: var(--mock-accent); }
+      .mock-switch.on::after { transform: translateX(8px); }
+      .mock-foot { display: block; margin-top: 6px; color: var(--mock-muted); font-size: 7px; text-align: center; }
+      .mock-link { color: #1d4ed8; text-decoration: underline; text-underline-offset: 3px; }
+
+      @media (max-width: 620px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">GCPro · light theme popup</p>
+      <h1>Four popup colour designs</h1>
+      <p class="lead">
+        Whole-popup palettes for people in light mode: shell, rows, hero, switches and buttons.
+        The layout and all controls stay exactly the same. Click one to apply it.
+      </p>
+
+      <div class="current">
+        <span>Current light popup</span>
+        <span class="swatch"><i style="background: #f3f5f9"></i>Shell #f3f5f9</span>
+        <span class="swatch"><i style="background: #ffffff"></i>Rows #ffffff</span>
+        <span class="swatch"><i style="background: #17345c"></i>Hero #17345c</span>
+        <span class="swatch"><i style="background: #2f6fed"></i>Accent #2f6fed</span>
+      </div>
+
+      <div class="grid" id="grid"></div>
+    </main>
+
+    <script>
+      (() => {
+        const LEAF = `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2 13.7 6l3.3-.6-1.2 3.4 4.3 1.4-3.4 2.6 2.4 3.3-4.3-.5.4 4.4-3.2-2.5-3.2 2.5.4-4.4-4.3.5 2.4-3.3L4.2 10.2 8.5 8.8 7.3 5.4 10.6 6 12 2.2Z"/></svg>`;
+        const HERO_LEAF = `<svg class="mock-leaf" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2 13.7 6l3.3-.6-1.2 3.4 4.3 1.4-3.4 2.6 2.4 3.3-4.3-.5.4 4.4-3.2-2.5-3.2 2.5.4-4.4-4.3.5 2.4-3.3L4.2 10.2 8.5 8.8 7.3 5.4 10.6 6 12 2.2Z"/></svg>`;
+        const BOOK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>`;
+
+        const ROWS = [
+          { icon: `<path d="M12 19V5"/><path d="m6 11 6-6 6 6"/>`, name: "Date modified at top", on: true },
+          { icon: `<path d="M12 4v16"/><path d="M5.5 8l13 8"/><path d="M18.5 8l-13 8"/>`, name: "Red footnotes", on: false },
+          { icon: `<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>`, name: "Copy anchor links", on: false },
+          { icon: `<path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.6 6.6 0 0 0 10.7 10.7Z"/>`, name: "Dark theme", on: false },
+          { icon: `<circle cx="12" cy="12" r="8.5"/><path d="M12 16V8"/><path d="m9 11 3-3 3 3"/>`, name: "Back to top", on: false },
+          { icon: `<path d="m12 4 8 4-8 4-8-4 8-4Z"/><path d="m4 12 8 4 8-4"/><path d="m4 16 8 4 8-4"/>`, name: "Environment switcher", on: false },
+          { icon: `<path d="M9 13a4 4 0 0 0 5.66.34l2.5-2.5a4 4 0 0 0-5.66-5.66l-1.4 1.4"/><path d="M12 8.5a4 4 0 0 0-5.66-.34l-2.5 2.5a4 4 0 0 0 5.66 5.66l1.4-1.4"/><path d="M15.5 15.5 21 21"/><path d="M21 15.5 15.5 21"/>`, name: "Broken link checker", on: false },
+          { icon: `<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/>`, name: "Page health", on: true },
+        ];
+
+        const DESIGNS = [
+          {
+            value: "harbour", num: "01", name: "Harbour",
+            desc: "Cool blue-grey shell with a deep navy hero. A softer take on today.",
+            canvas: "#e3eaf3", surface: "#f9fbff", text: "#16263b", muted: "#54677d",
+            line: "#d3deeb", track: "#b8c5d4", icon: "#566b82", accent: "#1d4ed8",
+            hero: "#17345c", heroText: "#f4f8ff", heroMuted: "rgba(226,238,252,0.76)", heroBtn: "#2f6fed",
+          },
+          {
+            value: "paper", num: "02", name: "Paper",
+            desc: "Warm paper shell with a deep red hero. Editorial rather than clinical.",
+            canvas: "#f0e9dd", surface: "#fcf8f0", text: "#2b2419", muted: "#6b5f4c",
+            line: "#e3d8c6", track: "#c9baa4", icon: "#7a6a52", accent: "#b02a24",
+            hero: "#6d1f24", heroText: "#fff7ec", heroMuted: "rgba(255,239,222,0.78)", heroBtn: "#c2352d",
+          },
+          {
+            value: "fern", num: "03", name: "Fern",
+            desc: "Sage shell with a forest hero. The calmest, lowest-glare option.",
+            canvas: "#e7ede3", surface: "#fafcf7", text: "#1e2a20", muted: "#53614f",
+            line: "#d6e0cc", track: "#bccbb2", icon: "#5c6e52", accent: "#2f6b4f",
+            hero: "#1f3a2d", heroText: "#f2f8f3", heroMuted: "rgba(226,240,230,0.78)", heroBtn: "#2f7d5a",
+          },
+          {
+            value: "plum", num: "04", name: "Plum",
+            desc: "Lilac shell with an aubergine hero. Distinct without being loud.",
+            canvas: "#ece8f4", surface: "#fbf9ff", text: "#241f33", muted: "#5f5677",
+            line: "#ded5ec", track: "#c6bad9", icon: "#6a5f80", accent: "#5b3fc4",
+            hero: "#2e2440", heroText: "#f6f2ff", heroMuted: "rgba(235,228,252,0.78)", heroBtn: "#6d4bd8",
+          },
+        ];
+
+        const mock = (d) => {
+          const style = [
+            `--mock-canvas:${d.canvas}`, `--mock-surface:${d.surface}`, `--mock-text:${d.text}`,
+            `--mock-muted:${d.muted}`, `--mock-line:${d.line}`, `--mock-track:${d.track}`,
+            `--mock-icon:${d.icon}`, `--mock-accent:${d.accent}`, `--mock-hero:${d.hero}`,
+            `--mock-hero-text:${d.heroText}`, `--mock-hero-muted:${d.heroMuted}`, `--mock-hero-btn:${d.heroBtn}`,
+          ].join(";");
+          const rows = ROWS.map(
+            (row) => `<span class="mock-row">
+              <svg class="mock-ic" viewBox="0 0 24 24" aria-hidden="true">${row.icon}</svg>
+              <span class="mock-name">${row.name}</span>
+              <span class="mock-switch${row.on ? " on" : ""}"></span>
+            </span>`,
+          ).join("");
+          return `<span class="mock" style="${style}" aria-hidden="true">
+            <span class="mock-head">
+              ${LEAF}
+              <span class="mock-id">
+                <span class="mock-title">GCPro <span class="mock-ver">v0.4.2</span></span>
+                <span class="mock-sub">by Angelo Destro</span>
+              </span>
+              <span class="mock-tour">${BOOK}</span>
+            </span>
+            <span class="mock-hero">
+              <span class="eyebrow" style="display:block">Bilingual view</span>
+              <span class="mock-hero-title">Compare EN / FR</span>
+              <span class="mock-hero-copy">Open this page and its other language version side by side.</span>
+              <span class="mock-cta">⇄ Compare pages ›</span>
+              ${HERO_LEAF}
+            </span>
+            <span class="mock-label">Enhancements <span class="mock-count"><i></i>2 active</span></span>
+            <span class="mock-list">${rows}</span>
+            <span class="mock-foot">Bug reporting: <span class="mock-link">angelo.destro@hc-sc.gc.ca</span></span>
+          </span>`;
+        };
+
+        const card = (d) => `<button type="button" class="design" data-design="${d.value}" data-name="${d.name}" aria-label="Choose ${d.name}">
+          <span class="design-top"><span class="design-num">${d.num}</span><span class="design-name">${d.name}</span><span class="badge">Light</span></span>
+          <span class="design-desc">${d.desc}</span>
+          ${mock(d)}
+          <span class="swatches" aria-hidden="true">
+            <span class="swatch"><i style="background: ${d.canvas}"></i>${d.canvas}</span>
+            <span class="swatch"><i style="background: ${d.surface}"></i>${d.surface}</span>
+            <span class="swatch"><i style="background: ${d.accent}"></i>${d.accent}</span>
+            <span class="swatch"><i style="background: ${d.hero}"></i>${d.hero}</span>
+          </span>
+          <span class="choose">Choose ${d.name}</span>
+        </button>`;
+
+        const grid = document.getElementById("grid");
+        grid.innerHTML = DESIGNS.map(card).join("");
+        const cards = [...grid.querySelectorAll(".design")];
+        let busy = false;
+
+        cards.forEach((el) => {
+          el.addEventListener("click", async () => {
+            if (busy) return;
+            busy = true;
+            cards.forEach((item) => { item.disabled = true; });
+            try {
+              await openchamber.submit({ design: el.dataset.design, name: el.dataset.name }, `Use ${el.dataset.name}`);
+            } catch {
+              busy = false;
+              cards.forEach((item) => { item.disabled = false; });
+            }
+          });
+        });
+
+        const prior = window.openchamber?.answer;
+        if (prior?.design) {
+          const match = cards.find((el) => el.dataset.design === prior.design);
+          if (match) match.style.borderColor = "var(--primary)";
+        }
+      })();
+    </script>
+  </body>
+</html>

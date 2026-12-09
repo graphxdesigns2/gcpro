@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GCPro popup — four count styles</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --page: #e8eef5;
+        --bg: #f3f5f9;
+        --surface: #ffffff;
+        --text: #16263b;
+        --muted: #5e7086;
+        --line: #e4e9f0;
+        --blue: #2f6fed;
+        --blue-soft: #eaf1fe;
+        --track: #bcc7d4;
+        --icon: #5a6d84;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page: #0f1216;
+          --bg: #171b20;
+          --surface: #20252c;
+          --text: #e9eef4;
+          --muted: #a3afbd;
+          --line: #2e353e;
+          --blue: #7fb0ff;
+          --blue-soft: #233248;
+          --track: #5d6876;
+          --icon: #a9b6c6;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 26px 24px 34px;
+        background: var(--page);
+        color: var(--text);
+        font: 13px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .sprite {
+        display: none;
+      }
+
+      svg.icon {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      header.page-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        margin: 0 0 20px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .page-head p {
+        margin: 5px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .tag {
+        flex: none;
+        padding: 7px 11px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px 18px;
+      }
+
+      figure {
+        margin: 0;
+        min-width: 0;
+      }
+
+      figcaption {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        margin: 0 0 9px;
+        padding: 0 2px;
+      }
+
+      .num {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        background: #172c48;
+        color: #ffffff;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .num {
+          background: var(--blue-soft);
+          color: var(--blue);
+        }
+      }
+
+      figure h2 {
+        margin: 1px 0 0;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      figure .why {
+        margin: 2px 0 0;
+        color: var(--muted);
+        font-size: 11.5px;
+        line-height: 1.4;
+      }
+
+      .stage {
+        padding: 10px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: color-mix(in srgb, var(--surface) 45%, transparent);
+        overflow-x: auto;
+      }
+
+      .mini {
+        width: 420px;
+        margin: 0 auto;
+        padding: 14px 16px 12px;
+        border-radius: 12px;
+        background: var(--bg);
+        color: var(--text);
+        box-shadow:
+          0 12px 28px rgba(16, 32, 48, 0.12),
+          0 1px 3px rgba(16, 32, 48, 0.07);
+      }
+
+      .mini-head {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 0 1px 12px;
+      }
+
+      .mark {
+        flex: none;
+        display: block;
+        width: 30px;
+        height: 30px;
+      }
+
+      .mini-title {
+        display: flex;
+        align-items: baseline;
+        gap: 7px;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+      }
+
+      .mini-title span {
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .mini-sub {
+        margin-top: 1px;
+        color: var(--muted);
+        font-size: 10.5px;
+      }
+
+      .label-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 10px 2px 6px;
+      }
+
+      .label {
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .list {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+        overflow: hidden;
+      }
+
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 12px;
+        border-top: 1px solid var(--line);
+        font-size: 12.5px;
+        font-weight: 500;
+      }
+
+      .row:first-child {
+        border-top: 0;
+      }
+
+      .row .ic {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        color: var(--icon);
+      }
+
+      .row .ic svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .switch {
+        position: relative;
+        flex: none;
+        width: 32px;
+        height: 19px;
+        margin-left: auto;
+        border-radius: 999px;
+        background: var(--track);
+      }
+
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 2.5px;
+        left: 2.5px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+      }
+
+      .switch.on {
+        background: var(--blue);
+      }
+
+      .switch.on::after {
+        transform: translateX(13px);
+      }
+
+      /* Count styles ------------------------------------------------------- */
+
+      .count {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .count-text {
+        color: var(--muted);
+        font-size: 10.5px;
+        font-weight: 700;
+      }
+
+      .count-text.strong {
+        color: var(--text);
+      }
+
+      .pips {
+        display: inline-flex;
+        gap: 3px;
+      }
+
+      .pips i {
+        display: block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--track);
+      }
+
+      .pips i.on {
+        background: var(--blue);
+      }
+
+      .ring {
+        position: relative;
+        display: inline-grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: conic-gradient(var(--blue) 37.5%, var(--track) 0);
+      }
+
+      .ring::before {
+        content: "";
+        position: absolute;
+        inset: 3px;
+        border-radius: 50%;
+        background: var(--bg);
+      }
+
+      .ring b {
+        position: relative;
+        color: var(--text);
+        font-size: 8px;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .meter {
+        display: inline-block;
+        width: 56px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--track);
+        overflow: hidden;
+      }
+
+      .meter i {
+        display: block;
+        width: 37.5%;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--blue);
+      }
+
+      .plain {
+        gap: 5px;
+        color: var(--muted);
+        font-size: 10.5px;
+        font-weight: 600;
+      }
+
+      .plain-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--blue);
+      }
+
+      @media (max-width: 900px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 520px) {
+        body {
+          padding: 18px;
+        }
+
+        header.page-head {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .mini {
+          width: 100%;
+          min-width: 290px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-top" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></symbol>
+      <symbol id="i-note" viewBox="0 0 24 24"><path d="M12 4v16"/><path d="M5.5 8l13 8"/><path d="M18.5 8l-13 8"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+    </svg>
+
+    <header class="page-head">
+      <div>
+        <h1>Four count styles</h1>
+        <p>All sit to the right of “Enhancements”. Shown with three of eight on.</p>
+      </div>
+      <div class="tag">Count only</div>
+    </header>
+
+    <div class="grid">
+      <figure>
+        <figcaption>
+          <span class="num">01</span>
+          <div>
+            <h2>Pips</h2>
+            <p class="why">One dot per enhancement. Filled dots show what is on.</p>
+          </div>
+        </figcaption>
+        <div class="stage">
+          <div class="mini">
+            <div class="mini-head">
+              <img class="mark" src="../../icons/icon.svg" alt="" />
+              <div>
+                <div class="mini-title">GCPro <span>v0.4.2</span></div>
+                <div class="mini-sub">by Angelo Destro</div>
+              </div>
+            </div>
+            <div class="label-row">
+              <span class="label">Enhancements</span>
+              <span class="count">
+                <span class="pips" aria-hidden="true">
+                  <i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i>
+                </span>
+                <span class="count-text">3 on</span>
+              </span>
+            </div>
+            <div class="list">
+              <div class="row"><span class="ic"><svg class="icon"><use href="#i-top" /></svg></span>Date modified at top<span class="switch on"></span></div>
+              <div class="row"><span class="ic"><svg class="icon"><use href="#i-note" /></svg></span>Red footnotes<span class="switch"></span></div>
+              <div class="row"><span class="ic"><svg class="icon"><use href="#i-link" /></svg></span>Copy anchor links<span class="switch on"></span></div>
+            </div>
+          </div>
+        </div>
+      </figure>
+
+      <figure>
+        <figcaption>
+          <span class="num">02</span>
+          <div>
+            <h2>Ring</h2>
+            <p class="why">A small circular gauge with the active number inside.</p>
+          </div>
+        </figcaption>
+        <div class="stage">
+          <div class="mini">
+            <div class="mini-head">
+              <img class="mark" src="../../icons/icon.svg" alt="" />
+              <div>
+                <div class="mini-title">GCPro <span>v0.4.2</span></div>
+                <div class="mini-sub">by Angelo Destro</div>
+              </div>
+            </div>
+            <div class="label-row">
+              <span class="label">Enhancements</span>
+              <span class="count">
+                <span class="ring" aria-hidden="true"><b>3</b></span>
+                <span class="count-text">of 8</span>
+              </span>
+            </div>
+            <div class="list">
+              <div class="row"><span class="ic"><svg class="icon"><use href="#i-top" /></svg></span>Date modified at top<span class="switch on"></span></div>
+              <div class="row"><span class="ic"><svg class="icon"><use href="#i-note" /></svg></span>Red footnotes<span class="switch"></span></div>
+              <div class="row"><span class="ic"><svg class="icon"><use href="#i-link" /></svg></span>Copy anchor links<span class="switch on"></span></div>
+            </div>
+          </div>
+        </div>
+      </figure>
+
+      <figure>
+        <figcaption>
+          <span class="num">03</span>
+          <div>
+            <h2>Meter</h2>
+            <p class="why">A slim progress bar with a compact fraction.</p>
+          </div>
+        </figcaption>
+        <div class="stage">
+          <div class="mini">
+            <div class="mini-head">
+              <img class="mark" src="../../icons/icon.svg" alt="" />
+              <div>
+                <div class="mini-title">GCPro <span>v0.4.2</span></div>
+                <div class="mini-sub">by Angelo Destro</div>
+              </div>
+            </div>
+            <div class="label-row">
+              <span class="label">Enhancements</span>
+              <span class="count">
+                <span class="meter" aria-hidden="true"><i></i></span>
+                <span class="count-text strong">3/8</span>
+              </span>
+            </div>
+            <div class="list">
+              <div class="row"><span class="ic"><svg class="icon"><use href="#i-top" /></svg></span>Date modified at top<span class="switch on"></span></div>
+              <div class="row"><span class="ic"><svg class="icon"><use href="#i-note" /></svg></span>Red footnotes<span class="switch"></span></div>
+              <div class="row"><span class="ic"><svg class="icon"><use href="#i-link" /></svg></span>Copy anchor links<span class="switch on"></span></div>
+            </div>
+          </div>
+        </div>
+      </figure>
+
+      <figure>
+        <figcaption>
+          <span class="num">04</span>
+          <div>
+            <h2>Plain</h2>
+            <p class="why">Quiet text with a dot. No pill, no bar, no box.</p>
+          </div>
+        </figcaption>
+        <div class="stage">
+          <div class="mini">
+            <div class="mini-head">
+              <img class="mark" src="../../icons/icon.svg" alt="" />
+              <div>
+                <div class="mini-title">GCPro <span>v0.4.2</span></div>
+                <div class="mini-sub">by Angelo Destro</div>
+              </div>
+            </div>
+            <div class="label-row">
+              <span class="label">Enhancements</span>
+              <span class="count plain">
+                <span class="plain-dot" aria-hidden="true"></span>
+                <span>3 active</span>
+              </span>
+            </div>
+            <div class="list">
+              <div class="row"><span class="ic"><svg class="icon"><use href="#i-top" /></svg></span>Date modified at top<span class="switch on"></span></div>
+              <div class="row"><span class="ic"><svg class="icon"><use href="#i-note" /></svg></span>Red footnotes<span class="switch"></span></div>
+              <div class="row"><span class="ic"><svg class="icon"><use href="#i-link" /></svg></span>Copy anchor links<span class="switch on"></span></div>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </body>
+</html>

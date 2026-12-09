@@ -1,0 +1,15 @@
+{
+  "name": "gcpro",
+  "version": "0.4.3",
+  "private": true,
+  "description": "Unofficial enhancements for canada.ca (Firefox extension)",
+  "scripts": {
+    "start": "web-ext run --source-dir .",
+    "demo": "node demo/serve.mjs",
+    "lint": "web-ext lint --source-dir .",
+    "build": "web-ext build --source-dir . --overwrite-dest"
+  },
+  "devDependencies": {
+    "web-ext": "^10.8.0"
+  }
+}

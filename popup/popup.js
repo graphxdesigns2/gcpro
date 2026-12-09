@@ -1,0 +1,522 @@
+"use strict";
+
+/** Keep in sync with DEFAULTS in src/content.js. */
+const DEFAULTS = {
+  darkMode: false,
+  dateAtTop: false,
+  redFootnotes: false,
+  backToTop: false,
+  anchorLinks: false,
+  linkChecker: false,
+  environmentSwitcher: false,
+  pageHealth: false,
+};
+
+const KEYS = Object.keys(DEFAULTS);
+const CANADA_ORIGINS = ["*://*.canada.ca/*"];
+const ALL_ORIGINS = ["*://*/*"];
+
+const darkWarning = document.getElementById("darkModeWarning");
+const darkWarningProceed = document.getElementById("darkModeWarningProceed");
+const darkWarningCancel = document.getElementById("darkModeWarningCancel");
+const darkInput = document.getElementById("darkMode");
+
+/** The theme restyles WET 4 components, so ask before enabling it. */
+function askDarkTheme() {
+  if (!darkWarning || typeof darkWarning.showModal !== "function") return false;
+  darkWarning.returnValue = "";
+  darkWarning.showModal();
+  darkWarningProceed?.focus();
+  return true;
+}
+
+darkWarningProceed?.addEventListener("click", () => darkWarning.close("proceed"));
+darkWarningCancel?.addEventListener("click", () => darkWarning.close("cancel"));
+
+// Proceed keeps the switch on. Cancel or Esc leaves the theme off.
+darkWarning?.addEventListener("close", async () => {
+  if (!darkInput) return;
+  if (darkWarning.returnValue !== "proceed") darkInput.checked = false;
+  darkWarning.returnValue = "";
+  updateStatus();
+  await browser.storage.local.set({ darkMode: darkInput.checked });
+  refreshAccess();
+  darkInput.focus();
+});
+
+/** Reflect how many enhancements are switched on. */
+function updateStatus() {
+  const inputs = KEYS.map((key) => document.getElementById(key)).filter(Boolean);
+  const total = inputs.length;
+  const active = inputs.filter((input) => input.checked).length;
+
+  const count = document.getElementById("activeCount");
+  const totalLabel = document.getElementById("totalCount");
+  const fill = document.getElementById("progressFill");
+  const bar = document.getElementById("progress");
+
+  if (count) count.textContent = String(active);
+  if (totalLabel) totalLabel.textContent = String(total);
+  if (fill) fill.style.width = `${total ? (active / total) * 100 : 0}%`;
+  if (bar) {
+    bar.setAttribute("aria-valuemax", String(total));
+    bar.setAttribute("aria-valuenow", String(active));
+  }
+}
+
+function showVersion() {
+  const label = document.getElementById("version");
+  if (!label) return;
+
+  try {
+    const version = browser.runtime.getManifest().version;
+    if (version) label.textContent = `v${version}`;
+  } catch {
+    // Keep the static fallback when the runtime API is unavailable.
+  }
+}
+
+async function load() {
+  let settings;
+  try {
+    settings = await browser.storage.local.get(DEFAULTS);
+  } catch {
+    settings = { ...DEFAULTS };
+  }
+
+  for (const key of KEYS) {
+    const input = document.getElementById(key);
+    if (input) input.checked = Boolean(settings[key]);
+  }
+
+  updateStatus();
+  refreshAccess();
+}
+
+const grantAccess = document.getElementById("grantAccess");
+const checkExternal = document.getElementById("checkExternal");
+
+/** Ask the open canada.ca tab to test the links it skipped before. */
+async function rescanActiveTab() {
+  try {
+    const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+    if (tab?.id) {
+      await browser.tabs.sendMessage(tab.id, { type: "gcpro:rescan-links" });
+    }
+  } catch {
+    // The tab may not run the content script; the next page load will rescan.
+  }
+}
+
+const reloadCache = document.getElementById("reloadCache");
+
+/** Reload the active tab bypassing the cache, so a changed page loads fresh. */
+async function reloadActiveTabBypassingCache() {
+  try {
+    const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.id) return;
+    await browser.tabs.reload(tab.id, { bypassCache: true });
+    window.close();
+  } catch {
+    // The tab may not be reloadable; leave the popup open to say so.
+  }
+}
+
+reloadCache?.addEventListener("click", reloadActiveTabBypassingCache);
+
+/** Show each access prompt only while the checker is on and its grant is missing. */
+async function refreshAccess() {
+  const checker = document.getElementById("linkChecker");
+  const active = Boolean(checker?.checked);
+  let canada = true;
+  let all = true;
+
+  if (browser.permissions?.contains) {
+    try {
+      canada = await browser.permissions.contains({ origins: CANADA_ORIGINS });
+      all = await browser.permissions.contains({ origins: ALL_ORIGINS });
+    } catch {
+      canada = true;
+      all = true;
+    }
+  }
+
+  // All-sites access also covers canada.ca, so either grant hides its row.
+  if (grantAccess) grantAccess.hidden = !active || canada || all;
+  if (checkExternal) checkExternal.hidden = !active || all;
+}
+
+grantAccess?.addEventListener("click", async () => {
+  if (!browser.permissions?.request) return;
+  grantAccess.disabled = true;
+  try {
+    await browser.permissions.request({ origins: CANADA_ORIGINS });
+  } catch {
+    // A dismissed prompt leaves the checker working on the current site.
+  } finally {
+    grantAccess.disabled = false;
+    refreshAccess();
+    rescanActiveTab();
+  }
+});
+
+checkExternal?.addEventListener("click", async () => {
+  if (!browser.permissions?.request) return;
+  checkExternal.disabled = true;
+  try {
+    await browser.permissions.request({ origins: ALL_ORIGINS });
+  } catch {
+    // A dismissed prompt leaves external links counted as skipped.
+  } finally {
+    checkExternal.disabled = false;
+    refreshAccess();
+    rescanActiveTab();
+  }
+});
+
+document.addEventListener("change", async (event) => {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement) || !KEYS.includes(input.id)) return;
+
+  // Dark theme changes the page's WET 4 styling, so make the user acknowledge
+  // that before the setting is saved. Esc closes the dialog and leaves it off.
+  if (input.id === "darkMode" && input.checked && askDarkTheme()) {
+    updateStatus();
+    return;
+  }
+
+  // Ask while the click still counts as a user gesture. Firefox treats host
+  // permissions as optional, and without this access a request to another
+  // canada.ca subdomain is blocked by CORS and looks like a dead link. The
+  // checker is meant to cover the page's external links too, so both grants
+  // are requested together and the user answers one prompt.
+  let request = null;
+  if (
+    input.id === "linkChecker" &&
+    input.checked &&
+    browser.permissions?.request
+  ) {
+    request = browser.permissions
+      .request({ origins: [...CANADA_ORIGINS, ...ALL_ORIGINS] })
+      .catch(() => false);
+  }
+
+  await browser.storage.local.set({ [input.id]: input.checked });
+  updateStatus();
+  await request;
+  refreshAccess();
+  if (input.id === "linkChecker" && input.checked) rescanActiveTab();
+});
+
+/* In-popup tour ----------------------------------------------------------- */
+
+const FEATURE_COPY = {
+  dateAtTop:
+    "Moves the date modified to the top of the page, so you can see it at a glance. The date itself doesn't change, and the rest of the page stays as it is.",
+  redFootnotes:
+    "Highlights footnote markers in red, both in the body and beside each note, so they stand out instead of blending in with the content.",
+  anchorLinks:
+    "Adds a link button next to every content heading that has an anchor. Clicking it copies that heading's anchor link to your clipboard.",
+  darkMode:
+    "Gives canada.ca pages a dark colour scheme for lower-light reading. A confirmation prompt appears before it applies because the theme overrides WET 4 styling and the Page health enhancement may report false positives.",
+  backToTop:
+    "As you scroll down, a back-to-top button appears in the right corner of your screen. Clicking it jumps back to the start and puts focus on the title.",
+  environmentSwitcher:
+    "Adds a movable Live / Preview bar that stays on screen. It shows which environment you are viewing and can switch between the two.",
+  linkChecker:
+    "Checks every link on the page and flags any that are broken, with a status badge that reports the results and a list you can open for details. A permission prompt appears when you switch it on, so links to other domains can be checked as well.",
+  pageHealth:
+    "Grades the page across metadata, structure, accessibility and content checks, then shows the result as a percentage badge. Open it for a checklist grouped by area; clicking an item jumps to the matching element on the page and highlights it.",
+};
+
+const tourStart = document.getElementById("tourStart");
+const tourScrim = document.getElementById("tourScrim");
+const tourShade = document.getElementById("tourShade");
+const tourShadePath = document.getElementById("tourShadePath");
+const tourSpot = document.getElementById("tourSpot");
+const tourCard = document.getElementById("tourCard");
+const tourStepLabel = document.getElementById("tourStep");
+const tourExit = document.getElementById("tourExit");
+const tourIcon = document.getElementById("tourIcon");
+const tourTitle = document.getElementById("tourTitle");
+const tourCopy = document.getElementById("tourCopy");
+const tourDots = document.getElementById("tourDots");
+const tourBack = document.getElementById("tourBack");
+const tourNext = document.getElementById("tourNext");
+
+let tourSteps = [];
+let tourIndex = -1;
+
+function tourIconNode(id) {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(NS, "use");
+  use.setAttribute("href", `#${id}`);
+  svg.append(use);
+  return svg;
+}
+
+function iconOf(element) {
+  return element?.querySelector("use")?.getAttribute("href")?.slice(1) || "i-book";
+}
+
+/** Build the tour in popup order. */
+function buildTourSteps() {
+  const steps = [
+    {
+      center: true,
+      icon: "i-book",
+      title: "Welcome to GCPro",
+      copy:
+        "GCPro is an unofficial Firefox extension that makes canada.ca pages easier to read and work with. It adds optional improvements on top of the site without altering its content.",
+    },
+    {
+      el: document.querySelector(".hero"),
+      icon: "i-compare",
+      title: "Compare EN / FR",
+      copy:
+        "Opens the page and its other language version in a split view. The two sides scroll together, and an issues panel summarises the differences.",
+    },
+  ];
+
+  for (const row of document.querySelectorAll(".list .row")) {
+    const input = row.querySelector("input");
+    const name = row.querySelector(".name")?.textContent;
+    if (!input || !name) continue;
+    steps.push({
+      el: row,
+      icon: iconOf(row),
+      title: name,
+      copy: FEATURE_COPY[input.id] || "",
+    });
+  }
+
+  steps.push({
+    el: document.querySelector(".foot"),
+    icon: "i-help",
+    title: "Bug reporting",
+    copy:
+      "Spotted something wrong, or have a feature in mind? The footer shows where to report it. Include the page address and what went wrong, or describe the feature you'd like added.",
+  });
+
+  steps.push({
+    center: true,
+    icon: "i-book",
+    title: "That's it",
+    copy:
+      "You've seen all of GCPro. Open this tour again any time, and switch enhancements on or off as you need them.",
+  });
+
+  return steps.filter((step) => step.center || Boolean(step.el));
+}
+
+function targetOf(step) {
+  return step?.el || null;
+}
+
+/** Scroll a target into view only when the card would otherwise hide it. */
+function revealTarget(step) {
+  const target = targetOf(step);
+  if (!target) return;
+  const rect = target.getBoundingClientRect();
+  if (rect.top < 8 || rect.bottom > window.innerHeight - 8) {
+    target.scrollIntoView({ block: "center", behavior: "auto" });
+  }
+}
+
+/** Blur and dim everything except an optional target cut-out. */
+function setShade(hole) {
+  if (!tourShade) return;
+  tourShade.hidden = false;
+
+  if (!hole) {
+    tourShade.style.clipPath = "";
+    tourShadePath?.setAttribute("d", "");
+    return;
+  }
+
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const x1 = Math.max(0, Math.min(width, hole.left));
+  const y1 = Math.max(0, Math.min(height, hole.top));
+  const x2 = Math.max(0, Math.min(width, hole.right));
+  const y2 = Math.max(0, Math.min(height, hole.bottom));
+
+  if (x2 - x1 < 1 || y2 - y1 < 1) {
+    tourShade.style.clipPath = "";
+    tourShadePath?.setAttribute("d", "");
+    return;
+  }
+
+  tourShadePath?.setAttribute(
+    "d",
+    `M0 0H${width}V${height}H0Z M${x1} ${y1}H${x2}V${y2}H${x1}Z`
+  );
+  tourShade.style.clipPath = "url(#tourShadeClip)";
+}
+
+function positionTour() {
+  const step = tourSteps[tourIndex];
+  if (!step) return;
+
+  const width = tourCard.offsetWidth || 300;
+  const height = tourCard.offsetHeight || 150;
+
+  // The intro is a plain welcome card: no spotlight, centred in the popup.
+  if (step.center) {
+    const margin = 8;
+    tourSpot.hidden = true;
+    setShade(null);
+    tourCard.style.left = `${Math.max(margin, (window.innerWidth - width) / 2)}px`;
+    tourCard.style.top = `${Math.max(margin, (window.innerHeight - height) / 2)}px`;
+    return;
+  }
+
+  const target = targetOf(step);
+  if (!target) return;
+
+  const rect = target.getBoundingClientRect();
+  const pad = 6;
+  const top = Math.max(4, rect.top - pad);
+  const left = Math.max(4, rect.left - pad);
+  const right = Math.min(window.innerWidth - 4, rect.right + pad);
+  const bottom = Math.min(window.innerHeight - 4, rect.bottom + pad);
+
+  if (right - left >= 4 && bottom - top >= 4) {
+    tourSpot.hidden = false;
+    tourSpot.style.top = `${top}px`;
+    tourSpot.style.left = `${left}px`;
+    tourSpot.style.width = `${right - left}px`;
+    tourSpot.style.height = `${bottom - top}px`;
+    setShade({ top, left, right, bottom });
+  } else {
+    tourSpot.hidden = true;
+    setShade(null);
+  }
+
+  const margin = 8;
+  const gap = 10;
+  const below = rect.bottom + gap;
+  const above = rect.top - gap - height;
+
+  let cardTop;
+  if (below + height <= window.innerHeight - margin) cardTop = below;
+  else if (above >= margin) cardTop = above;
+  else cardTop = Math.max(margin, window.innerHeight - height - margin);
+
+  const cardLeft = Math.max(
+    margin,
+    Math.min(rect.left, window.innerWidth - width - margin)
+  );
+
+  tourCard.style.top = `${cardTop}px`;
+  tourCard.style.left = `${cardLeft}px`;
+}
+
+function showTourStep(index) {
+  if (!tourSteps.length) return;
+  tourIndex = Math.max(0, Math.min(index, tourSteps.length - 1));
+  const step = tourSteps[tourIndex];
+
+  tourStepLabel.textContent = `Step ${tourIndex + 1} of ${tourSteps.length}`;
+  tourTitle.textContent = step.title;
+  tourCopy.textContent = step.copy;
+  tourIcon.replaceChildren(tourIconNode(step.icon));
+  tourBack.disabled = tourIndex === 0;
+  tourNext.textContent = tourIndex === tourSteps.length - 1 ? "Done" : "Next";
+  [...tourDots.children].forEach((dot, dotIndex) => {
+    dot.classList.toggle("is-on", dotIndex <= tourIndex);
+    dot.classList.toggle("is-current", dotIndex === tourIndex);
+  });
+
+  revealTarget(step);
+  positionTour();
+  requestAnimationFrame(positionTour);
+}
+
+function startTour() {
+  tourSteps = buildTourSteps();
+  if (!tourSteps.length) return;
+
+  tourDots.replaceChildren(
+    ...tourSteps.map(() => {
+      const dot = document.createElement("span");
+      dot.className = "tour-dot";
+      return dot;
+    })
+  );
+
+  tourStart.hidden = true;
+  if (reloadCache) reloadCache.hidden = true;
+  tourScrim.hidden = false;
+  tourCard.hidden = false;
+  showTourStep(0);
+  tourNext.focus();
+}
+
+function endTour(restoreFocus = true) {
+  tourSteps = [];
+  tourIndex = -1;
+  tourStart.hidden = false;
+  if (reloadCache) reloadCache.hidden = false;
+  tourScrim.hidden = true;
+  tourShade.hidden = true;
+  tourShade.style.clipPath = "";
+  tourShadePath?.setAttribute("d", "");
+  tourSpot.hidden = true;
+  tourCard.hidden = true;
+  if (restoreFocus) tourStart.focus();
+}
+
+tourStart?.addEventListener("click", startTour);
+tourExit?.addEventListener("click", () => endTour());
+tourScrim?.addEventListener("click", () => endTour());
+tourBack?.addEventListener("click", () => {
+  if (tourIndex > 0) showTourStep(tourIndex - 1);
+});
+tourNext?.addEventListener("click", () => {
+  if (tourIndex < 0) return;
+  if (tourIndex === tourSteps.length - 1) endTour();
+  else showTourStep(tourIndex + 1);
+});
+window.addEventListener("scroll", positionTour, { passive: true });
+window.addEventListener("resize", positionTour);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && tourIndex >= 0) endTour();
+  if (event.key !== "Tab" || tourIndex < 0) return;
+
+  const focusable = [...tourCard.querySelectorAll("button:not([disabled])")];
+  if (!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+});
+
+const compareButton = document.getElementById("compare");
+const compareError = document.getElementById("compareError");
+
+compareButton?.addEventListener("click", async () => {
+  if (compareError) compareError.hidden = true;
+  compareButton.disabled = true;
+
+  try {
+    const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.id) throw new Error("No active tab");
+    await browser.tabs.sendMessage(tab.id, { type: "gcpro:compare" });
+    window.close();
+  } catch {
+    compareButton.disabled = false;
+    if (compareError) compareError.hidden = false;
+  }
+});
+
+showVersion();
+load();

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="GCPro">
+  <defs>
+    <radialGradient id="tile" cx="42%" cy="34%" r="82%">
+      <stop offset="0" stop-color="#0a1630"/>
+      <stop offset=".52" stop-color="#070e20"/>
+      <stop offset=".82" stop-color="#040914"/>
+      <stop offset="1" stop-color="#03060e"/>
+    </radialGradient>
+
+    <linearGradient id="eye" x1=".14" y1="0" x2=".92" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".48" stop-color="#f2f9ff"/>
+      <stop offset=".82" stop-color="#d8eaff"/>
+      <stop offset="1" stop-color="#b6d7f6"/>
+    </linearGradient>
+
+    <linearGradient id="iris" x1=".18" y1="1" x2=".88" y2="0">
+      <stop offset="0" stop-color="#16c2f2"/>
+      <stop offset=".46" stop-color="#168df7"/>
+      <stop offset="1" stop-color="#1b45e6"/>
+    </linearGradient>
+
+    <linearGradient id="cornerTL" x1="0" y1="0" x2=".2" y2="1">
+      <stop offset="0" stop-color="#39e2ff"/>
+      <stop offset=".55" stop-color="#21cbf8"/>
+      <stop offset="1" stop-color="#0fa9f2"/>
+    </linearGradient>
+
+    <linearGradient id="cornerTR" x1="0" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="#2c8dff"/>
+      <stop offset=".5" stop-color="#5468f8"/>
+      <stop offset="1" stop-color="#9141ef"/>
+    </linearGradient>
+
+    <linearGradient id="cornerBL" x1="0" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="#1a9df8"/>
+      <stop offset=".55" stop-color="#2478fa"/>
+      <stop offset="1" stop-color="#3564ff"/>
+    </linearGradient>
+
+    <linearGradient id="cornerBR" x1="0" y1="0" x2=".85" y2="1">
+      <stop offset="0" stop-color="#a34cf4"/>
+      <stop offset=".55" stop-color="#bd4cf2"/>
+      <stop offset="1" stop-color="#d44eef"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="128" height="128" rx="26" fill="url(#tile)"/>
+  <rect x="1" y="1" width="126" height="126" rx="25" fill="none" stroke="#4a6b9e" stroke-opacity=".2" stroke-width="1.5"/>
+
+  <g fill="none" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M46 24H31Q21 24 21 34V46" stroke="url(#cornerTL)"/>
+    <path d="M82 24H97Q107 24 107 34V46" stroke="url(#cornerTR)"/>
+    <path d="M21 82V94Q21 104 31 104H46" stroke="url(#cornerBL)"/>
+    <path d="M107 82V94Q107 104 97 104H82" stroke="url(#cornerBR)"/>
+  </g>
+
+  <path d="M21 63C39 39 89 39 107 63C89 87 39 87 21 63Z" fill="url(#eye)"/>
+  <circle cx="64" cy="63.5" r="19.4" fill="url(#iris)"/>
+  <circle cx="64" cy="64.6" r="11.4" fill="#050b1c"/>
+  <circle cx="70.4" cy="57.4" r="4.7" fill="#ffffff"/>
+</svg>

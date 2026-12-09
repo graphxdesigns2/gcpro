@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="GCPro">
+  <defs>
+    <radialGradient id="tile" cx="45%" cy="38%" r="78%">
+      <stop offset="0" stop-color="#1d3050"/>
+      <stop offset=".45" stop-color="#101c30"/>
+      <stop offset=".78" stop-color="#070d17"/>
+      <stop offset="1" stop-color="#04070d"/>
+    </radialGradient>
+    <linearGradient id="leafBase" x1="0" y1="0" x2=".55" y2="1">
+      <stop offset="0" stop-color="#ff6152"/>
+      <stop offset=".38" stop-color="#f3271a"/>
+      <stop offset=".72" stop-color="#cf120b"/>
+      <stop offset="1" stop-color="#a80703"/>
+    </linearGradient>
+    <linearGradient id="leafShade" gradientUnits="userSpaceOnUse" x1="74" y1="0" x2="126" y2="0">
+      <stop offset="0" stop-color="#6e0000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#6e0000" stop-opacity=".55"/>
+    </linearGradient>
+    <radialGradient id="leafSheen" gradientUnits="userSpaceOnUse" cx="42" cy="24" r="58">
+      <stop offset="0" stop-color="#ffe3dc" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#ffe3dc" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="metal" gradientUnits="userSpaceOnUse" x1="22" y1="52" x2="64" y2="114">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".32" stop-color="#eef5fd"/>
+      <stop offset=".58" stop-color="#c9d8e9"/>
+      <stop offset=".82" stop-color="#93a9c2"/>
+      <stop offset="1" stop-color="#d9e4f1"/>
+    </linearGradient>
+    <radialGradient id="hole" cx="50%" cy="40%" r="62%">
+      <stop offset="0" stop-color="#060c16"/>
+      <stop offset="1" stop-color="#16263e"/>
+    </radialGradient>
+    <clipPath id="leafClip">
+      <path transform="translate(10.87 -1.52) scale(0.0263027)" d="m2490 4430-45-863a95 95 0 0 1 111-98l859 151-116-320a65 65 0 0 1 20-73l941-762-212-99a65 65 0 0 1-34-79l186-572-542 115a65 65 0 0 1-73-38l-105-247-423 454a65 65 0 0 1-111-57l204-1052-327 189a65 65 0 0 1-91-27l-332-652-332 652a65 65 0 0 1-91 27l-327-189 204 1052a65 65 0 0 1-111 57l-423-454-105 247a65 65 0 0 1-73 38l-542-115 186 572a65 65 0 0 1-34 79l-212 99 941 762a65 65 0 0 1 20 73l-116 320 859-151a95 95 0 0 1 111 98l-45 863z"/>
+    </clipPath>
+  </defs>
+
+  <rect width="128" height="128" rx="28" fill="url(#tile)"/>
+  <rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#4a6b9e" stroke-opacity=".22" stroke-width="1.5"/>
+
+  <path transform="translate(10.87 -1.52) scale(0.0263027)" fill="none" stroke="#ff2a17" stroke-width="170" stroke-opacity=".2" d="m2490 4430-45-863a95 95 0 0 1 111-98l859 151-116-320a65 65 0 0 1 20-73l941-762-212-99a65 65 0 0 1-34-79l186-572-542 115a65 65 0 0 1-73-38l-105-247-423 454a65 65 0 0 1-111-57l204-1052-327 189a65 65 0 0 1-91-27l-332-652-332 652a65 65 0 0 1-91 27l-327-189 204 1052a65 65 0 0 1-111 57l-423-454-105 247a65 65 0 0 1-73 38l-542-115 186 572a65 65 0 0 1-34 79l-212 99 941 762a65 65 0 0 1 20 73l-116 320 859-151a95 95 0 0 1 111 98l-45 863z"/>
+  <path transform="translate(10.87 -1.52) scale(0.0263027)" fill="url(#leafBase)" d="m2490 4430-45-863a95 95 0 0 1 111-98l859 151-116-320a65 65 0 0 1 20-73l941-762-212-99a65 65 0 0 1-34-79l186-572-542 115a65 65 0 0 1-73-38l-105-247-423 454a65 65 0 0 1-111-57l204-1052-327 189a65 65 0 0 1-91-27l-332-652-332 652a65 65 0 0 1-91 27l-327-189 204 1052a65 65 0 0 1-111 57l-423-454-105 247a65 65 0 0 1-73 38l-542-115 186 572a65 65 0 0 1-34 79l-212 99 941 762a65 65 0 0 1 20 73l-116 320 859-151a95 95 0 0 1 111 98l-45 863z"/>
+
+  <g clip-path="url(#leafClip)">
+    <rect x="74" y="0" width="54" height="128" fill="url(#leafShade)"/>
+    <rect width="128" height="128" fill="url(#leafSheen)"/>
+  </g>
+
+  <path transform="translate(10.87 -1.52) scale(0.0263027)" fill="none" stroke="#ffd2ca" stroke-width="52" stroke-opacity=".92" d="m2490 4430-45-863a95 95 0 0 1 111-98l859 151-116-320a65 65 0 0 1 20-73l941-762-212-99a65 65 0 0 1-34-79l186-572-542 115a65 65 0 0 1-73-38l-105-247-423 454a65 65 0 0 1-111-57l204-1052-327 189a65 65 0 0 1-91-27l-332-652-332 652a65 65 0 0 1-91 27l-327-189 204 1052a65 65 0 0 1-111 57l-423-454-105 247a65 65 0 0 1-73 38l-542-115 186 572a65 65 0 0 1-34 79l-212 99 941 762a65 65 0 0 1 20 73l-116 320 859-151a95 95 0 0 1 111 98l-45 863z"/>
+
+  <g transform="translate(2.6 3.2)" opacity=".4">
+    <circle cx="38" cy="84" r="17" fill="none" stroke="#000000" stroke-width="17.4"/>
+    <g fill="#000000">
+      <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5"/>
+      <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(45 38 84)"/>
+      <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(90 38 84)"/>
+      <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(135 38 84)"/>
+      <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(180 38 84)"/>
+      <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(225 38 84)"/>
+      <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(270 38 84)"/>
+      <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(315 38 84)"/>
+    </g>
+  </g>
+
+  <circle cx="38" cy="84" r="11" fill="url(#hole)"/>
+
+  <circle cx="38" cy="84" r="17" fill="none" stroke="#08111f" stroke-width="17.4"/>
+  <g fill="#08111f" stroke="#08111f" stroke-width="3.4">
+    <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5"/>
+    <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(45 38 84)"/>
+    <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(90 38 84)"/>
+    <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(135 38 84)"/>
+    <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(180 38 84)"/>
+    <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(225 38 84)"/>
+    <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(270 38 84)"/>
+    <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(315 38 84)"/>
+  </g>
+
+  <path d="M31.64 77.64 A9 9 0 0 1 44.36 77.64" fill="none" stroke="#ff3b2b" stroke-width="2.2" stroke-opacity=".55" stroke-linecap="round"/>
+
+  <circle cx="38" cy="84" r="17" fill="none" stroke="url(#metal)" stroke-width="14"/>
+  <g fill="url(#metal)">
+    <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5"/>
+    <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(45 38 84)"/>
+    <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(90 38 84)"/>
+    <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(135 38 84)"/>
+    <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(180 38 84)"/>
+    <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(225 38 84)"/>
+    <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(270 38 84)"/>
+    <rect x="31.25" y="55.5" width="13.5" height="8.5" rx="2.5" transform="rotate(315 38 84)"/>
+  </g>
+
+  <path d="M16.4 76.1 A23 23 0 0 1 55.6 69.2" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-opacity=".55" stroke-linecap="round"/>
+  <path d="M47.6 87.5 A10.2 10.2 0 0 1 28.4 87.5" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-opacity=".55" stroke-linecap="round"/>
+</svg>

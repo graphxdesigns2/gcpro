@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GCPro popup — 03 Tile grid</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f3f5f9;
+        --surface: #ffffff;
+        --text: #16263b;
+        --muted: #5f7187;
+        --line: #e4e9f0;
+        --blue: #2f6fed;
+        --blue-soft: #e8f0ff;
+        --blue-line: #cbdcff;
+        --navy: #1f3550;
+        --track: #bac5d2;
+        --chip: #f1f5fa;
+        --icon: #5a6d84;
+        --hover: #f8fafd;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #161a1f;
+          --surface: #20252c;
+          --text: #e9eef4;
+          --muted: #a2aebc;
+          --line: #2d343d;
+          --blue: #7fb0ff;
+          --blue-soft: #223148;
+          --blue-line: #334a6b;
+          --navy: #7fb0ff;
+          --track: #5d6876;
+          --chip: #262d36;
+          --icon: #a8b5c5;
+          --hover: #242b33;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        width: 440px;
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 13px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .popup {
+        width: 440px;
+        padding: 15px 16px 12px;
+        background: var(--bg);
+      }
+
+      .sprite {
+        display: none;
+      }
+
+      svg.icon {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 1px 1px 13px;
+      }
+
+      .mark {
+        width: 40px;
+        height: 40px;
+        display: block;
+      }
+
+      .head h1 {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+      }
+
+      .tagline {
+        margin: 1px 0 0;
+        color: var(--muted);
+        font-size: 11.5px;
+      }
+
+      .stat {
+        flex: none;
+        margin-left: auto;
+        text-align: right;
+      }
+
+      .stat-line {
+        display: flex;
+        align-items: baseline;
+        justify-content: flex-end;
+        gap: 3px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stat-line b {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .stat-line span {
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .stat .bar {
+        width: 58px;
+        height: 3px;
+        margin-top: 5px;
+        border-radius: 999px;
+        background: var(--blue-soft);
+        overflow: hidden;
+      }
+
+      .stat .bar i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--blue);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+      }
+
+      .tile {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        min-height: 91px;
+        padding: 10px 11px;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        background: var(--surface);
+        cursor: pointer;
+        transition:
+          background 140ms ease,
+          border-color 140ms ease;
+      }
+
+      .tile:hover {
+        background: var(--hover);
+      }
+
+      .tile:has(.switch:checked) {
+        border-color: var(--blue-line);
+        background: var(--blue-soft);
+      }
+
+      .tile-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .ic {
+        display: grid;
+        place-items: center;
+        width: 27px;
+        height: 27px;
+        border-radius: 8px;
+        background: var(--chip);
+        color: var(--icon);
+        transition: background 140ms ease, color 140ms ease;
+      }
+
+      .ic svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .tile:has(.switch:checked) .ic {
+        background: var(--surface);
+        color: var(--blue);
+      }
+
+      .tile .name {
+        font-size: 12.5px;
+        font-weight: 600;
+        line-height: 1.25;
+      }
+
+      .tile .meta {
+        color: var(--muted);
+        font-size: 10.5px;
+      }
+
+      .switch {
+        position: relative;
+        flex: none;
+        width: 33px;
+        height: 19px;
+        margin: 1px 0 0;
+        appearance: none;
+        border-radius: 999px;
+        background: var(--track);
+        cursor: pointer;
+        transition: background 140ms ease;
+      }
+
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 2.5px;
+        left: 2.5px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+        transition: transform 140ms ease;
+      }
+
+      .switch:checked {
+        background: var(--blue);
+      }
+
+      .switch:checked::after {
+        transform: translateX(14px);
+      }
+
+      .switch:focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+      }
+
+      .compare {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        width: 100%;
+        margin-top: 11px;
+        padding: 12px 13px;
+        border: 1px solid var(--blue);
+        border-radius: 13px;
+        background: var(--blue);
+        color: #ffffff;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition: filter 140ms ease;
+      }
+
+      .compare:hover {
+        filter: brightness(1.05);
+      }
+
+      .compare .ic {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.18);
+        color: #ffffff;
+      }
+
+      .compare .ic svg {
+        width: 17px;
+        height: 17px;
+      }
+
+      .compare .txt {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
+      }
+
+      .compare .name {
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .compare .meta {
+        color: rgba(255, 255, 255, 0.82);
+        font-size: 10.5px;
+      }
+
+      .compare .chev {
+        font-size: 18px;
+        line-height: 1;
+        opacity: 0.85;
+      }
+
+      .foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 10px 2px 0;
+        color: var(--muted);
+        font-size: 10.5px;
+      }
+
+      .foot .ver {
+        font-variant-numeric: tabular-nums;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .tile,
+        .switch,
+        .switch::after,
+        .ic,
+        .compare {
+          transition: none;
+        }
+      }
+
+      @media (min-width: 700px) {
+        body {
+          width: auto;
+          min-height: 100vh;
+          display: grid;
+          place-items: center;
+          padding: 36px;
+          background: #e8eef5;
+        }
+
+        @media (prefers-color-scheme: dark) {
+          body {
+            background: #0f1216;
+          }
+        }
+
+        .popup {
+          border-radius: 16px;
+          box-shadow:
+            0 26px 60px rgba(16, 32, 48, 0.18),
+            0 2px 8px rgba(16, 32, 48, 0.08);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.6 6.6 0 0 0 10.7 10.7Z"/></symbol>
+      <symbol id="i-top" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></symbol>
+      <symbol id="i-note" viewBox="0 0 24 24"><path d="M12 4v16"/><path d="M5.5 8l13 8"/><path d="M18.5 8l-13 8"/></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 16V8"/><path d="m9 11 3-3 3 3"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+      <symbol id="i-broken" viewBox="0 0 24 24"><path d="M9 13a4 4 0 0 0 5.66.34l2.5-2.5a4 4 0 0 0-5.66-5.66l-1.4 1.4"/><path d="M12 8.5a4 4 0 0 0-5.66-.34l-2.5 2.5a4 4 0 0 0 5.66 5.66l1.4-1.4"/><path d="M15.5 15.5 21 21"/><path d="M21 15.5 15.5 21"/></symbol>
+      <symbol id="i-health" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+      <symbol id="i-env" viewBox="0 0 24 24"><path d="m12 4 8 4-8 4-8-4 8-4Z"/><path d="m4 12 8 4 8-4"/><path d="m4 16 8 4 8-4"/></symbol>
+      <symbol id="i-compare" viewBox="0 0 24 24"><path d="M4 8h13"/><path d="m14 5 3 3-3 3"/><path d="M20 16H7"/><path d="m10 13-3 3 3 3"/></symbol>
+    </svg>
+
+    <div class="popup">
+      <header class="head">
+        <img class="mark" src="../../icons/icon.svg" alt="" />
+        <div>
+          <h1>GCPro</h1>
+          <p class="tagline">canada.ca, improved</p>
+        </div>
+        <div class="stat">
+          <div class="stat-line"><b>5</b><span>/ 8 on</span></div>
+          <div class="bar"><i style="width: 62.5%"></i></div>
+        </div>
+      </header>
+
+      <div class="grid">
+        <label class="tile">
+          <span class="tile-top">
+            <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-moon" /></svg></span>
+            <input type="checkbox" class="switch" aria-label="Dark theme" />
+          </span>
+          <span class="name">Dark theme</span>
+          <span class="meta">Appearance</span>
+        </label>
+
+        <label class="tile">
+          <span class="tile-top">
+            <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-top" /></svg></span>
+            <input type="checkbox" class="switch" checked aria-label="Date modified at top" />
+          </span>
+          <span class="name">Date modified at top</span>
+          <span class="meta">Reading</span>
+        </label>
+
+        <label class="tile">
+          <span class="tile-top">
+            <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-note" /></svg></span>
+            <input type="checkbox" class="switch" checked aria-label="Red footnotes" />
+          </span>
+          <span class="name">Red footnotes</span>
+          <span class="meta">Reading</span>
+        </label>
+
+        <label class="tile">
+          <span class="tile-top">
+            <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-link" /></svg></span>
+            <input type="checkbox" class="switch" checked aria-label="Copy anchor links" />
+          </span>
+          <span class="name">Copy anchor links</span>
+          <span class="meta">Reading</span>
+        </label>
+
+        <label class="tile">
+          <span class="tile-top">
+            <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-up" /></svg></span>
+            <input type="checkbox" class="switch" checked aria-label="Back to top" />
+          </span>
+          <span class="name">Back to top</span>
+          <span class="meta">Interface</span>
+        </label>
+
+        <label class="tile">
+          <span class="tile-top">
+            <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-env" /></svg></span>
+            <input type="checkbox" class="switch" aria-label="Environment switcher" />
+          </span>
+          <span class="name">Environment switcher</span>
+          <span class="meta">Interface</span>
+        </label>
+
+        <label class="tile">
+          <span class="tile-top">
+            <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-broken" /></svg></span>
+            <input type="checkbox" class="switch" aria-label="Broken link checker" />
+          </span>
+          <span class="name">Broken link checker</span>
+          <span class="meta">Checks</span>
+        </label>
+
+        <label class="tile">
+          <span class="tile-top">
+            <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-health" /></svg></span>
+            <input type="checkbox" class="switch" checked aria-label="Page health" />
+          </span>
+          <span class="name">Page health</span>
+          <span class="meta">Checks</span>
+        </label>
+      </div>
+
+      <button type="button" class="compare">
+        <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-compare" /></svg></span>
+        <span class="txt">
+          <span class="name">Compare EN / FR</span>
+          <span class="meta">Open both languages side by side</span>
+        </span>
+        <span class="chev" aria-hidden="true">&rsaquo;</span>
+      </button>
+
+      <div class="foot">
+        <span>Saves automatically</span>
+        <span class="ver">v0.4.2</span>
+      </div>
+    </div>
+  </body>
+</html>

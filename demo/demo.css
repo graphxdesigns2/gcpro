@@ -1,0 +1,1396 @@
+/*
+ * GCPro demo page.
+ *
+ * A hand-built canada.ca-looking article, plus a control panel that mirrors
+ * the extension's real popup. src/content.css is linked first, so its dark
+ * rules win where the two overlap; the rules below add the demo's surfaces.
+ */
+
+:root {
+  --demo-red: #d8232a;
+  --demo-ink: #1a1a1a;
+  --demo-text: #333333;
+  --demo-muted: #595959;
+  --demo-link: #284162;
+  --demo-link-hover: #0535d2;
+  --demo-navy: #26374a;
+  --demo-page: #ffffff;
+  --demo-surface: #ffffff;
+  --demo-line: #d6d9dd;
+  --demo-blue: #2563eb;
+  --demo-track: #c3cedc;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--demo-page);
+  color: var(--demo-text);
+  font: 16px/1.65 "Noto Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--demo-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  color: var(--demo-link-hover);
+}
+
+:is(a, button, input, summary):focus-visible {
+  outline: 2px solid var(--demo-link-hover);
+  outline-offset: 2px;
+}
+
+.container {
+  width: 100%;
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.wb-inv {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sprite {
+  display: none;
+}
+
+/* Skip links ------------------------------------------------------------- */
+
+.wb-tphp-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wb-sl {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.wb-sl:focus {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 10000;
+  display: block;
+  width: auto;
+  height: auto;
+  padding: 8px 12px;
+  background: #ffffff;
+  color: #000000;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+/* Federal identity ------------------------------------------------------- */
+
+.global-header {
+  background: #ffffff;
+}
+
+#wb-bnr {
+  background: #ffffff;
+  border-bottom: 1px solid #e1e4e8;
+}
+
+.fip {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 14px 0 12px;
+}
+
+.fip-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-right: auto;
+  color: inherit;
+  text-decoration: none;
+}
+
+.fip-leaf {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  fill: var(--demo-red);
+}
+
+.fip-words {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.16;
+}
+
+.fip-en {
+  color: var(--demo-ink);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.fip-fr {
+  color: #333333;
+  font-size: 14px;
+}
+
+.fip-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.lang-link {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fip-search {
+  display: flex;
+  align-items: stretch;
+}
+
+.fip-search input {
+  width: 250px;
+  padding: 7px 10px;
+  border: 1px solid #6f777b;
+  border-right: 0;
+  border-radius: 4px 0 0 4px;
+  background: #ffffff;
+  color: #1a1a1a;
+  font: inherit;
+  font-size: 14px;
+}
+
+.fip-search button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  border: 1px solid #6f777b;
+  border-radius: 0 4px 4px 0;
+  background: var(--demo-navy);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.fip-search svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.fip-rule {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid #e1e4e8;
+}
+
+.signin-row {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.signin-btn {
+  display: inline-block;
+  padding: 7px 18px;
+  border-radius: 4px;
+  background: var(--demo-navy);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.signin-btn:hover {
+  background: #1c2b3a;
+  color: #ffffff;
+}
+
+/* Breadcrumb ------------------------------------------------------------- */
+
+#wb-bc {
+  padding-top: 4px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e1e4e8;
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--demo-muted);
+  font-size: 13px;
+}
+
+.breadcrumb-item + .breadcrumb-item::before {
+  content: "›";
+  margin-right: 6px;
+  color: #8a8a8a;
+}
+
+.breadcrumb-item.active {
+  color: var(--demo-muted);
+}
+
+/* Article ---------------------------------------------------------------- */
+
+main.container {
+  max-width: 1140px;
+  margin-top: 0;
+  padding: 24px 24px 40px;
+  background: transparent;
+}
+
+h1 {
+  margin: 0 0 6px;
+  color: var(--demo-ink);
+  font-size: 2.5rem;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+}
+
+.lead {
+  margin: 0 0 22px;
+  color: #4a4a4a;
+  font-size: 1.2rem;
+}
+
+h2 {
+  margin: 30px 0 8px;
+  color: var(--demo-ink);
+  font-size: 1.45rem;
+  line-height: 1.25;
+}
+
+h2:first-child {
+  margin-top: 0;
+}
+
+h3 {
+  margin: 22px 0 6px;
+  color: var(--demo-ink);
+  font-size: 1.1rem;
+}
+
+p {
+  max-width: 72ch;
+  margin: 0 0 14px;
+}
+
+ul,
+ol {
+  max-width: 72ch;
+  margin: 0 0 16px;
+  padding-left: 1.4em;
+}
+
+li {
+  margin: 3px 0;
+}
+
+.alert {
+  margin: 22px 0;
+  padding: 13px 16px;
+  border-left: 4px solid #269abc;
+  background: #e8f4fb;
+}
+
+.alert p {
+  margin: 0;
+}
+
+.alert p + p {
+  margin-top: 8px;
+}
+
+.table-wrap {
+  margin: 8px 0 22px;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table caption {
+  padding: 0 0 6px;
+  color: var(--demo-ink);
+  font-weight: 700;
+  text-align: left;
+}
+
+.table th,
+.table td {
+  padding: 8px 10px;
+  border: 1px solid var(--demo-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th {
+  background: #f2f3f5;
+}
+
+.well {
+  margin: 28px 0;
+  padding: 16px 20px 18px;
+  border: 1px solid #e0e2e6;
+  background: #f6f7f9;
+}
+
+.well h2 {
+  margin-top: 0;
+}
+
+.well ul {
+  margin-bottom: 0;
+}
+
+details {
+  margin: 18px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--demo-line);
+  background: var(--demo-surface);
+}
+
+summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+details[open] summary {
+  margin-bottom: 8px;
+}
+
+.wb-fnote {
+  margin-top: 38px;
+  padding-top: 6px;
+  border-top: 1px solid var(--demo-line);
+}
+
+.wb-fnote h2 {
+  margin-top: 10px;
+}
+
+.wb-fnote dl {
+  margin: 10px 0 0;
+}
+
+.wb-fnote dt {
+  font-weight: 700;
+}
+
+.wb-fnote dd {
+  margin: 2px 0 10px;
+}
+
+/* GCWeb marks footnotes with a small round chip. The dark and red footnote
+   variants in src/content.css are more specific and keep their own colours. */
+.fn-lnk {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0.05em 0.3em;
+  border: 1px solid #b6b6b6;
+  border-radius: 50%;
+  background: #eeeeee;
+  color: #333333;
+  font-size: 0.8em;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  vertical-align: 0.1em;
+}
+
+.fn-lnk:hover,
+.fn-lnk:focus {
+  background: #e2e2e2;
+  color: #111111;
+}
+
+.pagedetails {
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid var(--demo-line);
+  color: var(--demo-muted);
+  font-size: 0.9rem;
+}
+
+.report-problem {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.report-problem summary {
+  color: var(--demo-link);
+}
+
+.report-problem p {
+  margin: 8px 0;
+}
+
+.report-problem label {
+  display: block;
+  margin: 6px 0;
+}
+
+.report-btn {
+  margin-top: 10px;
+  padding: 6px 14px;
+  border: 1px solid var(--demo-navy);
+  border-radius: 4px;
+  background: var(--demo-navy);
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#wb-dtmd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 0;
+}
+
+#wb-dtmd dt,
+#wb-dtmd dd {
+  margin: 0;
+}
+
+#wb-dtmd dt {
+  font-weight: 600;
+}
+
+/* Footer ----------------------------------------------------------------- */
+
+#wb-info {
+  margin-top: 48px;
+  background: #ffffff;
+  color: var(--demo-text);
+}
+
+#wb-info h3 {
+  margin: 0 0 10px;
+  color: var(--demo-ink);
+  font-size: 18px;
+}
+
+.gc-contextual {
+  padding: 18px 0;
+  border-top: 1px solid var(--demo-line);
+}
+
+.gc-main-footer {
+  padding: 26px 0 30px;
+  background: var(--demo-navy);
+  color: #ffffff;
+}
+
+.gc-main-footer h3,
+.gc-main-footer h4 {
+  color: #ffffff;
+}
+
+.gc-main-footer a {
+  color: #ffffff;
+}
+
+.gc-main-footer a:hover {
+  color: #dce6f2;
+}
+
+.footer-links,
+.footer-themes,
+.footer-corporate {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin-bottom: 18px;
+}
+
+.footer-themes {
+  columns: 3;
+  column-gap: 28px;
+  font-size: 14px;
+}
+
+.footer-themes li {
+  margin: 0 0 6px;
+  break-inside: avoid;
+}
+
+.gc-sub-footer {
+  padding: 14px 0;
+  border-top: 1px solid var(--demo-line);
+  background: #f8f9fa;
+  font-size: 13px;
+}
+
+.gc-sub-footer .container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.footer-corporate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.wtrmrk {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #1a1a1a;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.wtrmrk svg {
+  width: 16px;
+  height: 16px;
+  fill: var(--demo-red);
+}
+
+/* Demo panel: the popup, rebuilt for a page ------------------------------ */
+
+/* The walkthrough card lives on the page rather than in the panel, so both
+   surfaces share the popup tokens. */
+.demo-panel,
+.demo-tour {
+  --p-bg: #f1f5f9;
+  --p-surface: #ffffff;
+  --p-text: #0f172a;
+  --p-muted: #475569;
+  --p-line: #dfe6ef;
+  --p-line-strong: #c3cedc;
+  --p-blue: #2563eb;
+  --p-blue-soft: #e3ecfb;
+  --p-link: #1d4ed8;
+  --p-track: #c3cedc;
+  --p-icon: #52627a;
+  --p-row-hover: rgba(37, 99, 235, 0.05);
+  --p-hero: #1e3a5f;
+  --p-hero-text: #f8fafc;
+  --p-hero-muted: #aabacd;
+  --p-hero-btn: #2563eb;
+  --p-hero-btn-text: #ffffff;
+}
+
+.demo-panel {
+  position: fixed;
+  z-index: 9000;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  width: 420px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  border: 1px solid var(--p-line-strong);
+  border-radius: 14px;
+  background: var(--p-bg);
+  color: var(--p-text);
+  box-shadow:
+    0 18px 45px rgba(15, 23, 42, 0.22),
+    0 2px 6px rgba(15, 23, 42, 0.1);
+  font: 13px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+}
+
+html.gcpro-dark .demo-panel,
+html.gcpro-dark .demo-tour {
+  --p-bg: #171b20;
+  --p-surface: #20252c;
+  --p-text: #e9eef4;
+  --p-muted: #a3afbd;
+  --p-line: #2e353e;
+  --p-line-strong: #2e353e;
+  --p-blue: #4a86f7;
+  --p-blue-soft: #233248;
+  --p-link: #6ea0ff;
+  --p-track: #5d6876;
+  --p-icon: #a9b6c6;
+  --p-row-hover: rgba(127, 176, 255, 0.07);
+  --p-hero: #203752;
+  --p-hero-text: #eef5ff;
+  --p-hero-muted: rgba(226, 238, 252, 0.7);
+  --p-hero-btn: #2f6fed;
+}
+
+html.gcpro-dark .demo-panel {
+  box-shadow:
+    0 18px 45px rgba(0, 0, 0, 0.5),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.demo-panel svg.icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Header */
+
+.demo-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 16px 12px;
+}
+
+.demo-mark {
+  flex: none;
+  display: block;
+  width: 34px;
+  height: 34px;
+}
+
+.demo-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.demo-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.demo-title-text {
+  margin: 0;
+  color: var(--p-text);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.demo-ver {
+  color: var(--p-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.demo-sub {
+  margin: 1px 0 0;
+  color: var(--p-muted);
+  font-size: 11px;
+}
+
+/* Hero */
+
+.demo-body {
+  min-height: 0;
+  padding: 0 16px 12px;
+  overflow: auto;
+}
+
+.demo-body[hidden] {
+  display: none;
+}
+
+.demo-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 12px 15px 11px;
+  border-radius: 14px;
+  background: var(--p-hero);
+  color: var(--p-hero-text);
+}
+
+.demo-hero-leaf {
+  position: absolute;
+  right: -16px;
+  bottom: -22px;
+  width: 132px;
+  height: 132px;
+  opacity: 0.14;
+  filter: brightness(0) invert(1);
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+
+.demo-eyebrow {
+  margin: 0 0 4px;
+  color: var(--p-hero-muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.demo-hero-title {
+  margin: 0;
+  color: var(--p-hero-text);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.demo-hero .demo-hero-copy {
+  margin: 3px 0 9px;
+  max-width: 100%;
+  color: var(--p-hero-muted);
+  font-size: 11px;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.demo-compare {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--p-hero-btn);
+  color: var(--p-hero-btn-text);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 140ms ease;
+}
+
+.demo-compare:hover {
+  filter: brightness(0.95);
+}
+
+.demo-compare svg.icon {
+  width: 13px;
+  height: 13px;
+}
+
+.demo-chev {
+  font-size: 15px;
+  line-height: 1;
+  opacity: 0.65;
+}
+
+/* Walkthrough */
+
+.demo-tour-start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 9px;
+  padding: 7px 10px;
+  border: 1px solid var(--p-line-strong);
+  border-radius: 8px;
+  background: var(--p-surface);
+  color: var(--p-link);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+
+.demo-tour-start:hover {
+  background: var(--p-row-hover);
+}
+
+.demo-tour-start:focus-visible {
+  outline: 2px solid var(--p-blue);
+  outline-offset: 2px;
+}
+
+.demo-tour-start[hidden],
+.demo-tour[hidden] {
+  display: none;
+}
+
+/* Floating on the page, above the dim layer but below the panel. Placement is
+   computed in demo.js so it never covers the panel or the highlighted element. */
+.demo-tour {
+  position: fixed;
+  z-index: 8600;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  padding: 11px 13px 12px;
+  border: 1px solid var(--p-line-strong);
+  border-radius: 12px;
+  background: var(--p-surface);
+  color: var(--p-text);
+  font: 13px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif;
+  box-shadow:
+    0 16px 36px rgba(15, 23, 42, 0.24),
+    0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+html.gcpro-dark .demo-tour {
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+/* The card is outside the panel, so it needs the shared icon stroke. */
+.demo-tour svg.icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.demo-tour-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.demo-tour-step {
+  color: var(--p-muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.demo-tour-exit {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--p-muted);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.demo-tour-exit:hover {
+  background: var(--p-row-hover);
+  color: var(--p-text);
+}
+
+.demo-tour-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.demo-tour-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--p-blue);
+}
+
+.demo-tour-icon svg.icon {
+  width: 16px;
+  height: 16px;
+}
+
+.demo-tour-title {
+  margin: 0;
+  color: var(--p-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.demo-tour-copy {
+  margin: 6px 0 10px;
+  color: var(--p-muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.demo-tour-dots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 11px;
+}
+
+.demo-tour-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--p-track);
+  transition: width 140ms ease, background 140ms ease;
+}
+
+.demo-tour-dot.is-on {
+  background: var(--p-blue);
+}
+
+.demo-tour-dot.is-current {
+  width: 14px;
+}
+
+.demo-tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.demo-tour-back {
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--p-link);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.demo-tour-back:disabled {
+  color: var(--p-muted);
+  opacity: 0.55;
+  cursor: default;
+}
+
+.demo-tour-next {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--p-blue);
+  color: #ffffff;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.demo-tour-next:hover {
+  filter: brightness(0.95);
+}
+
+/* Dims the page outside the current step's element. The panel stays above it,
+   so the Compare card and the walkthrough controls remain fully visible. */
+.demo-spotlight {
+  position: fixed;
+  z-index: 8500;
+  border-radius: 10px;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 0 0 4px #2563eb,
+    0 0 24px 4px rgba(37, 99, 235, 0.55),
+    0 0 0 9999px rgba(8, 15, 25, 0.55);
+}
+
+.demo-spotlight[hidden] {
+  display: none;
+}
+
+/* Enhancement list */
+
+.demo-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 13px 2px 6px;
+}
+
+.demo-label {
+  margin: 0;
+  color: var(--p-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.demo-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--p-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.demo-count-dot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--p-blue);
+}
+
+.demo-list {
+  border: 1px solid var(--p-line-strong);
+  border-radius: 12px;
+  background: var(--p-surface);
+  overflow: hidden;
+}
+
+.demo-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--p-line);
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+
+.demo-row:first-child {
+  border-top: 0;
+}
+
+.demo-row:hover {
+  background: var(--p-row-hover);
+}
+
+.demo-row.is-touring {
+  background: var(--p-blue-soft);
+  box-shadow: inset 3px 0 0 var(--p-blue);
+}
+
+.demo-row.is-touring .demo-ic {
+  color: var(--p-blue);
+  opacity: 1;
+}
+
+.demo-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--p-icon);
+  opacity: 0.8;
+}
+
+.demo-ic svg.icon {
+  width: 15px;
+  height: 15px;
+}
+
+.demo-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--p-text);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.demo-switch {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 19px;
+  margin: 0;
+  appearance: none;
+  border-radius: 999px;
+  background: var(--p-track);
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+
+.demo-switch::after {
+  content: "";
+  position: absolute;
+  top: 2.5px;
+  left: 2.5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+  transition: transform 140ms ease;
+}
+
+.demo-switch:checked {
+  background: var(--p-blue);
+}
+
+.demo-switch:checked::after {
+  transform: translateX(13px);
+}
+
+.demo-switch:focus-visible {
+  outline: 2px solid var(--p-blue);
+  outline-offset: 2px;
+}
+
+/* Footer */
+
+.demo-foot {
+  margin: 9px 2px 0;
+  color: var(--p-muted);
+  font-size: 10px;
+  text-align: center;
+}
+
+.demo-foot a {
+  color: var(--p-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Dark theme ------------------------------------------------------------- */
+
+html.gcpro-dark .fip-en {
+  color: #e7ebf0;
+}
+
+html.gcpro-dark .fip-fr {
+  color: #b3bdc9;
+}
+
+html.gcpro-dark .fip-search input {
+  border-color: #38424f;
+  background: #1b2129;
+  color: #e7ebf0;
+}
+
+html.gcpro-dark .signin-btn {
+  background: #26374a;
+  color: #ffffff;
+}
+
+html.gcpro-dark .signin-btn:hover {
+  background: #31485f;
+}
+
+html.gcpro-dark main.container {
+  background: #1b2129;
+}
+
+html.gcpro-dark .lead,
+html.gcpro-dark .pagedetails {
+  color: #b3bdc9;
+}
+
+html.gcpro-dark .well {
+  border-color: #38424f;
+  background: #232b35;
+}
+
+html.gcpro-dark .table thead th {
+  background: #232b35;
+  color: #e7ebf0;
+}
+
+html.gcpro-dark .table caption {
+  color: #e7ebf0;
+}
+
+html.gcpro-dark .report-problem {
+  background: transparent;
+}
+
+html.gcpro-dark .report-problem summary {
+  color: var(--gcpro-link);
+}
+
+html.gcpro-dark .report-btn {
+  border-color: #31485f;
+  background: #26374a;
+  color: #ffffff;
+}
+
+html.gcpro-dark #wb-info {
+  background: #12161b;
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .gc-main-footer {
+  background: var(--demo-navy);
+}
+
+html.gcpro-dark .gc-contextual,
+html.gcpro-dark .gc-sub-footer {
+  border-color: #38424f;
+  background: #12161b;
+}
+
+html.gcpro-dark .gc-sub-footer a,
+html.gcpro-dark .gc-contextual a {
+  color: var(--gcpro-link);
+}
+
+html.gcpro-dark .wtrmrk {
+  color: #e7ebf0;
+}
+
+/* Wide screens: keep the floating panel out of the article's way. */
+
+@media (min-width: 1080px) {
+  body {
+    padding-right: 468px;
+  }
+
+  /* The footer’s navy band still reaches the window edge behind the panel. */
+  #wb-info {
+    width: calc(100% + 468px);
+  }
+}
+
+@media (max-width: 900px) {
+  /* The panel becomes a bottom sheet, leaving the page identity and the
+     extension's own controls in their usual places. */
+  body {
+    padding-bottom: 78px;
+  }
+
+  .demo-panel {
+    top: auto;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    width: auto;
+    max-width: none;
+    max-height: calc(100vh - 16px);
+  }
+
+  .demo-body {
+    max-height: 56vh;
+  }
+
+  /* The walkthrough card sits on the page just above the bottom sheet. */
+  .demo-tour {
+    right: 8px;
+    left: 8px;
+    width: auto;
+    max-width: none;
+  }
+
+  .gcpro-linkcheck {
+    bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 62px);
+  }
+
+  .gcpro-health {
+    bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 106px);
+  }
+
+  main.container {
+    padding: 20px 20px 32px;
+  }
+
+  h1 {
+    font-size: 2rem;
+  }
+
+  .footer-themes {
+    columns: 2;
+  }
+}
+
+@media (max-width: 700px) {
+  .fip-search {
+    display: none;
+  }
+
+  .fip {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding: 0 16px;
+  }
+
+  .fip-leaf {
+    width: 36px;
+    height: 36px;
+  }
+
+  .fip-en {
+    font-size: 17px;
+  }
+
+  .fip-fr {
+    font-size: 13px;
+  }
+
+  h1 {
+    font-size: 1.8rem;
+  }
+
+  h2 {
+    font-size: 1.3rem;
+  }
+
+  .footer-themes {
+    columns: 1;
+  }
+
+  .gc-sub-footer .container {
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-row,
+  .demo-switch,
+  .demo-switch::after,
+  .demo-compare {
+    transition: none;
+  }
+}
+
+@media print {
+  .demo-panel,
+  .wb-tphp {
+    display: none;
+  }
+}

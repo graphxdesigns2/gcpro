@@ -1,0 +1,5045 @@
+/*
+ * GCPro — dark theme for canada.ca
+ *
+ * Everything is gated behind `html.gcpro-dark`, which src/content.js sets from
+ * the popup setting. Selectors are deliberately scoped to known GCWeb/Bootstrap
+ * components rather than using broad `div`/`section` rules, so photos, banners
+ * and embedded widgets keep their own colours.
+ *
+ * Tested against www.canada.ca (GCWeb theme, Bootstrap 4 utilities, GCDS web
+ * components). Unknown components fall back to the page's own light styles.
+ */
+
+html.gcpro-dark {
+  color-scheme: dark;
+
+  --gcpro-bg: #12161b;
+  --gcpro-surface: #1b2129;
+  --gcpro-surface-2: #232b35;
+  --gcpro-text: #e7ebf0;
+  --gcpro-muted: #b3bdc9;
+  --gcpro-border: #38424f;
+  --gcpro-control-border: #7d8fa3;
+  --gcpro-link: #9cc7f0;
+  --gcpro-link-visited: #c9b3f7;
+  --gcpro-accent: #26374a;
+  --gcpro-focus: #ffd76e;
+
+  /* GCDS web components (date modified, search) style themselves from tokens. */
+  --gcds-text-primary: #e7ebf0;
+  --gcds-text-secondary: #b3bdc9;
+  --gcds-text-light: #b3bdc9;
+  --gcds-text-role-primary: #e7ebf0;
+  --gcds-text-role-secondary: #b3bdc9;
+  --gcds-bg-white: #1b2129;
+  --gcds-bg-light: #232b35;
+  --gcds-bg-dark: #12161b;
+  --gcds-border-default: #38424f;
+  --gcds-link-default: #9cc7f0;
+  --gcds-link-hover: #c3ddf7;
+  --gcds-link-visited: #c9b3f7;
+  --gcds-focus-background: #ffd76e;
+  --gcds-focus-text: #12161b;
+
+  background-color: var(--gcpro-bg);
+}
+
+html.gcpro-dark body {
+  background-color: var(--gcpro-bg);
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark :is(h1, h2, h3, h4, h5, h6, legend, label, dt, th) {
+  color: var(--gcpro-text);
+}
+
+/* Canada.ca stacks a grey qualifier above some H1s ("IA and findability").
+   The qualifier carries its own #555, which would stay dim on the dark page,
+   so it takes the heading's off-white instead. */
+html.gcpro-dark h1 span.stacked span:nth-child(2) {
+  color: inherit;
+}
+
+/* The site or institution name above the H1 (for example "Canada's food
+   guide") is painted #555 by the theme, which nearly disappears on the dark
+   page. Give it the normal off-white text colour. */
+html.gcpro-dark hgroup#wb-cont > p:first-child {
+  color: var(--gcpro-text);
+}
+
+/* ------------------------------------------------------------------- links */
+
+html.gcpro-dark a:not(.btn) {
+  color: var(--gcpro-link);
+}
+
+html.gcpro-dark a:not(.btn):visited {
+  color: var(--gcpro-link-visited);
+}
+
+html.gcpro-dark a:not(.btn):hover,
+html.gcpro-dark a:not(.btn):focus {
+  color: #c3ddf7;
+}
+
+html.gcpro-dark ::selection {
+  background-color: #35577a;
+  color: #ffffff;
+}
+
+/* -------------------------------------------------------- buttons and forms */
+
+html.gcpro-dark .btn-primary {
+  background-color: var(--gcpro-accent);
+  border-color: #3b5471;
+  color: #ffffff;
+}
+
+html.gcpro-dark .btn-primary:hover,
+html.gcpro-dark .btn-primary:focus {
+  background-color: #31485f;
+  border-color: #4c6a8c;
+  color: #ffffff;
+}
+
+html.gcpro-dark .btn-default,
+html.gcpro-dark .btn-light,
+html.gcpro-dark .btn-secondary,
+html.gcpro-dark .btn-outline-dark {
+  background-color: var(--gcpro-surface-2);
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .btn-default:hover,
+html.gcpro-dark .btn-light:hover,
+html.gcpro-dark .btn-secondary:hover,
+html.gcpro-dark .btn-outline-dark:hover {
+  background-color: #2c3643;
+  color: #ffffff;
+}
+
+html.gcpro-dark .form-control,
+html.gcpro-dark select,
+html.gcpro-dark textarea,
+html.gcpro-dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]):not([type="reset"]) {
+  background-color: #0e1318;
+  border-color: var(--gcpro-control-border);
+  color: var(--gcpro-text);
+}
+
+/* GCWeb paints every input that has a placeholder with `#5c5c5c !important`,
+   which colours the typed text as well as the hint; on a dark field that is
+   unreadable. Both need the override. */
+html.gcpro-dark input[placeholder],
+html.gcpro-dark textarea[placeholder] {
+  color: var(--gcpro-text) !important;
+}
+
+html.gcpro-dark input::placeholder,
+html.gcpro-dark textarea::placeholder {
+  color: #9aa7b5 !important;
+  opacity: 1;
+}
+
+html.gcpro-dark .form-control:focus,
+html.gcpro-dark select:focus,
+html.gcpro-dark textarea:focus {
+  background-color: #0e1318;
+  border-color: var(--gcpro-link);
+  color: var(--gcpro-text);
+  box-shadow: 0 0 0 0.2rem rgba(156, 199, 240, 0.25);
+}
+
+/* -------------------------------------------------------------- site header */
+
+html.gcpro-dark .global-header,
+html.gcpro-dark #wb-bnr {
+  background-color: var(--gcpro-surface);
+}
+
+html.gcpro-dark #wb-bnr hr,
+html.gcpro-dark #wb-bnr + hr {
+  border-color: var(--gcpro-border);
+}
+
+/* The signature and wordmark are black-on-transparent SVGs. Invert for a dark
+   background, then rotate the hue back so the flag stays red instead of cyan. */
+html.gcpro-dark #wb-bnr .brand img,
+html.gcpro-dark .wtrmrk img {
+  filter: invert(1) hue-rotate(180deg) saturate(2);
+}
+
+html.gcpro-dark .gcweb-menu > button,
+html.gcpro-dark .gcweb-menu button {
+  background-color: var(--gcpro-accent) !important;
+  border-color: var(--gcpro-border) !important;
+  color: #ffffff !important;
+}
+
+html.gcpro-dark .gcweb-menu > button:hover,
+html.gcpro-dark .gcweb-menu > button:focus,
+html.gcpro-dark .gcweb-menu > button[aria-expanded="true"] {
+  background-color: #31485f !important;
+  color: #ffffff !important;
+}
+
+/* Mega menu. The theme styles these with attribute selectors, so match its
+   shapes and let source order break the tie; otherwise its light panel and
+   navy links win. */
+html.gcpro-dark .gcweb-menu [role="menu"] {
+  background-color: var(--gcpro-surface);
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .gcweb-menu [role="menu"] > li {
+  border-color: var(--gcpro-border);
+}
+
+html.gcpro-dark .gcweb-menu [role="menuitem"] {
+  border-bottom-color: var(--gcpro-border);
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .gcweb-menu [role="menuitem"]:hover,
+html.gcpro-dark .gcweb-menu [role="menuitem"]:focus,
+html.gcpro-dark .gcweb-menu [role="menuitem"][aria-expanded="true"] {
+  background-color: var(--gcpro-surface-2);
+  color: #ffffff;
+}
+
+/* Flyout panel. */
+html.gcpro-dark .gcweb-menu [role="menu"] [role="menu"] {
+  background-color: var(--gcpro-surface-2);
+  border-top-color: var(--gcpro-border);
+  box-shadow: 10px 10px 10px 5px rgba(0, 0, 0, 0.45);
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .gcweb-menu [role="menu"] [role="menu"] li [role="menuitem"] {
+  background-color: transparent;
+  color: var(--gcpro-link);
+}
+
+html.gcpro-dark .gcweb-menu [role="menu"] [role="menu"] li [role="menuitem"]:hover,
+html.gcpro-dark .gcweb-menu [role="menu"] [role="menu"] li [role="menuitem"]:focus {
+  background-color: transparent;
+  color: #c3ddf7;
+}
+
+/* "Most requested" is a heading inside the panel, not a link. */
+html.gcpro-dark .gcweb-menu [role="menu"] [role="menu"] [role="menuitem"][aria-haspopup="true"] {
+  background-color: transparent;
+  color: var(--gcpro-text);
+}
+
+/* The nested list under "Most requested" keeps the panel colour. */
+html.gcpro-dark .gcweb-menu [role="menu"] [role="menu"] [role="menu"] {
+  background-color: transparent;
+  border-top-color: transparent;
+  box-shadow: none;
+}
+
+html.gcpro-dark .gcweb-menu li[role="separator"] {
+  background-color: transparent;
+  border-color: var(--gcpro-border);
+}
+
+/* ------------------------------------------------------------ header search */
+/* The theme gives the header field a light border (#e0e0e0) and dark grey text
+   (#555) through id selectors, so on a dark header it reads as a white-outlined
+   box with invisible typing. The submit button is laid over the field's right
+   end, so the two are styled as one control: rounded outside corners, flat
+   where they meet. */
+html.gcpro-dark #wb-srch input,
+html.gcpro-dark .srchbox input {
+  background-color: var(--gcpro-surface-2);
+  border-color: var(--gcpro-border);
+  border-radius: 4px 0 0 4px;
+  color: var(--gcpro-text);
+  padding-right: 55px;
+}
+
+html.gcpro-dark #wb-srch input:focus,
+html.gcpro-dark #wb-srch input:active,
+html.gcpro-dark .srchbox input:focus,
+html.gcpro-dark .srchbox input:active {
+  background-color: var(--gcpro-surface-2);
+  border-color: var(--gcpro-link);
+  box-shadow: 0 0 0 2px rgba(156, 199, 240, 0.3);
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark #wb-srch button,
+html.gcpro-dark .srchbox button {
+  background-color: #31485f;
+  border: 0;
+  border-radius: 0 4px 4px 0;
+  color: #ffffff;
+}
+
+html.gcpro-dark #wb-srch button:hover,
+html.gcpro-dark #wb-srch button:focus,
+html.gcpro-dark #wb-srch button:active,
+html.gcpro-dark .srchbox button:hover,
+html.gcpro-dark .srchbox button:focus,
+html.gcpro-dark .srchbox button:active {
+  background-color: #3b5471;
+  color: #ffffff;
+}
+
+/* The same field inside the narrow-screen menu panel, which the theme paints
+   light grey on the navy panel. */
+html.gcpro-dark #mb-pnl .srch-pnl form input {
+  background-color: #0e1318;
+  border-color: var(--gcpro-control-border);
+  color: var(--gcpro-text);
+}
+
+/* ---------------------------------------------------- surfaces and containers */
+
+html.gcpro-dark .well:not(.bg-gctheme),
+html.gcpro-dark .panel,
+html.gcpro-dark .card,
+html.gcpro-dark .jumbotron,
+html.gcpro-dark .list-group-item,
+html.gcpro-dark .modal-content,
+html.gcpro-dark .modal-header,
+html.gcpro-dark .modal-body,
+html.gcpro-dark .modal-footer,
+html.gcpro-dark .thumbnail,
+html.gcpro-dark .img-thumbnail,
+html.gcpro-dark .dropdown-menu,
+html.gcpro-dark .popover,
+html.gcpro-dark .tooltip-inner {
+  background-color: var(--gcpro-surface);
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .well.bg-gctheme {
+  background-color: var(--gcpro-accent);
+  color: #ffffff;
+}
+
+/* Panel headers and footers keep their own light fills in the theme, and the
+   tinted variants are paler still; the titles take the light heading colour,
+   so they vanish. */
+html.gcpro-dark .panel-heading,
+html.gcpro-dark .panel-footer {
+  background-color: var(--gcpro-surface-2);
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .panel-title {
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .panel-primary > .panel-heading {
+  background-color: var(--gcpro-accent);
+  border-color: var(--gcpro-border);
+  color: #ffffff;
+}
+
+html.gcpro-dark .panel-primary > .panel-heading .panel-title {
+  color: #ffffff;
+}
+
+html.gcpro-dark .panel-success > .panel-heading {
+  background-color: #14301f;
+  border-color: #2c6641;
+}
+
+html.gcpro-dark .panel-info > .panel-heading {
+  background-color: #16323f;
+  border-color: #2b5f77;
+}
+
+html.gcpro-dark .panel-warning > .panel-heading {
+  background-color: #3a2f14;
+  border-color: #7a6320;
+}
+
+html.gcpro-dark .panel-danger > .panel-heading {
+  background-color: #3b1a1d;
+  border-color: #7d3238;
+}
+
+html.gcpro-dark .home-most-requested,
+html.gcpro-dark .home-your-gov,
+html.gcpro-dark .gc-features .well {
+  background-color: var(--gcpro-surface);
+  border-color: var(--gcpro-border);
+}
+
+/* CRA institution pages put featured promos in .gc-prtts. The cards' body copy
+   is painted black by a page-level rule, which the .well surface rule cannot
+   reach because the paragraph declares its own colour. */
+html.gcpro-dark .gc-prtts .well p {
+  color: var(--gcpro-text);
+}
+
+/* The page-details strip (date modified, report a problem) is a plain block on
+   the page in GCWeb, so it should not sit in a raised card of its own. */
+html.gcpro-dark .pagedetails {
+  background-color: transparent;
+  border-color: var(--gcpro-border);
+}
+
+/* "Date modified at top" moves the page's own element into this wrapper at the
+   start of <main>. Only spacing is needed: the element keeps the typography it
+   already has at the bottom of the page, in light and dark themes alike. */
+html.gcpro-datemod-top .gcpro-datemod {
+  margin-bottom: 1.5em;
+}
+
+html.gcpro-datemod-top .gcpro-datemod > #wb-dtmd {
+  margin: 0;
+}
+
+/* GCDS date-modified draws its text from --gcds-text-role-primary inside its own
+   shadow root, so set the token on the element as well as on <html>: the
+   component may declare it on :host, which beats an inherited value. */
+html.gcpro-dark gcds-date-modified {
+  --gcds-text-role-primary: var(--gcpro-text);
+  --gcds-text-role-secondary: var(--gcpro-muted);
+  color: var(--gcpro-muted);
+}
+
+html.gcpro-dark .bg-white,
+html.gcpro-dark .bg-light {
+  background-color: var(--gcpro-surface) !important;
+}
+
+/* Site-search result metadata keeps GCWeb's light-theme green breadcrumb and
+   grey date, both of which sit below the contrast floor on the dark page. */
+html.gcpro-dark #result-list ol.location,
+html.gcpro-dark #result-list ol.location li {
+  color: var(--gcpro-muted);
+}
+
+html.gcpro-dark #result-list .text-muted {
+  color: var(--gcpro-muted) !important;
+}
+
+/* ------------------------------------------------------------------- tables */
+
+html.gcpro-dark .table {
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .table th,
+html.gcpro-dark .table td {
+  border-color: var(--gcpro-border);
+}
+
+html.gcpro-dark .table thead th {
+  border-bottom-color: #4a5665;
+}
+
+html.gcpro-dark .table-striped tbody tr:nth-of-type(odd) {
+  background-color: var(--gcpro-surface);
+}
+
+html.gcpro-dark .table-hover tbody tr:hover {
+  background-color: var(--gcpro-surface-2);
+  color: #ffffff;
+}
+
+/* GCWeb's provisional .gc-table is the design system's primary table. The
+   tables demo hard-codes a white surface inline, which a normal theme rule
+   cannot reach, so the light ink lands on white at about 1.15:1. */
+html.gcpro-dark table.gc-table {
+  background-color: var(--gcpro-surface) !important;
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark table.gc-table th,
+html.gcpro-dark table.gc-table td,
+html.gcpro-dark table.gc-table tr {
+  border-color: var(--gcpro-border);
+}
+
+html.gcpro-dark table.gc-table thead th {
+  border-bottom-color: #4a5665;
+}
+
+/* The component preview frame around those tables has its own light surface
+   (#f5f5f5), which would leave the darkened table sitting in a white band.
+   Only frames that actually hold a .gc-table are repainted; every other
+   component demo keeps the surface it was designed with. */
+html.gcpro-dark .example-frame-bkg:has(table.gc-table),
+html.gcpro-dark .pattern-demo:has(table.gc-table) {
+  background-color: var(--gcpro-surface) !important;
+  border-color: var(--gcpro-border);
+}
+
+html.gcpro-dark .gc-responsive-preview-container:has(table.gc-table) {
+  border-color: var(--gcpro-border);
+}
+
+/* Table captions carry the table's accessible name, so the theme's #333 cannot
+   stay on a near-black page. */
+html.gcpro-dark caption {
+  color: var(--gcpro-muted);
+}
+
+/* WET's DataTables stylesheet ships its own light palette and outranks the
+   generic table rules above: white rows, a #e7e7e7 header on the sorted
+   column, #333 status text and grey pagination chips. */
+html.gcpro-dark table.dataTable tbody tr {
+  background-color: transparent;
+}
+
+html.gcpro-dark table.dataTable.table-striped > tbody > tr:nth-of-type(odd) {
+  background-color: var(--gcpro-surface);
+}
+
+html.gcpro-dark table.dataTable thead .sorting,
+html.gcpro-dark table.dataTable thead .sorting_asc_disabled,
+html.gcpro-dark table.dataTable thead .sorting_desc_disabled {
+  background-color: transparent;
+}
+
+html.gcpro-dark table.dataTable thead .sorting_asc,
+html.gcpro-dark table.dataTable thead .sorting_desc {
+  background-color: var(--gcpro-surface-2);
+}
+
+/* The sort arrows are white chips with a grey border, sized by the theme. */
+html.gcpro-dark table.dataTable thead .sorting .sorting-icons::before,
+html.gcpro-dark table.dataTable thead .sorting .sorting-icons::after,
+html.gcpro-dark table.dataTable thead .sorting_asc .sorting-icons::before,
+html.gcpro-dark table.dataTable thead .sorting_asc .sorting-icons::after,
+html.gcpro-dark table.dataTable thead .sorting_desc .sorting-icons::before,
+html.gcpro-dark table.dataTable thead .sorting_desc .sorting-icons::after {
+  background-color: transparent;
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .dataTables_wrapper .dataTables_filter,
+html.gcpro-dark .dataTables_wrapper .dataTables_info,
+html.gcpro-dark .dataTables_wrapper .dataTables_length,
+html.gcpro-dark .dataTables_wrapper .dataTables_processing {
+  color: var(--gcpro-text);
+}
+
+/* The filter field is a bare <input>, so it needs the control border itself;
+   the filter strip is often tinted, where the regular border disappears. */
+html.gcpro-dark .dataTables_wrapper .dataTables_filter input {
+  background-color: var(--gcpro-surface-2);
+  border: 1px solid var(--gcpro-control-border);
+  border-radius: 4px;
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .dataTables_wrapper .dataTables_paginate .paginate_button {
+  background-color: var(--gcpro-surface-2);
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-link);
+}
+
+html.gcpro-dark .dataTables_wrapper .dataTables_paginate .paginate_button:hover,
+html.gcpro-dark .dataTables_wrapper .dataTables_paginate .paginate_button:focus {
+  background-color: #31485f;
+  border-color: #31485f;
+  color: #ffffff;
+}
+
+html.gcpro-dark .dataTables_wrapper .dataTables_paginate .paginate_button.current,
+html.gcpro-dark .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
+  background-color: #3b5471;
+  border-color: #3b5471;
+  color: #ffffff;
+}
+
+/* ------------------------------------------------- alerts, notes and callouts */
+
+html.gcpro-dark .alert {
+  background-color: var(--gcpro-surface-2);
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .alert-info {
+  background-color: #16323f;
+  border-color: #2b5f77;
+}
+
+html.gcpro-dark .alert-warning {
+  background-color: #3a2f14;
+  border-color: #7a6320;
+}
+
+html.gcpro-dark .alert-danger {
+  background-color: #3b1a1d;
+  border-color: #7d3238;
+}
+
+html.gcpro-dark .alert-success {
+  background-color: #14301f;
+  border-color: #2c6641;
+}
+
+/* Bootstrap leaves the dismiss control at 20% opacity with a white text-shadow,
+   which all but hides it on a dark alert. */
+html.gcpro-dark .alert .close {
+  color: var(--gcpro-text);
+  opacity: 0.75;
+  text-shadow: none;
+}
+
+html.gcpro-dark .alert .close:hover,
+html.gcpro-dark .alert .close:focus {
+  color: #ffffff;
+  opacity: 1;
+}
+
+/* Footnotes. The reference and return chips are #eee with #ccc borders, and
+   the note itself turns #eee as soon as its reference focuses it. */
+html.gcpro-dark .wb-fnote {
+  border-color: var(--gcpro-border);
+}
+
+html.gcpro-dark .fn-lnk,
+html.gcpro-dark .wb-fnote .fn-rtn a {
+  background-color: var(--gcpro-surface-2);
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-link);
+}
+
+html.gcpro-dark .fn-lnk:focus,
+html.gcpro-dark .fn-lnk:hover,
+html.gcpro-dark .wb-fnote .fn-rtn a:focus,
+html.gcpro-dark .wb-fnote .fn-rtn a:hover,
+html.gcpro-dark .wb-fnote dd:focus .fn-rtn a {
+  background-color: #31485f;
+  border-color: #31485f;
+  color: #ffffff !important;
+}
+
+html.gcpro-dark .wb-fnote dd:focus {
+  background-color: var(--gcpro-surface-2);
+}
+
+/* Optional red footnotes. Only the numbers change: the in-body reference
+   markers and the return markers in the notes section become solid red chips
+   with a white number. The notes text keeps the page's normal colour. The chip
+   colour is the same in both themes. */
+html.gcpro-footnotes-red a.fn-lnk,
+html.gcpro-footnotes-red .wb-fnote .fn-rtn a {
+  background-color: #c62828;
+  border-color: #c62828;
+  color: #ffffff;
+}
+
+html.gcpro-footnotes-red a.fn-lnk:focus,
+html.gcpro-footnotes-red a.fn-lnk:hover,
+html.gcpro-footnotes-red .wb-fnote .fn-rtn a:focus,
+html.gcpro-footnotes-red .wb-fnote .fn-rtn a:hover,
+html.gcpro-footnotes-red .wb-fnote dd:focus .fn-rtn a {
+  background-color: #8f1d1d;
+  border-color: #8f1d1d;
+  color: #ffffff !important;
+}
+
+html.gcpro-dark blockquote {
+  border-left-color: var(--gcpro-border);
+}
+
+html.gcpro-dark hr {
+  border-color: var(--gcpro-border);
+}
+
+html.gcpro-dark pre,
+html.gcpro-dark code,
+html.gcpro-dark kbd,
+html.gcpro-dark samp {
+  background-color: #0e1318;
+  border-color: var(--gcpro-border);
+  color: #e7ebf0;
+}
+
+/* ------------------------------------------------------- navigation elements */
+
+html.gcpro-dark .breadcrumb {
+  background-color: transparent;
+}
+
+html.gcpro-dark .breadcrumb-item + .breadcrumb-item::before {
+  color: var(--gcpro-muted);
+}
+
+html.gcpro-dark .nav-tabs {
+  border-bottom-color: var(--gcpro-border);
+}
+
+html.gcpro-dark .nav-tabs .nav-link {
+  color: var(--gcpro-link);
+}
+
+html.gcpro-dark .nav-tabs .nav-link.active {
+  background-color: var(--gcpro-surface);
+  border-color: var(--gcpro-border) var(--gcpro-border) var(--gcpro-surface);
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .page-link {
+  background-color: var(--gcpro-surface);
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-link);
+}
+
+html.gcpro-dark .page-item.disabled .page-link {
+  background-color: var(--gcpro-surface);
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-muted);
+}
+
+/* The theme still uses the Bootstrap 3 markup for tabs and pagination. */
+html.gcpro-dark .nav-tabs > li.active > a,
+html.gcpro-dark .nav-tabs > li.active > a:focus,
+html.gcpro-dark .nav-tabs > li.active > a:hover {
+  background-color: var(--gcpro-surface);
+  border-color: var(--gcpro-border);
+  border-bottom-color: transparent;
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .pagination > li > a,
+html.gcpro-dark .pagination > li > span {
+  background-color: var(--gcpro-surface);
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-link);
+}
+
+html.gcpro-dark .pagination > li > a:focus,
+html.gcpro-dark .pagination > li > a:hover {
+  background-color: var(--gcpro-surface-2);
+  border-color: var(--gcpro-border);
+  color: #ffffff;
+}
+
+html.gcpro-dark .pagination > .active > a,
+html.gcpro-dark .pagination > .active > a:focus,
+html.gcpro-dark .pagination > .active > a:hover {
+  background-color: var(--gcpro-accent);
+  border-color: #3b5471;
+  color: #ffffff;
+}
+
+html.gcpro-dark .pagination > .disabled > a,
+html.gcpro-dark .pagination > .disabled > a:focus,
+html.gcpro-dark .pagination > .disabled > a:hover,
+html.gcpro-dark .pagination > .disabled > span {
+  background-color: var(--gcpro-surface);
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-muted);
+}
+
+/* Basic search and news search use buttons instead of the Bootstrap pagination
+   markup, and mark the current page with aria-current rather than .active. The
+   page styles them through .wb-paginate-pager .pagination > li > button, so the
+   theme matches that depth instead of relying on a single class. */
+html.gcpro-dark .wb-paginate-pager .pagination > li > .page-button {
+  background-color: var(--gcpro-surface-2);
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .wb-paginate-pager .pagination > li > .page-button:hover,
+html.gcpro-dark .wb-paginate-pager .pagination > li > .page-button:focus {
+  background-color: #2c3643;
+  border-color: #4a5665;
+  color: #ffffff;
+}
+
+html.gcpro-dark .wb-paginate-pager .pagination > li > .page-button[aria-current="page"],
+html.gcpro-dark .wb-paginate-pager .pagination > li > .page-button.active {
+  background-color: var(--gcpro-accent);
+  border-color: #3b5471;
+  color: #ffffff;
+}
+
+/* WET tabbed interface. The tab strip paints each item itself, not just the link
+   inside it. Carousels share the markup but are excluded: their tab items are
+   the round previous/next/play buttons, which are already dark-friendly. */
+html.gcpro-dark .wb-tabs:not(.carousel-s1):not(.carousel-s2) [role="tablist"] > li:not(.active) {
+  background-color: var(--gcpro-surface-2);
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .wb-tabs:not(.carousel-s1):not(.carousel-s2) [role="tablist"] > li:not(.active) > a {
+  color: var(--gcpro-link);
+}
+
+html.gcpro-dark .wb-tabs:not(.carousel-s1):not(.carousel-s2) [role="tablist"] > li.active {
+  background-color: var(--gcpro-surface);
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .wb-tabs:not(.carousel-s1):not(.carousel-s2) [role="tablist"] > li.active a {
+  background-color: var(--gcpro-surface);
+  border-top-color: var(--gcpro-link);
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .wb-tabs:not(.carousel-s1):not(.carousel-s2) [role="tablist"] > li > a:focus,
+html.gcpro-dark .wb-tabs:not(.carousel-s1):not(.carousel-s2) [role="tablist"] > li > a:hover {
+  background-color: var(--gcpro-surface-2);
+  color: #ffffff;
+}
+
+html.gcpro-dark .wb-tabs.carousel-s2,
+html.gcpro-dark .prm-flpr {
+  background-color: var(--gcpro-surface);
+}
+
+/* Zebra-striped lists. */
+html.gcpro-dark .zbra section.brdr-tp:nth-child(odd) {
+  background-color: var(--gcpro-surface);
+}
+
+/* Left section menu. The theme scopes these to #wb-sec, so match the id and
+   leave the current-page and hover states navy. */
+html.gcpro-dark #wb-sec .list-group a.list-group-item,
+html.gcpro-dark #wb-sec .list-group .list-group .list-group .list-group-item {
+  background-color: var(--gcpro-surface);
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark #wb-sec .list-group a.list-group-item[href]:focus,
+html.gcpro-dark #wb-sec .list-group a.list-group-item[href]:hover,
+html.gcpro-dark #wb-sec .list-group a.list-group-item.wb-navcurr,
+html.gcpro-dark #wb-sec .list-group .list-group .list-group .list-group-item.wb-navcurr {
+  background-color: var(--gcpro-accent);
+  color: #ffffff;
+}
+
+/* The section menu's heading ("Drugs and health products"). The theme paints
+   it #333 inside a light grey box, which is unreadable once the page is dark. */
+html.gcpro-dark #wb-sec h3,
+html.gcpro-dark #wb-sec h3 a {
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark #wb-sec h3 {
+  border-color: var(--gcpro-border);
+  border-bottom-color: #4a6787;
+}
+
+/* Step-by-step and topic strips (ul.toc of list-group items). The theme's
+   `.toc li .list-group-item:hover` is more specific than the generic
+   .list-group-item rule above, so it repaints the row near-white while the
+   dark link colour stays light. Keep the dark surface on hover and focus. The
+   theme's .active rule is still more specific, so the current step stays navy. */
+html.gcpro-dark .toc li .list-group-item:focus,
+html.gcpro-dark .toc li .list-group-item:hover,
+html.gcpro-dark .gc-stp-stp .list-group-item:focus,
+html.gcpro-dark .gc-stp-stp .list-group-item:hover {
+  background-color: var(--gcpro-surface-2);
+  color: #ffffff;
+  text-decoration: none;
+}
+
+/* --------------------------------------------------------------- theme pages */
+/* Theme landing pages (for example /en/services/health.html) add their own
+   light bands and a left section menu on top of the regular theme. */
+
+/* "Most requested" is a full-width grey band that sits right under the page
+   title, so it reads as a white banner against the dark page. A second band in
+   the same row is tinted blue by the theme; keep the distinction. */
+html.gcpro-dark .gc-most-requested {
+  background-color: var(--gcpro-surface) !important;
+}
+
+html.gcpro-dark .gc-most-requested:has(~ .gc-most-requested) {
+  background-color: var(--gcpro-surface-2) !important;
+}
+
+/* Theme pages extend a band past the content column with a full-bleed strip
+   (::after, left:calc(100% - 1px), width:9999px). Without a colour of its own
+   the strip keeps the theme's light grey and shows as a white banner down the
+   right edge of the page. */
+html.gcpro-dark body.page-type-theme main .gc-most-requested::after {
+  background-color: var(--gcpro-surface);
+}
+
+html.gcpro-dark body.page-type-theme main .gc-most-requested:has(~ .gc-most-requested)::after {
+  background-color: var(--gcpro-surface-2);
+}
+
+html.gcpro-dark body.page-type-theme main .bg-light::after {
+  background-color: var(--gcpro-surface);
+}
+
+/* Theme pages repaint the service wells with a five-class selector that
+   outranks the generic .well rule. */
+html.gcpro-dark body.page-type-theme main .bg-light .gc-srvinfo .well,
+html.gcpro-dark body.page-type-theme main .bg-light .gc-srvinfo a.gc-dwnld {
+  background-color: var(--gcpro-surface-2);
+  border-color: var(--gcpro-border);
+}
+
+/* Left section menu. The theme sets a navy link colour with an id selector, so
+   the generic link rule never reaches these. */
+html.gcpro-dark #theme-nav li a {
+  color: var(--gcpro-link);
+}
+
+html.gcpro-dark #theme-nav li a:hover,
+html.gcpro-dark #theme-nav li a:focus {
+  background-color: var(--gcpro-surface-2);
+  color: #ffffff;
+}
+
+html.gcpro-dark #theme-nav li a.wb-navcurr,
+html.gcpro-dark #theme-nav li a.wb-navcurr:hover,
+html.gcpro-dark #theme-nav li a.wb-navcurr:focus {
+  background-color: var(--gcpro-accent);
+  color: #ffffff;
+}
+
+/* Below 992px the theme menu collapses into an accordion whose rows are
+   separated by light hairlines. */
+@media screen and (max-width: 991px) {
+  html.gcpro-dark body.page-type-theme #theme-nav ul li {
+    border-bottom-color: var(--gcpro-border);
+  }
+}
+
+/* Subway navigation on service pages: the section title sits on a white slab,
+   and the step markers are white-centred dots. */
+html.gcpro-dark .gc-subway:not(.gc-subway-index) h1 {
+  background-color: var(--gcpro-surface);
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .gc-subway:not(.gc-subway-index) ul li a.active,
+html.gcpro-dark .gc-subway:not(.gc-subway-index) ul li a.active:focus,
+html.gcpro-dark .gc-subway:not(.gc-subway-index) ul li a.active:hover {
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .gc-subway:not(.gc-subway-index) ul li a::before {
+  box-shadow: 0 0 0 10px var(--gcpro-bg) inset;
+}
+
+html.gcpro-dark .gc-subway:not(.gc-subway-index) ul li a:not(.active):focus::before,
+html.gcpro-dark .gc-subway:not(.gc-subway-index) ul li a:not(.active):hover::before {
+  box-shadow: 0 0 0 4px var(--gcpro-bg) inset;
+}
+
+/* Collapsible details. The theme frames the summary itself in a light border
+   and gives it a navy link colour. */
+html.gcpro-dark summary {
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-link);
+}
+
+html.gcpro-dark details[open] {
+  border-color: var(--gcpro-border);
+}
+
+html.gcpro-dark details[open] > summary {
+  border-bottom-color: var(--gcpro-border);
+}
+
+html.gcpro-dark summary:hover,
+html.gcpro-dark summary:focus {
+  background-color: var(--gcpro-surface-2);
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .wb-sl {
+  background-color: var(--gcpro-surface-2);
+  color: var(--gcpro-text);
+}
+
+/* ------------------------------------------------------------------- footer */
+
+html.gcpro-dark #wb-info {
+  background-color: var(--gcpro-bg);
+  border-color: var(--gcpro-border);
+}
+
+/* The theme paints this band with `#wb-info .gc-main-footer` and a landscape
+   illustration. Keep the navy band, which already suits the dark theme, and
+   match the id so the colour is intentional rather than accidental. */
+html.gcpro-dark #wb-info .gc-main-footer {
+  background-color: var(--gcpro-accent);
+  border-color: var(--gcpro-border);
+}
+
+html.gcpro-dark .gc-sub-footer {
+  background-color: var(--gcpro-bg);
+  border-top: 1px solid var(--gcpro-border);
+}
+
+/* #wb-info outranks a plain class selector in the GCWeb theme. */
+html.gcpro-dark #wb-info .gc-sub-footer {
+  background-color: var(--gcpro-bg);
+}
+
+/* --------------------------------------------------- site-specific overrides */
+/* A few Government of Canada sites ship extra stylesheets on top of GCWeb.
+   They are fixed here with selectors that mirror the theme's own shape so the
+   override wins on specificity rather than by using `!important` everywhere. */
+
+/* CRA landing hero: a light photo with a white wash. The page's own dark
+   heading and body colour is replaced by the theme's light text, which then
+   disappears into the image. Restore the original ink inside the hero only. */
+html.gcpro-dark .ip-cover-img :is(h1, h2, h3, p, li):not(.text-white) {
+  color: #1a2838;
+}
+
+html.gcpro-dark .ip-cover-img a:not(.btn) {
+  color: #284162;
+}
+
+html.gcpro-dark .ip-cover-img a:not(.btn):hover,
+html.gcpro-dark .ip-cover-img a:not(.btn):focus {
+  color: #0b1c2c;
+}
+
+/* ECCC landing hero: the same light background-image component. Its text is
+   also painted by the theme's light heading colour. */
+html.gcpro-dark .bg-center.bg-cover :is(h1, h2, h3, p, li):not(.text-white) {
+  color: #1a2838;
+}
+
+html.gcpro-dark .bg-center.bg-cover a:not(.btn) {
+  color: #284162;
+}
+
+html.gcpro-dark .bg-center.bg-cover a:not(.btn):hover,
+html.gcpro-dark .bg-center.bg-cover a:not(.btn):focus {
+  color: #0b1c2c;
+}
+
+/* Canada's food guide ships light tinted panels (beige, aqua-light, yellow).
+   Their backgrounds stay light in the dark theme, so the off-white body copy
+   and pale links disappear on them. Keep the panel fills and give the text and
+   links back the guide's own dark ink and accent colours. The guide's dark
+   panels (maroon, aqua) already carry white text and need no change. */
+html.gcpro-dark :is(.bg-cfg-beige, .bg-cfg-aqua-light, .bg-cfg-yellow) {
+  color: #1a2838;
+}
+
+html.gcpro-dark
+  :is(.bg-cfg-beige, .bg-cfg-aqua-light, .bg-cfg-yellow)
+  :is(h1, h2, h3, h4, h5, h6, legend, label, dt, th, p, li, dd) {
+  color: inherit;
+}
+
+/* Beige and aqua-light panels use the maroon link colour. */
+html.gcpro-dark .bg-cfg-beige a:not(.btn),
+html.gcpro-dark .bg-cfg-aqua-light a:not(.btn) {
+  color: #7f0034;
+}
+
+html.gcpro-dark .bg-cfg-beige a:not(.btn):visited,
+html.gcpro-dark .bg-cfg-aqua-light a:not(.btn):visited {
+  color: #610229;
+}
+
+html.gcpro-dark .bg-cfg-beige a:not(.btn):hover,
+html.gcpro-dark .bg-cfg-beige a:not(.btn):focus,
+html.gcpro-dark .bg-cfg-aqua-light a:not(.btn):hover,
+html.gcpro-dark .bg-cfg-aqua-light a:not(.btn):focus {
+  color: #250110;
+}
+
+/* The guide's beige buttons ship a black ink with !important, which beats the
+   theme's .btn-default colour and leaves black on the dark button surface
+   (1.47:1). The theme already repaints the surface, so the ink must be white. */
+html.gcpro-dark .btn-default.btn-cfg-beige {
+  color: #ffffff !important;
+}
+
+/* The yellow panel uses the dark aqua link colour. */
+html.gcpro-dark .bg-cfg-yellow a:not(.btn) {
+  color: #124a49;
+}
+
+html.gcpro-dark .bg-cfg-yellow a:not(.btn):visited {
+  color: #083332;
+}
+
+html.gcpro-dark .bg-cfg-yellow a:not(.btn):hover,
+html.gcpro-dark .bg-cfg-yellow a:not(.btn):focus {
+  color: #250110;
+}
+
+/* The guide's closing slogan sits on the dark page itself, outside the light
+   panels, where the brand maroon is unreadable (1.69:1). A lighter tint of the
+   same hue keeps the slogan legible while the maroon links inside the beige
+   and aqua panels keep the guide's own colour. */
+html.gcpro-dark p.h3.cfg-text-maroon {
+  color: #e9a7ba;
+}
+
+/* Canada Strong campaign page. Its hero is a light wash with a dark navy
+   heading, so the heading must keep the campaign's own colour. The support and
+   closing bands are full-width white/light-blue sections; darken them while
+   leaving the dark cards inside untouched. The closing icon is a white circle
+   drawn by the SVG itself, so its container needs no fill. */
+html.gcpro-dark .cs-hero h1 {
+  border-bottom-color: var(--cs-maroon, #7a1f2b);
+  color: var(--cs-navy, #1a2838);
+}
+
+html.gcpro-dark .cs-support-section,
+html.gcpro-dark .cs-closing-band {
+  background-color: var(--gcpro-bg);
+}
+
+html.gcpro-dark .cs-closing-panel__icon {
+  background-color: transparent;
+}
+
+/* Public Safety Canada serves its own copy of the theme, where `main` is a
+   white card with grey side borders. */
+html.gcpro-dark main#wb-cont {
+  background-color: var(--gcpro-bg);
+  border-color: var(--gcpro-border);
+}
+
+html.gcpro-dark .bg-success {
+  background-color: #14301f;
+  color: var(--gcpro-text);
+}
+
+/* IRCC and Visit Canada alert bands use `.infobg` with `!important`. */
+html.gcpro-dark .infobg {
+  background-color: #16323f !important;
+}
+
+/* The ECCC featured band uses the `.bg-info` utility. */
+html.gcpro-dark .bg-info {
+  background-color: #16323f;
+  color: var(--gcpro-text);
+}
+
+/* The Benefits Finder warning is a `details.alert`, and the theme's
+   `details.alert.alert-warning` group repaints it after the generic alert
+   rule. Match the same shape so the dark warning fill survives. */
+html.gcpro-dark details.alert.alert-warning,
+html.gcpro-dark details.alert[open].alert-warning {
+  background-color: #3a2f14;
+  border-color: #7a6320;
+  color: var(--gcpro-text);
+}
+
+/* IRCC's rounded help card is a `.shadow` utility that also sets a white
+   background. */
+html.gcpro-dark .shadow.py-3 {
+  background-color: var(--gcpro-surface);
+}
+
+/* Previous/next pager links are light-grey Bootstrap chips. */
+html.gcpro-dark .pager > li > a {
+  background-color: var(--gcpro-surface-2);
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-link);
+}
+
+html.gcpro-dark .pager > li > a:hover,
+html.gcpro-dark .pager > li > a:focus {
+  background-color: #31485f;
+  border-color: #31485f;
+  color: #ffffff;
+}
+
+/* News table metadata columns keep the theme's dark-grey #555 text. */
+html.gcpro-dark table.nws-tbl .nws-tbl-date,
+html.gcpro-dark table.nws-tbl .nws-tbl-dept,
+html.gcpro-dark table.nws-tbl .nws-tbl-type {
+  border-left-color: var(--gcpro-border);
+  color: var(--gcpro-text);
+}
+
+/* The follow-us chip keeps its light fill because its RSS/X icons are
+   artwork drawn for a light background; only the label needs dark ink. */
+html.gcpro-dark .followus,
+html.gcpro-dark .followus h2 {
+  color: #1a2838;
+}
+
+/* Bootstrap's `.active` table row paints its cells, not the row itself. */
+html.gcpro-dark .table > thead > tr.active > td,
+html.gcpro-dark .table > thead > tr.active > th,
+html.gcpro-dark .table > tbody > tr.active > td,
+html.gcpro-dark .table > tbody > tr.active > th,
+html.gcpro-dark .table > tfoot > tr.active > td,
+html.gcpro-dark .table > tfoot > tr.active > th {
+  background-color: var(--gcpro-surface-2);
+}
+
+/* The filter-emphasis wrapper on the contact directory is light blue. */
+html.gcpro-dark .dataTables_wrapper.filterEmphasis.provisional .dataTables_filter {
+  background-color: #16323f;
+  color: var(--gcpro-text);
+}
+
+/* GCWeb draws checkboxes and radios as a white fill inside a white border
+   with a black outer ring. Swap the fill to the page colour and the ring to
+   the text colour so the control still reads on a dark page. */
+html.gcpro-dark .gc-chckbxrdio input[type="checkbox"] + label::before,
+html.gcpro-dark .gc-chckbxrdio input[type="radio"] + label::before {
+  background-color: #0e1318;
+  border-color: #0e1318;
+  box-shadow: 0 0 0 2px var(--gcpro-text);
+}
+
+html.gcpro-dark .gc-chckbxrdio input[type="checkbox"] + label:hover::before,
+html.gcpro-dark .gc-chckbxrdio input[type="checkbox"]:hover + label::before,
+html.gcpro-dark .gc-chckbxrdio input[type="radio"] + label:hover::before,
+html.gcpro-dark .gc-chckbxrdio input[type="radio"]:hover + label::before {
+  background-image: none;
+}
+
+html.gcpro-dark .gc-chckbxrdio input[type="checkbox"]:focus + label::before,
+html.gcpro-dark .gc-chckbxrdio input[type="radio"]:focus + label::before {
+  box-shadow: 0 0 0 2px var(--gcpro-text), 0 0 8px 4px #3b99fc;
+}
+
+html.gcpro-dark .gc-chckbxrdio input[type="radio"]:checked + label::before {
+  background-color: var(--gcpro-link);
+  border-color: var(--gcpro-link);
+}
+
+html.gcpro-dark .gc-chckbxrdio input[type="checkbox"]:checked + label::after {
+  border-color: var(--gcpro-text);
+}
+
+/* The multimedia player's progress bar is a white track with a grey border.
+   WebKit and Firefox paint the track and the fill in pseudo-elements, so the
+   element's own background colour is not enough. */
+html.gcpro-dark .wb-mm-ctrls progress {
+  background-color: #0e1318;
+  border-color: var(--gcpro-border);
+  color: #4a9fd4;
+}
+
+html.gcpro-dark .wb-mm-ctrls progress::-webkit-progress-bar {
+  background-color: #0e1318;
+}
+
+html.gcpro-dark .wb-mm-ctrls progress::-webkit-progress-value {
+  background-color: #4a9fd4;
+}
+
+html.gcpro-dark .wb-mm-ctrls progress::-moz-progress-bar {
+  background-color: #4a9fd4;
+}
+
+/* Status labels: the theme repaints them with pale fills and black text. */
+html.gcpro-dark .label {
+  color: #ffffff;
+}
+
+html.gcpro-dark .label-default {
+  background-color: #3a444f;
+  border-color: #4a5665;
+  color: #ffffff;
+}
+
+html.gcpro-dark .label-primary {
+  background-color: var(--gcpro-accent);
+  border-color: #3b5471;
+  color: #ffffff;
+}
+
+html.gcpro-dark .label-success {
+  background-color: #14301f;
+  border-color: #2c6641;
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .label-info {
+  background-color: #1c4a5e;
+  border-color: #3f8aab;
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .label-warning {
+  background-color: #3a2f14;
+  border-color: #7a6320;
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .label-danger {
+  background-color: #3b1a1d;
+  border-color: #7d3238;
+  color: var(--gcpro-text);
+}
+
+/* The home page "All services" button is outlined in navy. */
+html.gcpro-dark .home .gc-srvinfo .container > p:last-child .btn-all-services {
+  background-color: var(--gcpro-surface-2);
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-text);
+}
+
+/* --------------------------------------------------------------- back to top */
+
+/* The floating back-to-top button exists only while its setting is on, so these
+   rules are not gated behind gcpro-dark: the light styles apply in the light
+   theme and the dark overrides below take over in the dark theme. The hidden
+   state keeps visibility (rather than display) so the button stays out of the
+   tab order, while opacity and transform give it a soft rise and settle. */
+.gcpro-top {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 50;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+
+  appearance: none;
+  border: 1px solid #b6c0cb;
+  border-radius: 50%;
+  background-color: #ffffff;
+  color: #26374a;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(10px) scale(0.96);
+  transition: opacity 0.18s ease,
+    transform 0.22s cubic-bezier(0.2, 0.7, 0.3, 1), visibility 0s linear 0.22s,
+    background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.gcpro-top.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+  transition: opacity 0.2s ease,
+    transform 0.26s cubic-bezier(0.2, 0.7, 0.3, 1), visibility 0s linear 0s,
+    background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.gcpro-top:hover {
+  background-color: #eef3f8;
+  border-color: #8c9aa8;
+}
+
+.gcpro-top:focus-visible {
+  outline: 2px solid #26374a;
+  outline-offset: 2px;
+}
+
+.gcpro-top svg {
+  display: block;
+}
+
+html.gcpro-dark .gcpro-top {
+  background-color: var(--gcpro-surface-2);
+  border-color: var(--gcpro-border);
+  color: var(--gcpro-text);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+
+html.gcpro-dark .gcpro-top:hover {
+  background-color: #31485f;
+  border-color: #3f5670;
+}
+
+html.gcpro-dark .gcpro-top:focus-visible {
+  outline-color: var(--gcpro-focus);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gcpro-top {
+    transition: none;
+  }
+}
+
+@media print {
+  .gcpro-top {
+    display: none !important;
+  }
+}
+
+/* ------------------------------------------------------ environment switcher */
+
+/* A compact horizontal bar with the Live and Preview options. The highlight
+   sits behind the active label and slides to the other one when the mode
+   changes. It exists only while its setting is on, so the light styles are the
+   default and the dark overrides below take over. The default corner is
+   top-left; once the reader drags the handle, the script pins it with explicit
+   left/top coordinates and remembers them. */
+.gcpro-env {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top, 0px));
+  left: max(16px, env(safe-area-inset-left, 0px));
+  right: auto;
+  z-index: 60;
+
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 2px 4px;
+  box-sizing: border-box;
+
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #1a2530;
+  box-shadow:
+    0 2px 4px rgba(15, 23, 42, 0.08),
+    0 10px 28px rgba(15, 23, 42, 0.18);
+  font: 13px/1.2 "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gcpro-env-handle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+
+  appearance: none;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #94a3b8;
+  cursor: grab;
+  touch-action: none;
+}
+
+.gcpro-env-handle:hover {
+  background-color: #f1f5f9;
+  color: #475569;
+}
+
+.gcpro-env-handle:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.gcpro-env-handle svg {
+  display: block;
+}
+
+.gcpro-env.is-dragging .gcpro-env-handle {
+  cursor: grabbing;
+  background-color: transparent;
+  color: #94a3b8;
+  outline: none;
+}
+
+.gcpro-env-options {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  padding: 0;
+  border-radius: 6px;
+  background-color: transparent;
+}
+
+.gcpro-env-highlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  border-radius: 6px;
+  background-color: #2563eb;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+  transition: transform 0.18s ease, width 0.18s ease;
+  pointer-events: none;
+}
+
+.gcpro-env-switch {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  padding: 4px 14px;
+
+  appearance: none;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.gcpro-env-switch:hover {
+  color: #1a2530;
+}
+
+.gcpro-env-switch[aria-checked="true"] {
+  color: #ffffff;
+}
+
+.gcpro-env-switch:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+html.gcpro-dark .gcpro-env {
+  border-color: #333d4a;
+  background-color: #1f2630;
+  color: var(--gcpro-text);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.45),
+    0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+html.gcpro-dark .gcpro-env-handle {
+  color: #7f8b99;
+}
+
+html.gcpro-dark .gcpro-env-handle:hover {
+  background-color: #2a3440;
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .gcpro-env.is-dragging .gcpro-env-handle {
+  background-color: transparent;
+  color: #7f8b99;
+}
+
+html.gcpro-dark .gcpro-env-switch {
+  color: #ffffff;
+}
+
+html.gcpro-dark .gcpro-env-switch:hover {
+  color: #ffffff;
+}
+
+html.gcpro-dark .gcpro-env-handle:focus-visible,
+html.gcpro-dark .gcpro-env-switch:focus-visible {
+  outline-color: var(--gcpro-focus);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gcpro-env-highlight,
+  .gcpro-env-switch {
+    transition: none;
+  }
+}
+
+@media print {
+  .gcpro-env {
+    display: none !important;
+  }
+}
+
+/* ------------------------------------------------------------- anchor links */
+
+/* The copy button lives inside the heading so it cannot disturb the heading's
+   layout; it is positioned over the left margin by script. Switching the
+   feature off removes the button entirely, so no hidden state is needed. */
+.gcpro-anchor {
+  --gcpro-anchor-gap: 6px;
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  appearance: none;
+}
+
+/* The icon is a compact button: a filled, bordered square that sits in the
+   heading's left margin. */
+.gcpro-anchor-icon {
+  position: absolute;
+  left: var(--gcpro-anchor-left, -30px);
+  top: var(--gcpro-anchor-top, 0.15em);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #c3cfdb;
+  border-radius: 6px;
+  color: #26374a;
+  background-color: #f3f7fa;
+  box-shadow: 0 1px 2px rgba(38, 55, 74, 0.12);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.gcpro-anchor:hover .gcpro-anchor-icon {
+  background-color: #e4edf5;
+  border-color: #8fa6bb;
+  color: #1b2c3d;
+}
+
+.gcpro-anchor:active .gcpro-anchor-icon {
+  background-color: #d7e4ef;
+  box-shadow: none;
+}
+
+.gcpro-anchor:focus-visible {
+  outline: none;
+}
+
+.gcpro-anchor:focus-visible .gcpro-anchor-icon {
+  outline: 2px solid #26374a;
+  outline-offset: 2px;
+}
+
+.gcpro-anchor svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 15px;
+  height: 15px;
+  margin: auto;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+/* Both glyphs share one box; only the active one is opaque, so the link fades
+   out and the checkmark fades in without any layout shift. */
+.gcpro-anchor .gcpro-anchor-link {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.gcpro-anchor .gcpro-anchor-check {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.gcpro-anchor.is-copied .gcpro-anchor-link {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.gcpro-anchor.is-copied .gcpro-anchor-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.gcpro-anchor.is-copied .gcpro-anchor-icon {
+  color: #1a7f37;
+  border-color: #86c99a;
+  background-color: #e6f4ea;
+}
+
+html.gcpro-dark .gcpro-anchor-icon {
+  border-color: #40576d;
+  color: #d7e4ef;
+  background-color: #243546;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+html.gcpro-dark .gcpro-anchor:hover .gcpro-anchor-icon {
+  background-color: #31485f;
+  border-color: #5d7a96;
+  color: #ffffff;
+}
+
+html.gcpro-dark .gcpro-anchor:active .gcpro-anchor-icon {
+  background-color: #1b2a38;
+}
+
+html.gcpro-dark .gcpro-anchor:focus-visible {
+  outline: none;
+}
+
+html.gcpro-dark .gcpro-anchor:focus-visible .gcpro-anchor-icon {
+  outline-color: var(--gcpro-focus);
+}
+
+html.gcpro-dark .gcpro-anchor.is-copied .gcpro-anchor-icon {
+  color: #7ee2a8;
+  border-color: #3f7a55;
+  background-color: #1e3a2a;
+}
+
+/* Transient confirmation shown at the top of the viewport after copying. */
+.gcpro-anchor-toast {
+  position: fixed;
+  left: 50%;
+  top: calc(24px + env(safe-area-inset-top, 0px));
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 32px);
+  padding: 12px 18px 12px 12px;
+  border: 1px solid #6ee7b7;
+  border-radius: 0;
+  background-color: #d1fae5;
+  color: #064e3b;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: left;
+  box-shadow:
+    0 12px 28px -10px rgba(6, 78, 59, 0.28),
+    0 2px 8px rgba(6, 78, 59, 0.08);
+  opacity: 0;
+  transform: translate(-50%, -12px) scale(0.98);
+  transform-origin: 50% 0%;
+  /* Exit is quicker than entry so the toast gets out of the way. */
+  transition:
+    opacity 0.14s ease-in,
+    transform 0.14s ease-in;
+  pointer-events: none;
+}
+
+/* Solid green check badge on the left, matching the confirmation banner. */
+.gcpro-anchor-toast::before {
+  content: "";
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: #059669;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-6.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 13px 13px;
+  box-shadow: 0 1px 2px rgba(6, 78, 59, 0.25);
+}
+
+.gcpro-anchor-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html.gcpro-dark .gcpro-anchor-toast {
+  background-color: #052e1f;
+  color: #d1fae5;
+  border-color: #14532d;
+  box-shadow:
+    0 12px 28px -10px rgba(0, 0, 0, 0.6),
+    0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+html.gcpro-dark .gcpro-anchor-toast::before {
+  background-color: #22c55e;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23052e1f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-6.5'/%3E%3C/svg%3E");
+  box-shadow: none;
+}
+
+@media (max-width: 600px) {
+  .gcpro-anchor {
+    --gcpro-anchor-gap: 1px;
+  }
+
+  .gcpro-anchor-icon {
+    width: 13px;
+    height: 13px;
+    border-radius: 4px;
+  }
+
+  .gcpro-anchor svg {
+    width: 11px;
+    height: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gcpro-anchor-icon,
+  .gcpro-anchor svg,
+  .gcpro-anchor-toast {
+    transition: none;
+  }
+}
+
+@media print {
+  .gcpro-anchor,
+  .gcpro-anchor-toast {
+    display: none !important;
+  }
+}
+
+/* ------------------------------------------------------ broken link checker */
+
+/* The checker exists whether or not the dark theme is on, so these rules are
+   not gated behind gcpro-dark: light styles apply by default and the dark
+   overrides below take over. The pill sits bottom-left, below the comparison
+   viewer's z-index so the viewer always wins. */
+
+.gcpro-linkcheck {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left, 0px));
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  z-index: 45;
+  color: #1a2530;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.gcpro-linkcheck-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 9px 14px 9px 11px;
+  border: 1px solid #c9d2dc;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #1a2530;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  box-shadow:
+    0 6px 18px -8px rgba(16, 32, 48, 0.35),
+    0 1px 2px rgba(16, 32, 48, 0.08);
+  cursor: pointer;
+}
+
+.gcpro-linkcheck-toggle:disabled {
+  cursor: default;
+}
+
+.gcpro-linkcheck-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: #5c6b7a;
+}
+
+.gcpro-linkcheck[data-state="checking"] .gcpro-linkcheck-icon {
+  color: #26374a;
+  animation: gcpro-linkcheck-pulse 1.4s ease-in-out infinite;
+}
+
+.gcpro-linkcheck[data-state="issues"] .gcpro-linkcheck-icon {
+  color: #b3261e;
+}
+
+.gcpro-linkcheck[data-state="unverified"] .gcpro-linkcheck-icon {
+  color: #b26a00;
+}
+
+.gcpro-linkcheck[data-state="clean"] .gcpro-linkcheck-icon {
+  color: #1a7f37;
+}
+
+.gcpro-linkcheck-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gcpro-linkcheck-progress {
+  flex: none;
+  color: #5c6b7a;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.gcpro-linkcheck-panel {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  display: flex;
+  flex-direction: column;
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(52vh, 420px);
+  border: 1px solid #d8dfe7;
+  border-radius: 12px;
+  background-color: #ffffff;
+  color: #1a2530;
+  box-shadow:
+    0 18px 40px -16px rgba(16, 32, 48, 0.45),
+    0 2px 8px rgba(16, 32, 48, 0.08);
+  overflow: hidden;
+}
+
+.gcpro-linkcheck-panel[hidden] {
+  display: none;
+}
+
+.gcpro-linkcheck-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 9px 9px 14px;
+  border-bottom: 1px solid #edf1f5;
+}
+
+.gcpro-linkcheck-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gcpro-linkcheck-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.gcpro-linkcheck-recheck {
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gcpro-linkcheck-recheck:hover {
+  background-color: #f2f4f7;
+}
+
+.gcpro-linkcheck-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.gcpro-linkcheck-close:hover {
+  background-color: #f2f4f7;
+}
+
+.gcpro-linkcheck-list {
+  flex: 1;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.gcpro-linkcheck-item {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.gcpro-linkcheck-item + .gcpro-linkcheck-item {
+  border-top: 1px solid #edf1f5;
+}
+
+/* The divider that keeps "not verified" apart from confirmed breaks. */
+.gcpro-linkcheck-group {
+  margin: 0;
+  padding: 10px 10px 4px;
+  border-top: 1px solid #edf1f5;
+  color: #5c6b7a;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gcpro-linkcheck-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gcpro-linkcheck-link:hover {
+  background-color: #f2f4f7;
+}
+
+.gcpro-linkcheck-text {
+  overflow: hidden;
+  color: #1a2530;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gcpro-linkcheck-url {
+  overflow: hidden;
+  color: #5c6b7a;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gcpro-linkcheck-open {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: #5c6b7a;
+  text-decoration: none;
+}
+
+.gcpro-linkcheck-open:hover {
+  background-color: #f2f4f7;
+  color: #1a2530;
+}
+
+.gcpro-linkcheck-meta {
+  color: #b3261e;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gcpro-linkcheck-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.gcpro-linkcheck-item[data-status="unverified"] .gcpro-linkcheck-meta {
+  color: #8a5a00;
+}
+
+.gcpro-linkcheck-note {
+  margin: 0;
+  padding: 9px 14px 11px;
+  border-top: 1px solid #edf1f5;
+  background-color: #f7f9fb;
+  color: #5c6b7a;
+  font-size: 12px;
+}
+
+/* Inline marks on the page's own links. Colour is left to the theme so the
+   link stays readable; only the underline changes. */
+a[data-gcpro-link="broken"] {
+  text-decoration-line: underline !important;
+  text-decoration-style: wavy !important;
+  text-decoration-color: #c62828 !important;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px #c62828;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+a[data-gcpro-link="unverified"] {
+  text-decoration-line: underline !important;
+  text-decoration-style: dotted !important;
+  text-decoration-color: #b26a00 !important;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.gcpro-linkcheck-flash {
+  animation: gcpro-linkcheck-flash 1.8s ease;
+}
+
+html.gcpro-dark .gcpro-linkcheck {
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .gcpro-linkcheck-toggle {
+  border-color: var(--gcpro-border);
+  background-color: var(--gcpro-surface);
+  color: var(--gcpro-text);
+  box-shadow:
+    0 8px 22px -10px rgba(0, 0, 0, 0.6),
+    0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+html.gcpro-dark .gcpro-linkcheck-icon {
+  color: var(--gcpro-muted);
+}
+
+html.gcpro-dark .gcpro-linkcheck[data-state="checking"] .gcpro-linkcheck-icon {
+  color: var(--gcpro-link);
+}
+
+html.gcpro-dark .gcpro-linkcheck[data-state="issues"] .gcpro-linkcheck-icon {
+  color: #ff9b93;
+}
+
+html.gcpro-dark .gcpro-linkcheck[data-state="unverified"] .gcpro-linkcheck-icon {
+  color: #f0c36a;
+}
+
+html.gcpro-dark .gcpro-linkcheck[data-state="clean"] .gcpro-linkcheck-icon {
+  color: #7ee2a8;
+}
+
+html.gcpro-dark .gcpro-linkcheck-progress {
+  color: var(--gcpro-muted);
+}
+
+html.gcpro-dark .gcpro-linkcheck-panel {
+  border-color: var(--gcpro-border);
+  background-color: var(--gcpro-surface);
+  color: var(--gcpro-text);
+  box-shadow:
+    0 18px 40px -16px rgba(0, 0, 0, 0.75),
+    0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+html.gcpro-dark .gcpro-linkcheck-head,
+html.gcpro-dark .gcpro-linkcheck-item + .gcpro-linkcheck-item,
+html.gcpro-dark .gcpro-linkcheck-group,
+html.gcpro-dark .gcpro-linkcheck-note {
+  border-color: var(--gcpro-border);
+}
+
+html.gcpro-dark .gcpro-linkcheck-group {
+  color: var(--gcpro-muted);
+}
+
+html.gcpro-dark .gcpro-linkcheck-close:hover,
+html.gcpro-dark .gcpro-linkcheck-link:hover {
+  background-color: var(--gcpro-surface-2);
+}
+
+html.gcpro-dark .gcpro-linkcheck-text {
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .gcpro-linkcheck-url,
+html.gcpro-dark .gcpro-linkcheck-open {
+  color: var(--gcpro-muted);
+}
+
+html.gcpro-dark .gcpro-linkcheck-recheck:hover,
+html.gcpro-dark .gcpro-linkcheck-open:hover {
+  background-color: var(--gcpro-surface-2);
+}
+
+html.gcpro-dark .gcpro-linkcheck-open:hover {
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .gcpro-linkcheck-meta {
+  color: #ff9b93;
+}
+
+html.gcpro-dark .gcpro-linkcheck-item[data-status="unverified"] .gcpro-linkcheck-meta {
+  color: #f0c36a;
+}
+
+html.gcpro-dark .gcpro-linkcheck-note {
+  background-color: var(--gcpro-surface-2);
+  color: var(--gcpro-muted);
+}
+
+html.gcpro-dark a[data-gcpro-link="broken"] {
+  text-decoration-color: #ff9b93 !important;
+  box-shadow: 0 0 0 2px #ff9b93;
+}
+
+html.gcpro-dark a[data-gcpro-link="unverified"] {
+  text-decoration-color: #f0c36a !important;
+}
+
+.gcpro-linkcheck-toggle:focus-visible,
+.gcpro-linkcheck-close:focus-visible,
+.gcpro-linkcheck-recheck:focus-visible,
+.gcpro-linkcheck-link:focus-visible,
+.gcpro-linkcheck-open:focus-visible {
+  outline: 2px solid #26374a;
+  outline-offset: 2px;
+}
+
+html.gcpro-dark .gcpro-linkcheck-toggle:focus-visible,
+html.gcpro-dark .gcpro-linkcheck-close:focus-visible,
+html.gcpro-dark .gcpro-linkcheck-recheck:focus-visible,
+html.gcpro-dark .gcpro-linkcheck-link:focus-visible,
+html.gcpro-dark .gcpro-linkcheck-open:focus-visible {
+  outline-color: var(--gcpro-focus);
+}
+
+@keyframes gcpro-linkcheck-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes gcpro-linkcheck-flash {
+  0%,
+  100% {
+    background-color: transparent;
+  }
+  12%,
+  62% {
+    background-color: #ffe08a;
+    box-shadow: 0 0 0 3px #ffe08a;
+  }
+}
+
+html.gcpro-dark .gcpro-linkcheck-flash {
+  animation-name: gcpro-linkcheck-flash-dark;
+}
+
+@keyframes gcpro-linkcheck-flash-dark {
+  0%,
+  100% {
+    background-color: transparent;
+  }
+  12%,
+  62% {
+    background-color: #6b5a1e;
+    box-shadow: 0 0 0 3px #6b5a1e;
+  }
+}
+
+@media (max-width: 600px) {
+  .gcpro-linkcheck {
+    left: 12px;
+    bottom: 12px;
+  }
+
+  .gcpro-linkcheck-toggle {
+    max-width: calc(100vw - 24px);
+  }
+
+  .gcpro-linkcheck-panel {
+    width: calc(100vw - 24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gcpro-linkcheck[data-state="checking"] .gcpro-linkcheck-icon,
+  .gcpro-linkcheck-flash {
+    animation: none;
+  }
+}
+
+@media print {
+  .gcpro-linkcheck {
+    display: none !important;
+  }
+}
+
+/* ------------------------------------------------------------- page health */
+
+/* A score card above the link checker: a transparent-centred ring carrying the
+   pass/warn/fail mix, the label, the score and a chip for the checks to
+   review. The panel behind it lists every check. The health layer sits below
+   the link checker so an open link panel covers the card rather than the card
+   drawing over the panel. */
+
+.gcpro-health {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left, 0px));
+  bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 48px);
+  z-index: 44;
+  color: #1a2530;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.gcpro-health-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 32px));
+  padding: 9px 12px 9px 10px;
+  border: 1px solid #c9d2dc;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  box-shadow:
+    0 6px 18px -8px rgba(16, 32, 48, 0.35),
+    0 1px 2px rgba(16, 32, 48, 0.08);
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.gcpro-health-toggle:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 10px 22px -10px rgba(16, 32, 48, 0.45),
+    0 1px 2px rgba(16, 32, 48, 0.1);
+}
+
+.gcpro-health-toggle:active {
+  transform: scale(0.99);
+}
+
+.gcpro-health-ring {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  overflow: visible;
+}
+
+.gcpro-health-track,
+.gcpro-health-arc {
+  fill: none;
+  stroke-width: 4;
+}
+
+.gcpro-health-track {
+  stroke: rgba(16, 32, 48, 0.16);
+}
+
+.gcpro-health-arc {
+  stroke-linecap: butt;
+  stroke-dasharray: 0 100;
+  transition:
+    stroke-dasharray 0.35s ease,
+    stroke-dashoffset 0.35s ease;
+}
+
+.gcpro-health-arc[data-part="pass"] {
+  stroke: #1a7f37;
+}
+
+.gcpro-health-arc[data-part="warn"] {
+  stroke: #b26a00;
+}
+
+.gcpro-health-arc[data-part="fail"] {
+  stroke: #b3261e;
+}
+
+.gcpro-health-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gcpro-health-kicker {
+  overflow: hidden;
+  color: #5c6b7a;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.gcpro-health-scoreline {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.gcpro-health-value {
+  color: #10161d;
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.gcpro-health-chip {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background-color: #fdf1dd;
+  color: #8a5a00;
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.gcpro-health-chip[hidden] {
+  display: none;
+}
+
+.gcpro-health-chip[data-state="good"] {
+  background-color: #e8f3ec;
+  color: #1a7f37;
+}
+
+.gcpro-health-chip[data-state="bad"] {
+  background-color: #fdecea;
+  color: #b3261e;
+}
+
+.gcpro-health-panel {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(calc(100vh - 150px), 480px);
+  border: 1px solid #d8dfe7;
+  border-radius: 12px;
+  background-color: #ffffff;
+  color: #1a2530;
+  box-shadow:
+    0 18px 40px -16px rgba(16, 32, 48, 0.45),
+    0 2px 8px rgba(16, 32, 48, 0.08);
+  overflow: hidden;
+}
+
+.gcpro-health-panel[hidden] {
+  display: none;
+}
+
+/* Full title, description and keywords on hover. The panel clips its content,
+   so the tip is a fixed layer of its own, positioned from the hovered row. */
+.gcpro-health-tip {
+  position: fixed;
+  z-index: 70;
+  max-width: min(340px, calc(100vw - 16px));
+  padding: 8px 10px;
+  border: 1px solid #d8dfe7;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #1a2530;
+  box-shadow:
+    0 12px 28px -12px rgba(16, 32, 48, 0.45),
+    0 2px 6px rgba(16, 32, 48, 0.12);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.gcpro-health-tip[hidden] {
+  display: none;
+}
+
+html.gcpro-dark .gcpro-health-tip {
+  border-color: var(--gcpro-border);
+  background-color: var(--gcpro-surface);
+  color: var(--gcpro-text);
+  box-shadow:
+    0 12px 28px -12px rgba(0, 0, 0, 0.8),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.gcpro-health-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 9px 9px 14px;
+  border-bottom: 1px solid #edf1f5;
+}
+
+.gcpro-health-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gcpro-health-score {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: #e8f3ec;
+  color: #1a7f37;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.gcpro-health-score[data-state="warn"] {
+  background-color: #fdf1dd;
+  color: #8a5a00;
+}
+
+.gcpro-health-score[data-state="bad"] {
+  background-color: #fdecea;
+  color: #b3261e;
+}
+
+.gcpro-health-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.gcpro-health-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.gcpro-health-close:hover {
+  background-color: #f2f4f7;
+}
+
+.gcpro-health-summary {
+  margin: 0;
+  padding: 10px 14px;
+  border-bottom: 1px solid #edf1f5;
+  color: #5c6b7a;
+  font-size: 12px;
+}
+
+.gcpro-health-list {
+  flex: 1;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.gcpro-health-group {
+  margin: 0;
+  padding: 10px 10px 4px;
+  color: #5c6b7a;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gcpro-health-group:not(:first-child) {
+  border-top: 1px solid #edf1f5;
+}
+
+.gcpro-health-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.gcpro-health-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.gcpro-health-row {
+  cursor: pointer;
+}
+
+button.gcpro-health-row:hover {
+  background-color: #f2f4f7;
+}
+
+.gcpro-health-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background-color: #e8f3ec;
+  color: #1a7f37;
+}
+
+.gcpro-health-item[data-status="warn"] .gcpro-health-icon {
+  background-color: #fdf1dd;
+  color: #8a5a00;
+}
+
+.gcpro-health-item[data-status="fail"] .gcpro-health-icon {
+  background-color: #fdecea;
+  color: #b3261e;
+}
+
+.gcpro-health-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.gcpro-health-name {
+  color: #1a2530;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.gcpro-health-detail {
+  overflow: hidden;
+  color: #5c6b7a;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The flag explains what is wrong; this line links to the rule behind it, so
+   the requirement itself can be read in full. */
+.gcpro-health-rule {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 4px;
+  align-items: center;
+  max-width: calc(100% - 47px);
+  margin: 0 10px 5px 37px;
+  border-radius: 4px;
+  color: #284162;
+  font-size: 11px;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.gcpro-health-rule:hover {
+  text-decoration: underline;
+}
+
+.gcpro-health-rule:focus-visible {
+  outline: 2px solid #26374a;
+  outline-offset: 2px;
+}
+
+.gcpro-health-rule svg {
+  flex: none;
+  opacity: 0.65;
+}
+
+/* A check with several flagged elements expands to this list. It scrolls on
+   its own so a page with dozens of bad links does not stretch the panel. */
+.gcpro-health-targets {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 190px;
+  margin: 0 0 5px;
+  padding: 0 10px 0 37px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.gcpro-health-targets[hidden] {
+  display: none;
+}
+
+.gcpro-health-target {
+  box-sizing: border-box;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gcpro-health-target:hover {
+  background-color: #f2f4f7;
+}
+
+.gcpro-health-target:focus-visible {
+  outline: 2px solid #26374a;
+  outline-offset: -2px;
+}
+
+.gcpro-health-target-index {
+  flex: none;
+  min-width: 1.5em;
+  color: #5c6b7a;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.gcpro-health-target-text {
+  overflow: hidden;
+  min-width: 0;
+  color: #1a2530;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gcpro-health-chevron {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: #5c6b7a;
+  transition: transform 0.15s ease;
+}
+
+.gcpro-health-row[aria-expanded="true"] .gcpro-health-chevron {
+  transform: rotate(180deg);
+}
+
+.gcpro-health-status {
+  flex: none;
+  margin-top: 1px;
+  color: #1a7f37;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.gcpro-health-item[data-status="warn"] .gcpro-health-status {
+  color: #8a5a00;
+}
+
+.gcpro-health-item[data-status="fail"] .gcpro-health-status {
+  color: #b3261e;
+}
+
+.gcpro-health-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.gcpro-health-flash {
+  animation: gcpro-linkcheck-flash 1.8s ease;
+}
+
+html.gcpro-dark .gcpro-health {
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .gcpro-health-toggle {
+  border-color: var(--gcpro-border);
+  background-color: var(--gcpro-surface);
+  box-shadow:
+    0 6px 18px -8px rgba(0, 0, 0, 0.75),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+html.gcpro-dark .gcpro-health-toggle:hover {
+  box-shadow:
+    0 10px 22px -10px rgba(0, 0, 0, 0.85),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+html.gcpro-dark .gcpro-health-kicker {
+  color: var(--gcpro-muted);
+}
+
+html.gcpro-dark .gcpro-health-value {
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .gcpro-health-chip {
+  background-color: rgba(210, 153, 34, 0.18);
+  color: #f0c36a;
+}
+
+html.gcpro-dark .gcpro-health-chip[data-state="good"] {
+  background-color: rgba(46, 160, 67, 0.18);
+  color: #7ee2a8;
+}
+
+html.gcpro-dark .gcpro-health-chip[data-state="bad"] {
+  background-color: rgba(248, 81, 73, 0.18);
+  color: #ff9b93;
+}
+
+html.gcpro-dark .gcpro-health-track {
+  stroke: rgba(255, 255, 255, 0.18);
+}
+
+html.gcpro-dark .gcpro-health-arc[data-part="pass"] {
+  stroke: #3fb950;
+}
+
+html.gcpro-dark .gcpro-health-arc[data-part="warn"] {
+  stroke: #d29922;
+}
+
+html.gcpro-dark .gcpro-health-arc[data-part="fail"] {
+  stroke: #f85149;
+}
+
+html.gcpro-dark .gcpro-health-panel {
+  border-color: var(--gcpro-border);
+  background-color: var(--gcpro-surface);
+  color: var(--gcpro-text);
+  box-shadow:
+    0 18px 40px -16px rgba(0, 0, 0, 0.75),
+    0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+html.gcpro-dark .gcpro-health-head,
+html.gcpro-dark .gcpro-health-summary,
+html.gcpro-dark .gcpro-health-group:not(:first-child) {
+  border-color: var(--gcpro-border);
+}
+
+html.gcpro-dark .gcpro-health-summary,
+html.gcpro-dark .gcpro-health-group {
+  color: var(--gcpro-muted);
+}
+
+html.gcpro-dark .gcpro-health-score {
+  background-color: rgba(46, 160, 67, 0.18);
+  color: #7ee2a8;
+}
+
+html.gcpro-dark .gcpro-health-score[data-state="warn"] {
+  background-color: rgba(210, 153, 34, 0.18);
+  color: #f0c36a;
+}
+
+html.gcpro-dark .gcpro-health-score[data-state="bad"] {
+  background-color: rgba(248, 81, 73, 0.18);
+  color: #ff9b93;
+}
+
+html.gcpro-dark .gcpro-health-close:hover,
+html.gcpro-dark button.gcpro-health-row:hover {
+  background-color: var(--gcpro-surface-2);
+}
+
+html.gcpro-dark .gcpro-health-icon {
+  background-color: rgba(46, 160, 67, 0.18);
+  color: #7ee2a8;
+}
+
+html.gcpro-dark .gcpro-health-item[data-status="warn"] .gcpro-health-icon {
+  background-color: rgba(210, 153, 34, 0.18);
+  color: #f0c36a;
+}
+
+html.gcpro-dark .gcpro-health-item[data-status="fail"] .gcpro-health-icon {
+  background-color: rgba(248, 81, 73, 0.18);
+  color: #ff9b93;
+}
+
+html.gcpro-dark .gcpro-health-name {
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .gcpro-health-detail {
+  color: var(--gcpro-muted);
+}
+
+html.gcpro-dark .gcpro-health-rule {
+  color: var(--gcpro-link);
+}
+
+html.gcpro-dark .gcpro-health-rule:focus-visible {
+  outline-color: var(--gcpro-focus);
+}
+
+html.gcpro-dark .gcpro-health-target:hover {
+  background-color: var(--gcpro-surface-2);
+}
+
+html.gcpro-dark .gcpro-health-target-index,
+html.gcpro-dark .gcpro-health-chevron {
+  color: var(--gcpro-muted);
+}
+
+html.gcpro-dark .gcpro-health-target-text {
+  color: var(--gcpro-text);
+}
+
+html.gcpro-dark .gcpro-health-target:focus-visible {
+  outline-color: var(--gcpro-focus);
+}
+
+html.gcpro-dark .gcpro-health-status {
+  color: #7ee2a8;
+}
+
+html.gcpro-dark .gcpro-health-item[data-status="warn"] .gcpro-health-status {
+  color: #f0c36a;
+}
+
+html.gcpro-dark .gcpro-health-item[data-status="fail"] .gcpro-health-status {
+  color: #ff9b93;
+}
+
+html.gcpro-dark .gcpro-health-flash {
+  animation-name: gcpro-linkcheck-flash-dark;
+}
+
+.gcpro-health-toggle:focus-visible,
+.gcpro-health-close:focus-visible,
+.gcpro-health-row:focus-visible {
+  outline: 2px solid #26374a;
+  outline-offset: 2px;
+}
+
+html.gcpro-dark .gcpro-health-toggle:focus-visible,
+html.gcpro-dark .gcpro-health-close:focus-visible,
+html.gcpro-dark .gcpro-health-row:focus-visible {
+  outline-color: var(--gcpro-focus);
+}
+
+@media (max-width: 600px) {
+  .gcpro-health {
+    left: 12px;
+    bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 44px);
+  }
+
+  .gcpro-health-panel {
+    width: calc(100vw - 24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gcpro-health-toggle {
+    transition: none;
+  }
+
+  .gcpro-health-arc {
+    transition: none;
+  }
+
+  .gcpro-health-flash {
+    animation: none;
+  }
+}
+
+@media print {
+  .gcpro-health {
+    display: none !important;
+  }
+}
+
+/* ---------------------------------------------------------- EN / FR compare */
+
+/* Full-screen viewer: the current page and its other language version side by
+   side, with the differences listed in a dock at the bottom of the screen. */
+
+html.gcpro-compare-open {
+  overflow: hidden;
+}
+
+.gcpro-compare {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background-color: #eef2f6;
+  color: #1a2530;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  animation: gcpro-compare-in 0.18s ease-out;
+
+  /* One hue per issue group, shared by its tab dot and its content highlight. */
+  --gcpro-c-dates: #2563eb;
+  --gcpro-c-dates-wash: #eef4ff;
+  --gcpro-c-dates-inline: #dbeafe;
+  --gcpro-c-headings: #9333ea;
+  --gcpro-c-headings-wash: #f6f0ff;
+  --gcpro-c-headings-inline: #f3e8ff;
+  --gcpro-c-blocks: #0d9488;
+  --gcpro-c-blocks-wash: #e9f8f5;
+  --gcpro-c-blocks-inline: #ccfbf1;
+  --gcpro-c-lists: #ea580c;
+  --gcpro-c-lists-wash: #fff3e8;
+  --gcpro-c-lists-inline: #ffedd5;
+  --gcpro-c-references: #e11d48;
+  --gcpro-c-references-wash: #fdf0f4;
+  --gcpro-c-references-inline: #ffe4e6;
+  --gcpro-c-format: #0e7490;
+  --gcpro-c-format-wash: #e9f7fa;
+  --gcpro-c-format-inline: #cffafe;
+  --gcpro-c-tables: #16a34a;
+  --gcpro-c-tables-wash: #ecf8ef;
+  --gcpro-c-tables-inline: #dcfce7;
+  --gcpro-c-links: #4f46e5;
+  --gcpro-c-links-wash: #f1f0ff;
+  --gcpro-c-links-inline: #e0e7ff;
+  --gcpro-c-totals: #475569;
+  --gcpro-c-totals-wash: #f1f5f9;
+  --gcpro-c-totals-inline: #e2e8f0;
+  --gcpro-c-other: #a16207;
+  --gcpro-c-other-wash: #fdf6e3;
+  --gcpro-c-other-inline: #fef3c7;
+  --gcpro-c-default: #d97706;
+  --gcpro-c-default-wash: #fff7e6;
+  --gcpro-c-default-inline: #fff1cc;
+}
+
+.gcpro-compare,
+.gcpro-compare * {
+  box-sizing: border-box;
+}
+
+.gcpro-compare h2,
+.gcpro-compare p,
+.gcpro-compare ul {
+  margin: 0;
+  padding: 0;
+}
+
+/* ------------------------------------------------------------------ header */
+
+.gcpro-compare-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 18px;
+  border-bottom: 1px solid #d6dde5;
+  background-color: #ffffff;
+}
+
+.gcpro-compare-title {
+  margin: 0;
+  color: #1a2530;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.gcpro-compare-titles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Compare mode works but may still get fixes. The word carries the meaning;
+   amber only matches the popup's Beta tag. */
+.gcpro-compare-beta {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid #e7c46a;
+  border-radius: 4px;
+  background-color: #fff9e8;
+  color: #6d4a00;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* How much of the margin to label: nothing, the outline, or every block. */
+.gcpro-compare-tags {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding: 2px;
+  border: 1px solid #d6dde5;
+  border-radius: 7px;
+  background-color: #f8fafc;
+}
+
+.gcpro-compare-tags-label {
+  padding: 0 7px 0 5px;
+  color: #6b7a89;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.gcpro-compare-tags-btn {
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 5px;
+  background-color: transparent;
+  color: #5c6b7a;
+  font: 600 11px/1.4 "Segoe UI", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.gcpro-compare-tags-btn:hover {
+  background-color: #e8eef5;
+  color: #1a2530;
+}
+
+.gcpro-compare-tags-btn[aria-pressed="true"] {
+  background-color: #26374a;
+  color: #ffffff;
+}
+
+.gcpro-compare-tags-btn:focus-visible {
+  outline: 2px solid #26374a;
+  outline-offset: 1px;
+}
+
+/* The three former header groups live behind this one button now. */
+.gcpro-compare-view-wrap {
+  position: relative;
+  flex: none;
+  margin-left: auto;
+}
+
+.gcpro-compare-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid #d6dde5;
+  border-radius: 7px;
+  background-color: #f8fafc;
+  color: #26374a;
+  font: 600 11px/1.4 "Segoe UI", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.gcpro-compare-view-btn:hover {
+  background-color: #e8eef5;
+}
+
+.gcpro-compare-view-btn:focus-visible {
+  outline: 2px solid #26374a;
+  outline-offset: 1px;
+}
+
+.gcpro-compare-view-btn svg {
+  flex: none;
+}
+
+.gcpro-compare-view-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(440px, 92vw);
+  padding: 12px 14px;
+  border: 1px solid #d6dde5;
+  border-radius: 10px;
+  background-color: #ffffff;
+  box-shadow: 0 16px 40px rgba(16, 32, 48, 0.18);
+}
+
+.gcpro-compare-view-menu[hidden] {
+  display: none;
+}
+
+.gcpro-compare-view-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+/* The highlight choice sits under its label instead of at the row's far edge. */
+.gcpro-compare-view-row-stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.gcpro-compare-view-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.gcpro-compare-view-title {
+  color: #1a2530;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.gcpro-compare-view-desc {
+  color: #5c6b7a;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.gcpro-compare-view-seg {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid #d6dde5;
+  border-radius: 7px;
+  background-color: #f8fafc;
+}
+
+.gcpro-compare-view-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid #e3e8ee;
+}
+
+.gcpro-compare-view-presets {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.gcpro-compare-view-preset {
+  padding: 4px 10px;
+  border: 1px solid #d6dde5;
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: #26374a;
+  font: 600 11px/1.4 "Segoe UI", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.gcpro-compare-view-preset:hover {
+  background-color: #e8eef5;
+}
+
+.gcpro-compare-view-preset:focus-visible {
+  outline: 2px solid #26374a;
+  outline-offset: 1px;
+}
+
+.gcpro-compare-view-remembered {
+  color: #5c6b7a;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.gcpro-compare-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background-color: transparent;
+  color: #5c6b7a;
+  font: 400 21px/1 "Segoe UI", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.gcpro-compare-close:hover {
+  background-color: #eef3f8;
+  color: #1a2530;
+}
+
+.gcpro-compare-close:focus-visible {
+  outline: 2px solid #26374a;
+  outline-offset: 1px;
+}
+
+/* ------------------------------------------------------------------- panes */
+
+.gcpro-compare-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 1px;
+  min-height: 0;
+  background-color: #d6dde5;
+}
+
+/* Loading and error boxes take the whole width where the panes would sit. */
+.gcpro-compare-panes > .gcpro-compare-status {
+  grid-column: 1 / -1;
+}
+
+.gcpro-compare-pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  background-color: #ffffff;
+}
+
+.gcpro-compare-pane-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 8px 16px;
+  border-bottom: 1px solid #e3e8ee;
+  background-color: #f8fafc;
+}
+
+.gcpro-compare-lang-badge {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background-color: #26374a;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+/* The two panes sit side by side, so the badge colour tells them apart at a
+   glance: red for English, the logo blue for French. */
+.gcpro-compare-lang-badge[data-lang="en"] {
+  background-color: #b10e1e;
+}
+
+.gcpro-compare-lang-badge[data-lang="fr"] {
+  background-color: #2f6fed;
+}
+
+.gcpro-compare-pane-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.gcpro-compare-pane-title {
+  overflow: hidden;
+  color: #1a2530;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gcpro-compare-pane-meta {
+  overflow: hidden;
+  color: #5c6b7a;
+  font-size: 11px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gcpro-compare-pane-meta a {
+  color: #1d4ed8;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* The section at the top of the pane right now, so a divergence caused by a
+   different section order is visible in the pane instead of being covered up
+   by the scroll sync. */
+.gcpro-compare-pane-now {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: #5c6b7a;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.gcpro-compare-pane-now-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gcpro-compare-pane-diverged {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid #e7c46a;
+  border-radius: 4px;
+  background-color: #fff9e8;
+  color: #6d4a00;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.gcpro-compare-pane-diverged[hidden] {
+  display: none;
+}
+
+/* The ruler between the panes: one track per copy, its window showing what
+   that copy currently shows and a marker per difference. It stands vertically
+   between side-by-side panes and lies horizontally between stacked ones. */
+.gcpro-compare-ruler {
+  display: flex;
+  gap: 3px;
+  width: 30px;
+  min-height: 0;
+  padding: 6px 4px;
+  background-color: #ffffff;
+}
+
+.gcpro-compare-ruler-track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 3px;
+  background-color: #eef2f6;
+}
+
+.gcpro-compare-ruler-window {
+  position: absolute;
+  border-radius: 3px;
+  background-color: rgba(38, 55, 74, 0.22);
+  pointer-events: none;
+}
+
+.gcpro-compare-ruler-marker {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 1px solid #ffffff;
+  border-radius: 50%;
+  background-color: #94a3b8;
+  cursor: pointer;
+}
+
+.gcpro-compare-ruler-marker[data-group="dates"] {
+  background-color: var(--gcpro-c-dates, #3b82f6);
+}
+.gcpro-compare-ruler-marker[data-group="headings"] {
+  background-color: var(--gcpro-c-headings, #a855f7);
+}
+.gcpro-compare-ruler-marker[data-group="blocks"] {
+  background-color: var(--gcpro-c-blocks, #14b8a6);
+}
+.gcpro-compare-ruler-marker[data-group="lists"] {
+  background-color: var(--gcpro-c-lists, #f97316);
+}
+.gcpro-compare-ruler-marker[data-group="references"] {
+  background-color: var(--gcpro-c-references, #eab308);
+}
+.gcpro-compare-ruler-marker[data-group="format"] {
+  background-color: var(--gcpro-c-format, #ec4899);
+}
+.gcpro-compare-ruler-marker[data-group="tables"] {
+  background-color: var(--gcpro-c-tables, #22c55e);
+}
+.gcpro-compare-ruler-marker[data-group="links"] {
+  background-color: var(--gcpro-c-links, #6366f1);
+}
+.gcpro-compare-ruler-marker[data-group="totals"] {
+  background-color: var(--gcpro-c-totals, #64748b);
+}
+
+.gcpro-compare-ruler-marker:focus-visible {
+  outline: 2px solid #26374a;
+  outline-offset: 1px;
+}
+
+/* Floats at the hovered block's top-right, inside the block, so the pointer
+   never has to leave the block to reach it. */
+.gcpro-compare-block-translate {
+  position: absolute;
+  z-index: 6;
+  transform: translateX(-100%);
+  min-height: 24px;
+  padding: 2px 9px;
+  border: 1px solid #2f6fed;
+  border-radius: 5px;
+  background-color: #2f6fed;
+  color: #ffffff;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(15, 35, 65, 0.28);
+}
+
+.gcpro-compare-block-translate:hover {
+  border-color: #1d5ada;
+  background-color: #1d5ada;
+}
+
+.gcpro-compare-block-translate[aria-pressed="true"] {
+  border-color: #9db7e8;
+  background-color: #ffffff;
+  color: #1d4ed8;
+}
+
+.gcpro-compare-block-translate:focus-visible {
+  outline: 2px solid #2f6fed;
+  outline-offset: 2px;
+}
+
+.gcpro-compare-block-translate:disabled {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+.gcpro-compare-block-translate[hidden] {
+  display: none;
+}
+
+.gcpro-compare p.gcpro-compare-translate-note {
+  margin: 4px 0 0;
+}
+
+.gcpro-compare-translate-note {
+  color: #b42318;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.gcpro-compare-translate-note[data-tone="info"] {
+  color: #5c6b7a;
+}
+
+.gcpro-compare-translate-note[hidden] {
+  display: none;
+}
+
+/* The block under the pointer: the Translate button acts on just this one.
+   A selected block's equivalent in the other copy wears the same box. */
+.gcpro-compare-page [data-gcpro-tag].gcpro-compare-block-active,
+.gcpro-compare-page [data-gcpro-tag].gcpro-compare-counterpart {
+  border-radius: 2px;
+  outline: 2px solid #2f6fed;
+  outline-offset: 2px;
+}
+
+.gcpro-compare-scroll {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 20px 24px 48px;
+  overflow: auto;
+  /* The ruler between the panes shows each copy's place now, so the panes'
+     own scrollbars only repeat it; scrolling still works by wheel, touch,
+     keyboard and the ruler's markers. */
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  background-color: #ffffff;
+  color: #1a2530;
+  font: 15px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+.gcpro-compare-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.gcpro-compare-scroll:focus-visible {
+  outline: 2px solid #26374a;
+  outline-offset: -2px;
+}
+
+.gcpro-compare-page {
+  position: relative;
+  max-width: 900px;
+  margin: 0 auto;
+  padding-left: 68px;
+  /* Match the host page's main content, which is 1.25rem / 1.6 on canada.ca. */
+  font-size: 1.25rem;
+  line-height: 1.6;
+}
+
+/* Show the copied content at 4/5 scale. Margin tags sit outside it and keep
+   their normal size. */
+.gcpro-compare-content {
+  zoom: 80%;
+}
+
+/* The HTML element name of each block, in the margin beside it. The label is
+   anchored by its right edge, so chips of different lengths line up against
+   the block they describe. */
+.gcpro-compare-tag {
+  position: absolute;
+  left: 0;
+  transform: translateX(-100%);
+  padding: 1px 6px;
+  border: 1px solid #dde5ee;
+  border-radius: 3px;
+  background-color: #f3f6fa;
+  color: #556575;
+  font: 600 10.5px/1.25 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 0.1s ease;
+}
+
+.gcpro-compare-tag[data-kind="heading"] {
+  border-color: #cfdcec;
+  background-color: #e7eef8;
+  color: #2f4f6e;
+}
+
+/* Paragraph, list and line break labels stay out of the way until their block
+   is pointed at, so the margin reads as an outline rather than a wall of chips. */
+.gcpro-compare-tag-hover {
+  opacity: 0;
+}
+
+.gcpro-compare-tag-hover.is-shown {
+  opacity: 1;
+}
+
+.gcpro-compare[data-tags="all"] .gcpro-compare-tag-hover {
+  opacity: 1;
+}
+
+.gcpro-compare[data-tags="off"] .gcpro-compare-tag {
+  opacity: 0;
+}
+
+/* With no labels, the page can use the whole width. */
+.gcpro-compare[data-tags="off"] .gcpro-compare-page {
+  padding-left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gcpro-compare-tag {
+    transition: none;
+  }
+}
+
+/* Keep the copied page readable regardless of the host page's own layout
+   rules; colours are left to the page and the dark theme. */
+html body .gcpro-compare-content > *:first-child {
+  margin-top: 0;
+}
+
+/* The copy keeps the page's own type scale: heading sizes and line heights come
+   from the host theme, so they match a regular canada.ca page. Only the spacing
+   is tightened for the side-by-side view. */
+html body .gcpro-compare-page h1 {
+  margin: 0 0 0.5em;
+}
+
+html body .gcpro-compare-page h2 {
+  margin: 1.6em 0 0.4em;
+}
+
+html body .gcpro-compare-page h3 {
+  margin: 1.4em 0 0.3em;
+}
+
+html body .gcpro-compare-page h4 {
+  margin: 1.2em 0 0.25em;
+}
+
+html body .gcpro-compare-page h5 {
+  margin: 1.1em 0 0.2em;
+}
+
+html body .gcpro-compare-page h6 {
+  margin: 1em 0 0.2em;
+}
+
+html body .gcpro-compare-page p {
+  margin: 0.7em 0;
+}
+
+html body .gcpro-compare-page ul,
+html body .gcpro-compare-page ol {
+  margin: 0.7em 0;
+  padding-left: 1.4em;
+}
+
+html body .gcpro-compare-page li {
+  margin: 0.25em 0;
+}
+
+html body .gcpro-compare-page table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+html body .gcpro-compare-page th,
+html body .gcpro-compare-page td {
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  text-align: left;
+}
+
+html body .gcpro-compare-page img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Difference markers, and the flash used when a difference is shown. Each
+   group sets its own accent, wash and inline tint through custom properties. */
+html body .gcpro-compare-scroll [data-gcpro-diff] {
+  margin-left: -10px;
+  padding-left: 10px;
+  background-color: var(--gcpro-diff-wash, var(--gcpro-c-default-wash));
+  box-shadow: inset 3px 0 0 var(--gcpro-diff-accent, var(--gcpro-c-default));
+}
+
+/* An image has no text box to wash, so it gets a ring instead. */
+html body .gcpro-compare-scroll img[data-gcpro-diff] {
+  margin-left: 0;
+  padding-left: 0;
+  outline: 3px solid var(--gcpro-diff-accent, var(--gcpro-c-default));
+  outline-offset: 2px;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+/* A table is marked with a ring too, so its cells stay readable. */
+html body .gcpro-compare-scroll table[data-gcpro-diff] {
+  margin-left: 0;
+  padding-left: 0;
+  outline: 3px solid var(--gcpro-diff-accent, var(--gcpro-c-default));
+  outline-offset: 3px;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+/* A footnote marker is inline, so it gets a small ring rather than a wash. */
+html body .gcpro-compare-scroll sup[data-gcpro-diff] {
+  margin-left: 0;
+  padding: 0 2px;
+  border-radius: 2px;
+  outline: 2px solid var(--gcpro-diff-accent, var(--gcpro-c-default));
+  outline-offset: 1px;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+/* Inline marks wash the text instead of taking a block's left bar and indent. */
+html body .gcpro-compare-scroll
+  :is(strong, b, em, i, u, s, del, code, kbd, samp)[data-gcpro-diff] {
+  margin-left: 0;
+  padding-left: 0;
+  border-radius: 2px;
+  background-color: var(--gcpro-diff-inline, var(--gcpro-c-default-inline));
+  box-shadow: inset 0 -2px 0 var(--gcpro-diff-accent, var(--gcpro-c-default));
+}
+
+/* A line break has no box, so it is marked by the row's jump, not by paint. */
+html body .gcpro-compare-scroll br[data-gcpro-diff] {
+  margin-left: 0;
+  padding-left: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+/* Map each group's mark to its hue. */
+html body .gcpro-compare-scroll [data-gcpro-diff="dates"] {
+  --gcpro-diff-accent: var(--gcpro-c-dates);
+  --gcpro-diff-wash: var(--gcpro-c-dates-wash);
+  --gcpro-diff-inline: var(--gcpro-c-dates-inline);
+}
+
+html body .gcpro-compare-scroll [data-gcpro-diff="headings"] {
+  --gcpro-diff-accent: var(--gcpro-c-headings);
+  --gcpro-diff-wash: var(--gcpro-c-headings-wash);
+  --gcpro-diff-inline: var(--gcpro-c-headings-inline);
+}
+
+html body .gcpro-compare-scroll [data-gcpro-diff="blocks"] {
+  --gcpro-diff-accent: var(--gcpro-c-blocks);
+  --gcpro-diff-wash: var(--gcpro-c-blocks-wash);
+  --gcpro-diff-inline: var(--gcpro-c-blocks-inline);
+}
+
+html body .gcpro-compare-scroll [data-gcpro-diff="lists"] {
+  --gcpro-diff-accent: var(--gcpro-c-lists);
+  --gcpro-diff-wash: var(--gcpro-c-lists-wash);
+  --gcpro-diff-inline: var(--gcpro-c-lists-inline);
+}
+
+/* A nested list inside a marked entry gets a guide down its left edge, so the
+   indentation and the entry it hangs from read as one block. */
+html body .gcpro-compare-scroll li[data-gcpro-diff] > ul,
+html body .gcpro-compare-scroll li[data-gcpro-diff] > ol {
+  position: relative;
+}
+
+html body .gcpro-compare-scroll li[data-gcpro-diff] > ul::before,
+html body .gcpro-compare-scroll li[data-gcpro-diff] > ol::before {
+  content: "";
+  position: absolute;
+  top: 0.2em;
+  bottom: 0.2em;
+  left: 0;
+  width: 2px;
+  border-radius: 1px;
+  background-color: var(--gcpro-diff-accent, #94a3b8);
+  opacity: 0.45;
+}
+
+html body .gcpro-compare-scroll [data-gcpro-diff="references"] {
+  --gcpro-diff-accent: var(--gcpro-c-references);
+  --gcpro-diff-wash: var(--gcpro-c-references-wash);
+  --gcpro-diff-inline: var(--gcpro-c-references-inline);
+}
+
+html body .gcpro-compare-scroll [data-gcpro-diff="format"] {
+  --gcpro-diff-accent: var(--gcpro-c-format);
+  --gcpro-diff-wash: var(--gcpro-c-format-wash);
+  --gcpro-diff-inline: var(--gcpro-c-format-inline);
+}
+
+html body .gcpro-compare-scroll [data-gcpro-diff="tables"] {
+  --gcpro-diff-accent: var(--gcpro-c-tables);
+  --gcpro-diff-wash: var(--gcpro-c-tables-wash);
+  --gcpro-diff-inline: var(--gcpro-c-tables-inline);
+}
+
+html body .gcpro-compare-scroll [data-gcpro-diff="links"] {
+  --gcpro-diff-accent: var(--gcpro-c-links);
+  --gcpro-diff-wash: var(--gcpro-c-links-wash);
+  --gcpro-diff-inline: var(--gcpro-c-links-inline);
+}
+
+html body .gcpro-compare-scroll [data-gcpro-diff="totals"] {
+  --gcpro-diff-accent: var(--gcpro-c-totals);
+  --gcpro-diff-wash: var(--gcpro-c-totals-wash);
+  --gcpro-diff-inline: var(--gcpro-c-totals-inline);
+}
+
+html body .gcpro-compare-scroll [data-gcpro-diff="other"] {
+  --gcpro-diff-accent: var(--gcpro-c-other);
+  --gcpro-diff-wash: var(--gcpro-c-other-wash);
+  --gcpro-diff-inline: var(--gcpro-c-other-inline);
+}
+
+/* A filler note on the page that lacks a one-sided entry. It keeps the group's
+   hue but uses a dashed outline instead of the solid block wash. */
+html body .gcpro-compare-scroll .gcpro-compare-missing[data-gcpro-diff] {
+  margin: 6px 0;
+  padding: 5px 8px;
+  border: 1px dashed var(--gcpro-diff-accent, #94a3b8);
+  border-radius: 3px;
+  background-color: var(--gcpro-diff-wash, #f8fafc);
+  box-shadow: none;
+  color: #44515f;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+html body .gcpro-compare-scroll li.gcpro-compare-missing[data-gcpro-diff] {
+  list-style: none;
+}
+
+/* The label sits on the group's stronger tint with dark text, so it stays
+   readable on every group hue; the accent border keeps the colour cue. */
+html body .gcpro-compare-scroll
+  .gcpro-compare-missing[data-gcpro-diff]::before {
+  content: "Missing";
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border: 1px solid var(--gcpro-diff-accent, #94a3b8);
+  border-radius: 3px;
+  background-color: var(--gcpro-diff-inline, #e2e8f0);
+  color: #1a2530;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+html body .gcpro-compare-scroll .gcpro-compare-flash {
+  animation: gcpro-compare-flash 1.4s ease-out;
+}
+
+/* A table has no background to wash, so it pulses its ring instead. */
+html body .gcpro-compare-scroll table.gcpro-compare-flash {
+  animation: gcpro-compare-flash-ring 1.4s ease-out;
+}
+
+/* A repeated sentence inside a paragraph is painted by the Custom Highlight
+   API; a block class would wash the whole paragraph. */
+::highlight(gcpro-compare-flash-range) {
+  background-color: #fde68a;
+  color: #1f2937;
+}
+
+html.gcpro-dark ::highlight(gcpro-compare-flash-range) {
+  background-color: #7c5e1a;
+  color: #fdf6e3;
+}
+
+/* --------------------------------------------------------- loading / error */
+
+.gcpro-compare-status {
+  grid-column: 1 / -1;
+  align-self: center;
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 560px;
+  padding: 48px 24px;
+  color: #5c6b7a;
+  font-size: 14px;
+  text-align: center;
+}
+
+.gcpro-compare-status .gcpro-compare-mark {
+  width: 22px;
+  height: 22px;
+}
+
+.gcpro-compare-status-text {
+  min-width: 0;
+}
+
+.gcpro-compare-status-text a {
+  display: block;
+  margin-top: 4px;
+  color: #1d4ed8;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+/* -------------------------------------------------------------------- dock */
+
+.gcpro-compare-dock {
+  display: flex;
+  flex-direction: column;
+  max-height: 26vh;
+  border-top: 1px solid #d6dde5;
+  background-color: #ffffff;
+  box-shadow: 0 -12px 30px -22px rgba(16, 32, 48, 0.6);
+}
+
+.gcpro-compare-dock[data-open="false"] .gcpro-compare-dock-body {
+  display: none;
+}
+
+.gcpro-compare-dock-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 18px;
+  background-color: #f8fafc;
+}
+
+.gcpro-compare-dock-summary {
+  flex: 1;
+  min-width: 0;
+  color: #1a2530;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.gcpro-compare-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background-color: #64748b;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.gcpro-compare-dock[data-tone="ok"] .gcpro-compare-mark {
+  background-color: #15803d;
+}
+
+.gcpro-compare-dock[data-tone="diff"] .gcpro-compare-mark {
+  background-color: #b45309;
+}
+
+.gcpro-compare-dock[data-tone="error"] .gcpro-compare-mark {
+  background-color: #b91c1c;
+}
+
+.gcpro-compare-status[data-tone="loading"] .gcpro-compare-mark,
+.gcpro-compare-dock[data-tone="loading"] .gcpro-compare-mark {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #cbd5e1;
+  border-top-color: #64748b;
+  background-color: transparent;
+  animation: gcpro-compare-spin 0.8s linear infinite;
+}
+
+.gcpro-compare-dock-body {
+  min-height: 0;
+  padding: 0 18px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.gcpro-compare-tabs-wrap {
+  min-height: 0;
+}
+
+/* The issue tabs stay at the top of the dock while the rows scroll under them. */
+.gcpro-compare-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid #e3e8ee;
+  background-color: #ffffff;
+}
+
+.gcpro-compare-tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 9px 7px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background-color: transparent;
+  color: #5c6b7a;
+  font: 600 10px/1.3 "Segoe UI", system-ui, sans-serif;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gcpro-compare-tab:hover {
+  color: #1a2530;
+}
+
+/* A small dot names the group's hue, and the selected underline repeats it. */
+.gcpro-compare-tab-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--gcpro-tab-color, #64748b);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.08);
+}
+
+.gcpro-compare-tab[data-group="dates"] {
+  --gcpro-tab-color: var(--gcpro-c-dates);
+}
+
+.gcpro-compare-tab[data-group="headings"] {
+  --gcpro-tab-color: var(--gcpro-c-headings);
+}
+
+.gcpro-compare-tab[data-group="blocks"] {
+  --gcpro-tab-color: var(--gcpro-c-blocks);
+}
+
+.gcpro-compare-tab[data-group="lists"] {
+  --gcpro-tab-color: var(--gcpro-c-lists);
+}
+
+.gcpro-compare-tab[data-group="references"] {
+  --gcpro-tab-color: var(--gcpro-c-references);
+}
+
+.gcpro-compare-tab[data-group="format"] {
+  --gcpro-tab-color: var(--gcpro-c-format);
+}
+
+.gcpro-compare-tab[data-group="tables"] {
+  --gcpro-tab-color: var(--gcpro-c-tables);
+}
+
+.gcpro-compare-tab[data-group="links"] {
+  --gcpro-tab-color: var(--gcpro-c-links);
+}
+
+.gcpro-compare-tab[data-group="totals"] {
+  --gcpro-tab-color: var(--gcpro-c-totals);
+}
+
+.gcpro-compare-tab[data-group="other"] {
+  --gcpro-tab-color: var(--gcpro-c-other);
+}
+
+.gcpro-compare-tab[aria-selected="true"] {
+  border-bottom-color: var(--gcpro-tab-color, #26374a);
+  color: #1a2530;
+}
+
+.gcpro-compare-tab:focus-visible {
+  outline: 2px solid #26374a;
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+.gcpro-compare-tab-count {
+  min-width: 17px;
+  padding: 1px 5px;
+  border-radius: 9px;
+  background-color: #e8eef5;
+  color: #5c6b7a;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.3;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.gcpro-compare-tab[aria-selected="true"] .gcpro-compare-tab-count {
+  background-color: #26374a;
+  color: #ffffff;
+}
+
+/* Tabs with nothing to report move to the right, under a Success label. */
+.gcpro-compare-tabs-success {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.gcpro-compare-tabs-success-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px 0 7px;
+  color: #2f7d4f;
+  font: 700 9px/1.3 "Segoe UI", system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gcpro-compare-tabs-success[data-separated="true"] .gcpro-compare-tabs-success-label::before {
+  content: "";
+  width: 1px;
+  height: 12px;
+  margin-right: 8px;
+  background-color: #d6dde5;
+}
+
+.gcpro-compare-tab[data-success="true"] {
+  --gcpro-tab-color: #2f7d4f;
+  color: #4b7a5e;
+}
+
+.gcpro-compare-tab[data-success="true"] .gcpro-compare-tab-count {
+  background-color: #e3f3e8;
+  color: #2f7d4f;
+}
+
+.gcpro-compare-tab[data-success="true"][aria-selected="true"] {
+  border-bottom-color: #2f7d4f;
+  color: #1f5c3a;
+}
+
+.gcpro-compare-tab[data-success="true"][aria-selected="true"] .gcpro-compare-tab-count {
+  background-color: #2f7d4f;
+  color: #ffffff;
+}
+
+.gcpro-compare-tab-empty {
+  margin: 8px 0 2px;
+  color: #5c6b7a;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.gcpro-compare-tab-intro {
+  margin: 6px 0 4px;
+  padding: 0 4px;
+  color: #5c6b7a;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.gcpro-compare-tab-panels {
+  min-height: 0;
+}
+
+.gcpro-compare-tab-panel {
+  padding-top: 2px;
+}
+
+.gcpro-compare-tab-panel[hidden] {
+  display: none;
+}
+
+.gcpro-compare-tab-panel:focus-visible {
+  outline: 2px solid #26374a;
+  outline-offset: -2px;
+}
+
+.gcpro-compare-tab-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gcpro-compare-diff {
+  border-bottom: 1px solid #eef1f5;
+}
+
+.gcpro-compare-diff:last-child {
+  border-bottom: 0;
+}
+
+.gcpro-compare-diff:hover {
+  background-color: #f3f7fb;
+}
+
+/* The whole row is the jump target: label and counts share one line. */
+.gcpro-compare-diff-main {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 6px 4px;
+  border: 0;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.gcpro-compare-diff-main {
+  cursor: pointer;
+}
+
+.gcpro-compare-diff-main:focus-visible {
+  outline: 2px solid #26374a;
+  outline-offset: -2px;
+}
+
+.gcpro-compare-diff-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: #1a2530;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gcpro-compare-diff-values {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 62%;
+  overflow: hidden;
+  color: #5c6b7a;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gcpro-compare-lang {
+  color: #8a97a5;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.gcpro-compare-sep {
+  margin: 0 4px;
+  color: #c2cad3;
+}
+
+.gcpro-compare-diff-go {
+  flex: none;
+  color: #94a3b8;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.gcpro-compare-diff-detail {
+  margin: 0;
+  padding: 0 4px 6px;
+  color: #8a5a12;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.gcpro-compare-dock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.gcpro-compare-note {
+  margin-top: 8px;
+  color: #7b8794;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+/* ----------------------------------------------------------------- buttons */
+
+html body .gcpro-compare .gcpro-compare-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid #26374a;
+  border-radius: 7px;
+  background-color: #26374a;
+  color: #ffffff;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+html body .gcpro-compare .gcpro-compare-button:hover {
+  background-color: #31485f;
+  border-color: #31485f;
+  color: #ffffff;
+}
+
+html body .gcpro-compare .gcpro-compare-button.is-secondary {
+  background-color: #ffffff;
+  border-color: #cbd5e1;
+  color: #26374a;
+}
+
+html body .gcpro-compare .gcpro-compare-button.is-secondary:hover {
+  background-color: #eef3f8;
+  color: #26374a;
+}
+
+html body .gcpro-compare .gcpro-compare-button:focus-visible,
+html body .gcpro-compare .gcpro-compare-dock-toggle:focus-visible {
+  outline: 2px solid #26374a;
+  outline-offset: 2px;
+}
+
+html body .gcpro-compare .gcpro-compare-dock-toggle {
+  flex: none;
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background-color: transparent;
+  color: #26374a;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html body .gcpro-compare .gcpro-compare-dock-toggle:hover {
+  background-color: #eef3f8;
+}
+
+html body .gcpro-compare .gcpro-compare-dock-toggle:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+html body .gcpro-compare .gcpro-compare-dock-toggle:disabled:hover {
+  background-color: transparent;
+}
+
+/* Dark theme, matching the rest of the extension. */
+html.gcpro-dark .gcpro-compare {
+  background-color: #0e1319;
+  color: #e6edf3;
+
+  --gcpro-c-dates: #60a5fa;
+  --gcpro-c-dates-wash: #16243a;
+  --gcpro-c-dates-inline: #1d3350;
+  --gcpro-c-headings: #c084fc;
+  --gcpro-c-headings-wash: #241a3a;
+  --gcpro-c-headings-inline: #2e2350;
+  --gcpro-c-blocks: #2dd4bf;
+  --gcpro-c-blocks-wash: #112b29;
+  --gcpro-c-blocks-inline: #173d38;
+  --gcpro-c-lists: #fb923c;
+  --gcpro-c-lists-wash: #2f1e10;
+  --gcpro-c-lists-inline: #3f2a14;
+  --gcpro-c-references: #fb7185;
+  --gcpro-c-references-wash: #33141f;
+  --gcpro-c-references-inline: #451b2a;
+  --gcpro-c-format: #22d3ee;
+  --gcpro-c-format-wash: #102a30;
+  --gcpro-c-format-inline: #143a42;
+  --gcpro-c-tables: #4ade80;
+  --gcpro-c-tables-wash: #122a1a;
+  --gcpro-c-tables-inline: #173d24;
+  --gcpro-c-links: #818cf8;
+  --gcpro-c-links-wash: #1a1c3a;
+  --gcpro-c-links-inline: #26285a;
+  --gcpro-c-totals: #94a3b8;
+  --gcpro-c-totals-wash: #1e2630;
+  --gcpro-c-totals-inline: #2a3441;
+  --gcpro-c-other: #fbbf24;
+  --gcpro-c-other-wash: #2a2113;
+  --gcpro-c-other-inline: #3a2b10;
+  --gcpro-c-default: #f59e0b;
+  --gcpro-c-default-wash: #2a2113;
+  --gcpro-c-default-inline: #3a2b10;
+}
+
+html.gcpro-dark .gcpro-compare-scroll .gcpro-compare-missing[data-gcpro-diff] {
+  color: #cbd5e1;
+}
+
+html.gcpro-dark
+  .gcpro-compare-scroll
+  .gcpro-compare-missing[data-gcpro-diff]::before {
+  color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-compare-head {
+  border-color: #2e3a46;
+  background-color: #161d25;
+}
+
+html.gcpro-dark .gcpro-compare-title {
+  color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-compare-beta {
+  border-color: #6b5520;
+  background-color: #241f12;
+  color: #f0c36a;
+}
+
+html.gcpro-dark .gcpro-compare-close {
+  color: #94a3b8;
+}
+
+html.gcpro-dark .gcpro-compare-close:hover {
+  background-color: #232b35;
+  color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-compare-close:focus-visible {
+  outline-color: #9cc7f0;
+}
+
+html.gcpro-dark .gcpro-compare-tags {
+  border-color: #2e3a46;
+  background-color: #121820;
+}
+
+html.gcpro-dark .gcpro-compare-tags-label {
+  color: #94a3b8;
+}
+
+html.gcpro-dark .gcpro-compare-tags-btn {
+  color: #a7b7c7;
+}
+
+html.gcpro-dark .gcpro-compare-tags-btn:hover {
+  background-color: #232b35;
+  color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-compare-tags-btn[aria-pressed="true"] {
+  background-color: #9cc7f0;
+  color: #0e1319;
+}
+
+html.gcpro-dark .gcpro-compare-tags-btn:focus-visible {
+  outline-color: #9cc7f0;
+}
+
+html.gcpro-dark .gcpro-compare-view-btn {
+  border-color: #2e3a46;
+  background-color: #121820;
+  color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-compare-view-btn:hover {
+  background-color: #232b35;
+}
+
+html.gcpro-dark .gcpro-compare-view-btn:focus-visible {
+  outline-color: #9cc7f0;
+}
+
+html.gcpro-dark .gcpro-compare-view-menu {
+  border-color: #2e3a46;
+  background-color: #161d25;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+html.gcpro-dark .gcpro-compare-view-title {
+  color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-compare-view-desc,
+html.gcpro-dark .gcpro-compare-view-remembered {
+  color: #94a3b8;
+}
+
+html.gcpro-dark .gcpro-compare-view-seg {
+  border-color: #2e3a46;
+  background-color: #121820;
+}
+
+html.gcpro-dark .gcpro-compare-view-foot {
+  border-color: #2e3a46;
+}
+
+html.gcpro-dark .gcpro-compare-view-preset {
+  border-color: #2e3a46;
+  background-color: #161d25;
+  color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-compare-view-preset:hover {
+  background-color: #232b35;
+}
+
+html.gcpro-dark .gcpro-compare-view-preset:focus-visible {
+  outline-color: #9cc7f0;
+}
+
+html.gcpro-dark .gcpro-compare-panes {
+  background-color: #2e3a46;
+}
+
+html.gcpro-dark .gcpro-compare-pane {
+  background-color: #161d25;
+}
+
+html.gcpro-dark .gcpro-compare-pane-head {
+  border-color: #2e3a46;
+  background-color: #121820;
+}
+
+html.gcpro-dark .gcpro-compare-pane-title {
+  color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-compare-pane-meta {
+  color: #94a3b8;
+}
+
+html.gcpro-dark .gcpro-compare-pane-meta a {
+  color: #9cc7f0;
+}
+
+html.gcpro-dark .gcpro-compare-pane-now {
+  color: #94a3b8;
+}
+
+html.gcpro-dark .gcpro-compare-pane-diverged {
+  border-color: #8a6d1f;
+  background-color: #2e2410;
+  color: #e7c46a;
+}
+
+html.gcpro-dark .gcpro-compare-ruler {
+  background-color: #161d25;
+}
+
+html.gcpro-dark .gcpro-compare-ruler-track {
+  background-color: #1e2936;
+}
+
+html.gcpro-dark .gcpro-compare-ruler-window {
+  background-color: rgba(230, 237, 243, 0.25);
+}
+
+html.gcpro-dark .gcpro-compare-ruler-marker {
+  border-color: #161d25;
+}
+
+html.gcpro-dark .gcpro-compare-ruler-marker:focus-visible {
+  outline-color: #9cc7f0;
+}
+
+html.gcpro-dark .gcpro-compare-block-translate {
+  border-color: #2f6fed;
+  background-color: #2f6fed;
+  color: #ffffff;
+}
+
+html.gcpro-dark .gcpro-compare-block-translate:hover {
+  border-color: #3b82f6;
+  background-color: #3b82f6;
+}
+
+html.gcpro-dark .gcpro-compare-block-translate[aria-pressed="true"] {
+  border-color: #3b82f6;
+  background-color: #0b1a2b;
+  color: #9cc7f0;
+}
+
+html.gcpro-dark .gcpro-compare-block-translate:focus-visible {
+  outline-color: #9cc7f0;
+}
+
+html.gcpro-dark .gcpro-compare-translate-note {
+  color: #fca5a5;
+}
+
+html.gcpro-dark .gcpro-compare-translate-note[data-tone="info"] {
+  color: #94a3b8;
+}
+
+html.gcpro-dark .gcpro-compare-page [data-gcpro-tag].gcpro-compare-block-active,
+html.gcpro-dark .gcpro-compare-page [data-gcpro-tag].gcpro-compare-counterpart {
+  outline-color: #60a5fa;
+}
+
+html.gcpro-dark .gcpro-compare-scroll {
+  background-color: #161d25;
+  color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-compare-scroll:focus-visible {
+  outline-color: #9cc7f0;
+}
+
+html.gcpro-dark .gcpro-compare-page th,
+html.gcpro-dark .gcpro-compare-page td {
+  border-color: #33414f;
+}
+
+html.gcpro-dark .gcpro-compare-tag {
+  border-color: #33414f;
+  background-color: #1c2631;
+  color: #a7b7c7;
+}
+
+html.gcpro-dark .gcpro-compare-tag[data-kind="heading"] {
+  border-color: #3a4f64;
+  background-color: #223140;
+  color: #c2d6e8;
+}
+
+html.gcpro-dark .gcpro-compare-status {
+  color: #94a3b8;
+}
+
+html.gcpro-dark .gcpro-compare-status-text a {
+  color: #9cc7f0;
+}
+
+html.gcpro-dark .gcpro-compare-status[data-tone="loading"] .gcpro-compare-mark,
+html.gcpro-dark .gcpro-compare-dock[data-tone="loading"] .gcpro-compare-mark {
+  border-color: #33414f;
+  border-top-color: #94a3b8;
+}
+
+html.gcpro-dark .gcpro-compare-dock {
+  border-color: #2e3a46;
+  background-color: #161d25;
+  box-shadow: 0 -12px 30px -22px rgba(0, 0, 0, 0.9);
+}
+
+html.gcpro-dark .gcpro-compare-dock-bar {
+  background-color: #121820;
+}
+
+html.gcpro-dark .gcpro-compare-dock-summary {
+  color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-compare-tabs {
+  border-color: #2e3a46;
+  background-color: #161d25;
+}
+
+html.gcpro-dark .gcpro-compare-tab {
+  color: #94a3b8;
+}
+
+html.gcpro-dark .gcpro-compare-tab:hover {
+  color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-compare-tab[aria-selected="true"] {
+  border-bottom-color: var(--gcpro-tab-color, #ffd76e);
+  color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-compare-tab-dot {
+  box-shadow: 0 0 0 1px rgba(230, 237, 243, 0.16);
+}
+
+html.gcpro-dark .gcpro-compare-tab:focus-visible {
+  outline-color: #ffd76e;
+}
+
+html.gcpro-dark .gcpro-compare-tab-count {
+  background-color: #232b35;
+  color: #94a3b8;
+}
+
+html.gcpro-dark .gcpro-compare-tab[aria-selected="true"] .gcpro-compare-tab-count {
+  background-color: #ffd76e;
+  color: #161d25;
+}
+
+html.gcpro-dark .gcpro-compare-tabs-success-label {
+  color: #7fd0a0;
+}
+
+html.gcpro-dark .gcpro-compare-tabs-success[data-separated="true"] .gcpro-compare-tabs-success-label::before {
+  background-color: #2e3a46;
+}
+
+html.gcpro-dark .gcpro-compare-tab[data-success="true"] {
+  --gcpro-tab-color: #7fd0a0;
+  color: #8fbfa5;
+}
+
+html.gcpro-dark .gcpro-compare-tab[data-success="true"] .gcpro-compare-tab-count {
+  background-color: #1d3328;
+  color: #7fd0a0;
+}
+
+html.gcpro-dark .gcpro-compare-tab[data-success="true"][aria-selected="true"] {
+  border-bottom-color: #7fd0a0;
+  color: #a8d8bd;
+}
+
+html.gcpro-dark .gcpro-compare-tab[data-success="true"][aria-selected="true"] .gcpro-compare-tab-count {
+  background-color: #7fd0a0;
+  color: #161d25;
+}
+
+html.gcpro-dark .gcpro-compare-tab-empty {
+  color: #94a3b8;
+}
+
+html.gcpro-dark .gcpro-compare-tab-intro {
+  color: #94a3b8;
+}
+
+html.gcpro-dark .gcpro-compare-diff {
+  border-color: #232b35;
+}
+
+html.gcpro-dark .gcpro-compare-diff:hover {
+  background-color: #1b242e;
+}
+
+html.gcpro-dark .gcpro-compare-diff-main:focus-visible {
+  outline-color: #ffd76e;
+}
+
+html.gcpro-dark .gcpro-compare-diff-go {
+  color: #64748b;
+}
+
+html.gcpro-dark .gcpro-compare-diff-label {
+  color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-compare-diff-values {
+  color: #94a3b8;
+}
+
+html.gcpro-dark .gcpro-compare-lang {
+  color: #64748b;
+}
+
+html.gcpro-dark .gcpro-compare-sep {
+  color: #475569;
+}
+
+html.gcpro-dark .gcpro-compare-diff-detail {
+  color: #d6b26a;
+}
+
+html.gcpro-dark .gcpro-compare-note {
+  color: #7f8b98;
+}
+
+html.gcpro-dark body .gcpro-compare .gcpro-compare-button {
+  border-color: #9cc7f0;
+  background-color: #9cc7f0;
+  color: #0e1319;
+}
+
+html.gcpro-dark body .gcpro-compare .gcpro-compare-button:hover {
+  border-color: #b7d8f7;
+  background-color: #b7d8f7;
+  color: #0e1319;
+}
+
+html.gcpro-dark body .gcpro-compare .gcpro-compare-button.is-secondary {
+  border-color: #33414f;
+  background-color: #1b242e;
+  color: #d7e4ef;
+}
+
+html.gcpro-dark body .gcpro-compare .gcpro-compare-button.is-secondary:hover {
+  background-color: #26313b;
+  color: #d7e4ef;
+}
+
+html.gcpro-dark body .gcpro-compare .gcpro-compare-dock-toggle {
+  color: #d7e4ef;
+}
+
+html.gcpro-dark body .gcpro-compare .gcpro-compare-dock-toggle:hover {
+  background-color: #232b35;
+}
+
+html.gcpro-dark body .gcpro-compare .gcpro-compare-button:focus-visible,
+html.gcpro-dark body .gcpro-compare .gcpro-compare-dock-toggle:focus-visible {
+  outline-color: #ffd76e;
+}
+
+@keyframes gcpro-compare-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gcpro-compare-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gcpro-compare-flash {
+  0%,
+  35% {
+    background-color: #fde68a;
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes gcpro-compare-flash-ring {
+  0%,
+  35% {
+    outline-width: 7px;
+  }
+  100% {
+    outline-width: 3px;
+  }
+}
+
+@media (max-width: 860px) {
+  .gcpro-compare-panes {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  .gcpro-compare-ruler {
+    flex-direction: column;
+    width: auto;
+    height: 30px;
+    padding: 4px 6px;
+  }
+
+  .gcpro-compare-scroll {
+    padding: 14px 16px 32px;
+  }
+
+  .gcpro-compare-dock {
+    max-height: 30vh;
+  }
+
+  .gcpro-compare-head {
+    padding: 8px 12px;
+  }
+
+  .gcpro-compare-dock-bar {
+    padding: 8px 12px;
+  }
+
+  .gcpro-compare-dock-body {
+    padding: 0 12px 8px;
+  }
+}
+
+@media (max-width: 640px) {
+  .gcpro-compare-page {
+    padding-left: 52px;
+  }
+
+  .gcpro-compare-pane-head {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .gcpro-compare-block-translate {
+    padding: 2px 7px;
+    font-size: 10.5px;
+  }
+
+  .gcpro-compare-tag {
+    padding: 1px 5px;
+    font-size: 9.5px;
+  }
+
+  .gcpro-compare-tags-label {
+    display: none;
+  }
+
+  .gcpro-compare-tags-btn {
+    padding: 3px 6px;
+    font-size: 10.5px;
+  }
+
+  .gcpro-compare-pane-meta {
+    display: none;
+  }
+
+  .gcpro-compare-diff-main {
+    flex-wrap: wrap;
+    gap: 1px 10px;
+  }
+
+  .gcpro-compare-diff-label {
+    flex-basis: 100%;
+  }
+
+  .gcpro-compare-diff-values {
+    max-width: none;
+  }
+
+  .gcpro-compare-diff-go {
+    margin-left: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gcpro-compare {
+    animation: none;
+  }
+
+  .gcpro-compare-status[data-tone="loading"] .gcpro-compare-mark,
+  .gcpro-compare-dock[data-tone="loading"] .gcpro-compare-mark {
+    animation: none;
+  }
+
+  html body .gcpro-compare-scroll .gcpro-compare-flash {
+    animation: none;
+    background-color: #fde68a;
+  }
+}
+
+@media print {
+  .gcpro-compare {
+    display: none !important;
+  }
+}
+
+/* -------------------------------------------------------------------- focus */
+
+html.gcpro-dark :focus-visible {
+  outline: 2px solid var(--gcpro-focus);
+  outline-offset: 2px;
+}
+
+/* Keep the dark background from animating if the user asked for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  html.gcpro-dark * {
+    transition-duration: 0.01ms !important;
+  }
+}

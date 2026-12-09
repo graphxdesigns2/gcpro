@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GCPro popup — 04 Hero</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f3f5f9;
+        --surface: #ffffff;
+        --text: #16263b;
+        --muted: #5e7086;
+        --line: #e4e9f0;
+        --blue: #2f6fed;
+        --blue-soft: #eaf1fe;
+        --track: #bcc7d4;
+        --icon: #5a6d84;
+        --hover: rgba(47, 111, 237, 0.05);
+        --hero: #17345c;
+        --hero-text: #f4f8ff;
+        --hero-muted: rgba(238, 245, 255, 0.74);
+        --hero-btn: #2f6fed;
+        --hero-btn-text: #ffffff;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #171b20;
+          --surface: #20252c;
+          --text: #e9eef4;
+          --muted: #a3afbd;
+          --line: #2e353e;
+          --blue: #4a86f7;
+          --blue-soft: #233248;
+          --track: #5d6876;
+          --icon: #a9b6c6;
+          --hover: rgba(127, 176, 255, 0.07);
+          --hero: #203752;
+          --hero-text: #eef5ff;
+          --hero-muted: rgba(226, 238, 252, 0.7);
+          --hero-btn: #2f6fed;
+          --hero-btn-text: #ffffff;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        width: 420px;
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 13px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .popup {
+        width: 420px;
+        padding: 14px 16px 12px;
+      }
+
+      .sprite {
+        display: none;
+      }
+
+      svg.icon {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 0 1px 12px;
+      }
+
+      .mark {
+        width: 34px;
+        height: 34px;
+        display: block;
+      }
+
+      .title-row {
+        display: flex;
+        align-items: baseline;
+        gap: 7px;
+      }
+
+      .head h1 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+      }
+
+      .ver {
+        color: var(--muted);
+        font-size: 10.5px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .sub {
+        margin: 1px 0 0;
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      .tour-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        align-self: flex-start;
+        margin: 2px 0 0 auto;
+        padding: 5px 9px 5px 8px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--muted);
+        font: inherit;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1;
+        cursor: pointer;
+        transition:
+          color 140ms ease,
+          border-color 140ms ease,
+          background 140ms ease;
+      }
+
+      .tour-btn:hover {
+        border-color: var(--blue);
+        background: var(--blue-soft);
+        color: var(--blue);
+      }
+
+      .tour-btn:focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+      }
+
+      .tour-btn .icon {
+        width: 13px;
+        height: 13px;
+      }
+
+      .count-plain {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--muted);
+        font-size: 10.5px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .count-dot {
+        flex: none;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--blue);
+      }
+
+      .hero {
+        position: relative;
+        overflow: hidden;
+        padding: 12px 15px 11px;
+        border-radius: 14px;
+        background: var(--hero);
+        color: var(--hero-text);
+      }
+
+      .hero-leaf {
+        position: absolute;
+        right: -16px;
+        bottom: -22px;
+        width: 132px;
+        height: 132px;
+        opacity: 0.14;
+        filter: brightness(0) invert(1);
+        transform: rotate(-8deg);
+        pointer-events: none;
+      }
+
+      .eyebrow {
+        margin: 0 0 4px;
+        color: var(--hero-muted);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .hero h2 {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .hero p {
+        margin: 3px 0 9px;
+        max-width: 320px;
+        color: var(--hero-muted);
+        font-size: 11px;
+        line-height: 1.35;
+      }
+
+      .hero-btn {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 11px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--hero-btn);
+        color: var(--hero-btn-text);
+        font: inherit;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: filter 140ms ease;
+      }
+
+      .hero-btn:hover {
+        filter: brightness(0.95);
+      }
+
+      .hero-btn svg {
+        width: 13px;
+        height: 13px;
+      }
+
+      .hero-btn .chev {
+        font-size: 15px;
+        line-height: 1;
+        opacity: 0.65;
+      }
+
+      .label-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 13px 2px 6px;
+      }
+
+      .label {
+        margin: 0;
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .list {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+        overflow: hidden;
+      }
+
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 12px;
+        border-top: 1px solid var(--line);
+        cursor: pointer;
+        transition: background 140ms ease;
+      }
+
+      .row:first-child {
+        border-top: 0;
+      }
+
+      .row:hover {
+        background: var(--hover);
+      }
+
+      .ic {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        color: var(--icon);
+        opacity: 0.8;
+        transition: color 140ms ease;
+      }
+
+      .ic svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .name {
+        flex: 1;
+        min-width: 0;
+        font-size: 12.5px;
+        font-weight: 500;
+      }
+
+      .switch {
+        position: relative;
+        flex: none;
+        width: 32px;
+        height: 19px;
+        margin: 0;
+        appearance: none;
+        border-radius: 999px;
+        background: var(--track);
+        cursor: pointer;
+        transition: background 140ms ease;
+      }
+
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 2.5px;
+        left: 2.5px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+        transition: transform 140ms ease;
+      }
+
+      .switch:checked {
+        background: var(--blue);
+      }
+
+      .switch:checked::after {
+        transform: translateX(13px);
+      }
+
+      .switch:focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+      }
+
+      .foot {
+        margin: 9px 2px 0;
+        color: var(--muted);
+        font-size: 10px;
+        text-align: center;
+      }
+
+      .foot a {
+        color: inherit;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      .foot a:hover {
+        color: var(--blue);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .row,
+        .switch,
+        .switch::after,
+        .ic,
+        .hero-btn,
+        .tour-btn {
+          transition: none;
+        }
+      }
+
+      @media (min-width: 700px) {
+        body {
+          width: auto;
+          min-height: 100vh;
+          display: grid;
+          place-items: center;
+          padding: 36px;
+          background: #e8eef5;
+        }
+
+        @media (prefers-color-scheme: dark) {
+          body {
+            background: #0f1216;
+          }
+        }
+
+        .popup {
+          border-radius: 16px;
+          overflow: hidden;
+          box-shadow:
+            0 26px 60px rgba(16, 32, 48, 0.18),
+            0 2px 8px rgba(16, 32, 48, 0.08);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.6 6.6 0 0 0 10.7 10.7Z"/></symbol>
+      <symbol id="i-top" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></symbol>
+      <symbol id="i-note" viewBox="0 0 24 24"><path d="M12 4v16"/><path d="M5.5 8l13 8"/><path d="M18.5 8l-13 8"/></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 16V8"/><path d="m9 11 3-3 3 3"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+      <symbol id="i-broken" viewBox="0 0 24 24"><path d="M9 13a4 4 0 0 0 5.66.34l2.5-2.5a4 4 0 0 0-5.66-5.66l-1.4 1.4"/><path d="M12 8.5a4 4 0 0 0-5.66-.34l-2.5 2.5a4 4 0 0 0 5.66 5.66l1.4-1.4"/><path d="M15.5 15.5 21 21"/><path d="M21 15.5 15.5 21"/></symbol>
+      <symbol id="i-health" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+      <symbol id="i-env" viewBox="0 0 24 24"><path d="m12 4 8 4-8 4-8-4 8-4Z"/><path d="m4 12 8 4 8-4"/><path d="m4 16 8 4 8-4"/></symbol>
+      <symbol id="i-compare" viewBox="0 0 24 24"><path d="M4 8h13"/><path d="m14 5 3 3-3 3"/><path d="M20 16H7"/><path d="m10 13-3 3 3 3"/></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 0 1 4.9.7c0 1.7-2.5 1.8-2.5 3.4"/><path d="M12 17h.01"/></symbol>
+    </svg>
+
+    <div class="popup">
+      <header class="head">
+        <img class="mark" src="../../icons/icon.svg" alt="" />
+        <div>
+          <div class="title-row">
+            <h1>GCPro</h1>
+            <span class="ver">v0.4.2</span>
+          </div>
+          <p class="sub">by Angelo Destro</p>
+        </div>
+        <button type="button" class="tour-btn" aria-label="Take a tour of GCPro">
+          <svg class="icon" aria-hidden="true"><use href="#i-help" /></svg>
+          <span>Tour</span>
+        </button>
+      </header>
+
+      <section class="hero" aria-label="Compare English and French">
+        <img class="hero-leaf" src="../../icons/icon.svg" alt="" aria-hidden="true" />
+        <p class="eyebrow">Bilingual view</p>
+        <h2>Compare EN / FR</h2>
+        <p>Open this page and its other language version side by side.</p>
+        <button type="button" class="hero-btn">
+          <svg class="icon" aria-hidden="true"><use href="#i-compare" /></svg>
+          Compare pages
+          <span class="chev" aria-hidden="true">&rsaquo;</span>
+        </button>
+      </section>
+
+      <div class="label-row">
+        <div class="label">Enhancements</div>
+        <span class="count-plain">
+          <span class="count-dot" aria-hidden="true"></span>
+          <span>3 active</span>
+        </span>
+      </div>
+
+      <div class="list">
+        <label class="row">
+          <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-top" /></svg></span>
+          <span class="name">Date modified at top</span>
+          <input type="checkbox" class="switch" checked aria-label="Date modified at top" />
+        </label>
+        <label class="row">
+          <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-note" /></svg></span>
+          <span class="name">Red footnotes</span>
+          <input type="checkbox" class="switch" checked aria-label="Red footnotes" />
+        </label>
+        <label class="row">
+          <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-link" /></svg></span>
+          <span class="name">Copy anchor links</span>
+          <input type="checkbox" class="switch" checked aria-label="Copy anchor links" />
+        </label>
+        <label class="row">
+          <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-moon" /></svg></span>
+          <span class="name">Dark theme</span>
+          <input type="checkbox" class="switch" aria-label="Dark theme" />
+        </label>
+        <label class="row">
+          <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-up" /></svg></span>
+          <span class="name">Back to top</span>
+          <input type="checkbox" class="switch" checked aria-label="Back to top" />
+        </label>
+        <label class="row">
+          <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-env" /></svg></span>
+          <span class="name">Environment switcher</span>
+          <input type="checkbox" class="switch" aria-label="Environment switcher" />
+        </label>
+        <label class="row">
+          <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-broken" /></svg></span>
+          <span class="name">Broken link checker</span>
+          <input type="checkbox" class="switch" aria-label="Broken link checker" />
+        </label>
+        <label class="row">
+          <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-health" /></svg></span>
+          <span class="name">Page health</span>
+          <input type="checkbox" class="switch" checked aria-label="Page health" />
+        </label>
+      </div>
+
+      <div class="foot">
+        <span>Bug reporting: <a href="mailto:angelo.destro@hc-sc.gc.ca">angelo.destro@hc-sc.gc.ca</a></span>
+      </div>
+    </div>
+  </body>
+</html>

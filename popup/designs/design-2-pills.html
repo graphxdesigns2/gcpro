@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GCPro popup — 02 Pills</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f3f5f9;
+        --surface: #ffffff;
+        --text: #16263b;
+        --muted: #5e7086;
+        --line: #e2e8ef;
+        --blue: #2f6fed;
+        --blue-soft: #eaf1fe;
+        --navy: #1f3550;
+        --chip: #eef2f8;
+        --icon: #5a6d84;
+        --hover: #f9fbfd;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #171b20;
+          --surface: #20252c;
+          --text: #e9eef4;
+          --muted: #a3afbd;
+          --line: #2e353e;
+          --blue: #7fb0ff;
+          --blue-soft: #233248;
+          --navy: #7fb0ff;
+          --chip: #262d36;
+          --icon: #a9b6c6;
+          --hover: #242b33;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        width: 400px;
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 13px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .popup {
+        width: 400px;
+        padding: 14px 16px 12px;
+      }
+
+      .sprite {
+        display: none;
+      }
+
+      svg.icon {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 0 1px 10px;
+      }
+
+      .mark {
+        width: 30px;
+        height: 30px;
+        display: block;
+      }
+
+      .head h1 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+      }
+
+      .sub {
+        margin: 1px 0 0;
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      .count-chip {
+        flex: none;
+        margin-left: auto;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: var(--blue-soft);
+        color: var(--blue);
+        font-size: 10.5px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .lead {
+        margin: 0 2px 12px;
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      .pgroup {
+        margin-bottom: 12px;
+      }
+
+      .glabel {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 0 2px 6px;
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .glabel span {
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 11px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--muted);
+        font: inherit;
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          background 140ms ease,
+          border-color 140ms ease,
+          color 140ms ease;
+      }
+
+      .pill:hover {
+        border-color: var(--icon);
+        color: var(--text);
+      }
+
+      .pill svg {
+        flex: none;
+        width: 14px;
+        height: 14px;
+        opacity: 0.85;
+      }
+
+      .pill[aria-pressed="true"] {
+        border-color: var(--blue);
+        background: var(--blue);
+        color: #ffffff;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .pill[aria-pressed="true"] {
+          color: #0f1a2b;
+        }
+      }
+
+      .pill[aria-pressed="true"] svg {
+        opacity: 1;
+      }
+
+      .pill[aria-pressed="true"]::after {
+        content: "";
+        width: 5px;
+        height: 5px;
+        margin-left: 1px;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: 0.7;
+      }
+
+      .pill:focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+      }
+
+      .compare {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        width: 100%;
+        margin-top: 2px;
+        padding: 10px 12px;
+        border: 1px solid var(--navy);
+        border-radius: 11px;
+        background: var(--navy);
+        color: #ffffff;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition: filter 140ms ease;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .compare {
+          color: #10202e;
+        }
+      }
+
+      .compare:hover {
+        filter: brightness(1.06);
+      }
+
+      .compare .ic {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.16);
+        color: inherit;
+      }
+
+      .compare .ic svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .compare .txt {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      .compare .name {
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+
+      .compare .hint {
+        font-size: 10.5px;
+        opacity: 0.78;
+      }
+
+      .chev {
+        margin-left: auto;
+        font-size: 16px;
+        line-height: 1;
+        opacity: 0.8;
+      }
+
+      .foot {
+        margin: 8px 2px 0;
+        color: var(--muted);
+        font-size: 10px;
+        text-align: center;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .pill,
+        .compare {
+          transition: none;
+        }
+      }
+
+      @media (min-width: 700px) {
+        body {
+          width: auto;
+          min-height: 100vh;
+          display: grid;
+          place-items: center;
+          padding: 36px;
+          background: #e8eef5;
+        }
+
+        @media (prefers-color-scheme: dark) {
+          body {
+            background: #0f1216;
+          }
+        }
+
+        .popup {
+          border-radius: 16px;
+          overflow: hidden;
+          box-shadow:
+            0 26px 60px rgba(16, 32, 48, 0.18),
+            0 2px 8px rgba(16, 32, 48, 0.08);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.6 6.6 0 0 0 10.7 10.7Z"/></symbol>
+      <symbol id="i-top" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></symbol>
+      <symbol id="i-note" viewBox="0 0 24 24"><path d="M12 4v16"/><path d="M5.5 8l13 8"/><path d="M18.5 8l-13 8"/></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 16V8"/><path d="m9 11 3-3 3 3"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+      <symbol id="i-broken" viewBox="0 0 24 24"><path d="M9 13a4 4 0 0 0 5.66.34l2.5-2.5a4 4 0 0 0-5.66-5.66l-1.4 1.4"/><path d="M12 8.5a4 4 0 0 0-5.66-.34l-2.5 2.5a4 4 0 0 0 5.66 5.66l1.4-1.4"/><path d="M15.5 15.5 21 21"/><path d="M21 15.5 15.5 21"/></symbol>
+      <symbol id="i-health" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+      <symbol id="i-env" viewBox="0 0 24 24"><path d="m12 4 8 4-8 4-8-4 8-4Z"/><path d="m4 12 8 4 8-4"/><path d="m4 16 8 4 8-4"/></symbol>
+      <symbol id="i-compare" viewBox="0 0 24 24"><path d="M4 8h13"/><path d="m14 5 3 3-3 3"/><path d="M20 16H7"/><path d="m10 13-3 3 3 3"/></symbol>
+    </svg>
+
+    <div class="popup">
+      <header class="head">
+        <img class="mark" src="../../icons/icon.svg" alt="" />
+        <div>
+          <h1>GCPro</h1>
+          <p class="sub">by Angelo Destro</p>
+        </div>
+        <span class="count-chip">5 of 8 on</span>
+      </header>
+
+      <p class="lead">Tap a pill to switch an enhancement on or off.</p>
+
+      <section class="pgroup" aria-label="Reading">
+        <div class="glabel">Reading <span>3 / 3</span></div>
+        <div class="pills">
+          <button type="button" class="pill" aria-pressed="true" title="Date modified at top">
+            <svg class="icon" aria-hidden="true"><use href="#i-top" /></svg>
+            Date at top
+          </button>
+          <button type="button" class="pill" aria-pressed="true" title="Red footnotes">
+            <svg class="icon" aria-hidden="true"><use href="#i-note" /></svg>
+            Red footnotes
+          </button>
+          <button type="button" class="pill" aria-pressed="true" title="Copy anchor links">
+            <svg class="icon" aria-hidden="true"><use href="#i-link" /></svg>
+            Anchor links
+          </button>
+        </div>
+      </section>
+
+      <section class="pgroup" aria-label="Interface">
+        <div class="glabel">Interface <span>1 / 3</span></div>
+        <div class="pills">
+          <button type="button" class="pill" aria-pressed="false" title="Dark theme">
+            <svg class="icon" aria-hidden="true"><use href="#i-moon" /></svg>
+            Dark theme
+          </button>
+          <button type="button" class="pill" aria-pressed="true" title="Back to top">
+            <svg class="icon" aria-hidden="true"><use href="#i-up" /></svg>
+            Back to top
+          </button>
+          <button type="button" class="pill" aria-pressed="false" title="Environment switcher">
+            <svg class="icon" aria-hidden="true"><use href="#i-env" /></svg>
+            Env switcher
+          </button>
+        </div>
+      </section>
+
+      <section class="pgroup" aria-label="Checks">
+        <div class="glabel">Checks <span>1 / 2</span></div>
+        <div class="pills">
+          <button type="button" class="pill" aria-pressed="false" title="Broken link checker">
+            <svg class="icon" aria-hidden="true"><use href="#i-broken" /></svg>
+            Link checker
+          </button>
+          <button type="button" class="pill" aria-pressed="true" title="Page health">
+            <svg class="icon" aria-hidden="true"><use href="#i-health" /></svg>
+            Page health
+          </button>
+        </div>
+      </section>
+
+      <button type="button" class="compare">
+        <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-compare" /></svg></span>
+        <span class="txt"><span class="name">Compare EN / FR</span><span class="hint">Open both languages side by side.</span></span>
+        <span class="chev" aria-hidden="true">&rsaquo;</span>
+      </button>
+
+      <p class="foot">Changes save automatically &middot; v0.4.2</p>
+    </div>
+  </body>
+</html>

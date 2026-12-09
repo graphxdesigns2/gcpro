@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GCPro</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.6 6.6 0 0 0 10.7 10.7Z"/></symbol>
+      <symbol id="i-top" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></symbol>
+      <symbol id="i-note" viewBox="0 0 24 24"><path d="M12 4v16"/><path d="M5.5 8l13 8"/><path d="M18.5 8l-13 8"/></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 16V8"/><path d="m9 11 3-3 3 3"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+      <symbol id="i-broken" viewBox="0 0 24 24"><path d="M9 13a4 4 0 0 0 5.66.34l2.5-2.5a4 4 0 0 0-5.66-5.66l-1.4 1.4"/><path d="M12 8.5a4 4 0 0 0-5.66-.34l-2.5 2.5a4 4 0 0 0 5.66 5.66l1.4-1.4"/><path d="M15.5 15.5 21 21"/><path d="M21 15.5 15.5 21"/></symbol>
+      <symbol id="i-health" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+      <symbol id="i-env" viewBox="0 0 24 24"><path d="m12 4 8 4-8 4-8-4 8-4Z"/><path d="m4 12 8 4 8-4"/><path d="m4 16 8 4 8-4"/></symbol>
+      <symbol id="i-compare" viewBox="0 0 24 24"><path d="M4 8h13"/><path d="m14 5 3 3-3 3"/><path d="M20 16H7"/><path d="m10 13-3 3 3 3"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+      <symbol id="i-reload" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 0 1 12.3-5.3"/><path d="M17.2 3.2v3.8h-3.8"/><path d="M19.5 12a7.5 7.5 0 0 1-12.3 5.3"/><path d="M6.8 20.8v-3.8h3.8"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18"/></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 0 1 4.9.7c0 1.7-2.5 1.8-2.5 3.4"/><path d="M12 17h.01"/></symbol>
+      <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 9.5v4.5"/><path d="M12 17h.01"/></symbol>
+    </svg>
+
+    <main class="popup">
+      <header class="head">
+        <img class="mark" src="../icons/icon.svg" width="34" height="34" alt="" />
+        <div class="who">
+          <div class="title-row">
+            <h1>GCPro</h1>
+            <span class="ver" id="version">v0.4.3</span>
+          </div>
+          <p class="sub">by Angelo Destro</p>
+        </div>
+        <button
+          type="button"
+          class="head-btn"
+          id="reloadCache"
+          aria-label="Reload page, bypassing cache"
+          title="Reload page, bypassing cache"
+        >
+          <svg class="icon" aria-hidden="true"><use href="#i-reload" /></svg>
+        </button>
+        <button
+          type="button"
+          class="head-btn"
+          id="tourStart"
+          aria-label="Take a tour of GCPro"
+          title="Take a tour of GCPro"
+        >
+          <svg class="icon" aria-hidden="true"><use href="#i-book" /></svg>
+        </button>
+      </header>
+
+      <section class="hero" aria-labelledby="heroTitle">
+        <img class="hero-leaf" src="../icons/icon.svg" alt="" aria-hidden="true" />
+        <span class="tag hero-tag" title="Beta: works, but may still change">Beta</span>
+        <p class="eyebrow">Bilingual view</p>
+        <h2 id="heroTitle">Compare EN / FR</h2>
+        <p>Open the page you’re on and its other language version side by side.</p>
+        <button type="button" class="hero-btn" id="compare">
+          <svg class="icon" aria-hidden="true"><use href="#i-compare" /></svg>
+          Compare pages
+          <span class="chev" aria-hidden="true">&rsaquo;</span>
+        </button>
+        <p class="compare-error" id="compareError" role="status" hidden>
+          Open a canada.ca page to compare.
+        </p>
+      </section>
+
+      <button type="button" class="access-row" id="grantAccess" hidden>
+        <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-lock" /></svg></span>
+        <span class="text">
+          <span class="name">Allow canada.ca access</span>
+          <span class="hint">Firefox needs access to test links on other canada.ca sites.</span>
+        </span>
+        <span class="chev" aria-hidden="true">&rsaquo;</span>
+      </button>
+
+      <button type="button" class="access-row" id="checkExternal" hidden>
+        <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-globe" /></svg></span>
+        <span class="text">
+          <span class="name">Check links on other sites</span>
+          <span class="hint">Let Firefox reach external sites so their links can be tested too.</span>
+        </span>
+        <span class="chev" aria-hidden="true">&rsaquo;</span>
+      </button>
+
+      <div class="label-row">
+        <h2 class="label">Enhancements</h2>
+        <span class="count-plain" aria-live="polite">
+          <span class="count-dot" aria-hidden="true"></span>
+          <span><span id="activeCount">0</span> active</span>
+        </span>
+      </div>
+
+      <div class="list">
+        <label class="row" for="darkMode">
+          <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-moon" /></svg></span>
+          <span class="name">Dark theme</span>
+          <span class="tag" title="Beta: works, but may still change">Beta</span>
+          <input type="checkbox" id="darkMode" class="switch" aria-label="Dark theme, beta" />
+        </label>
+
+        <label class="row" for="dateAtTop">
+          <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-top" /></svg></span>
+          <span class="name">Date modified at top</span>
+          <input type="checkbox" id="dateAtTop" class="switch" aria-label="Date modified at top" />
+        </label>
+
+        <label class="row" for="redFootnotes">
+          <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-note" /></svg></span>
+          <span class="name">Red footnotes</span>
+          <input type="checkbox" id="redFootnotes" class="switch" aria-label="Red footnotes" />
+        </label>
+
+        <label class="row" for="anchorLinks">
+          <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-link" /></svg></span>
+          <span class="name">Copy anchor links</span>
+          <input type="checkbox" id="anchorLinks" class="switch" aria-label="Copy anchor links" />
+        </label>
+
+        <label class="row" for="backToTop">
+          <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-up" /></svg></span>
+          <span class="name">Back to top</span>
+          <input type="checkbox" id="backToTop" class="switch" aria-label="Back to top" />
+        </label>
+
+        <label class="row" for="environmentSwitcher">
+          <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-env" /></svg></span>
+          <span class="name">Environment switcher</span>
+          <input type="checkbox" id="environmentSwitcher" class="switch" aria-label="Environment switcher" />
+        </label>
+
+        <label class="row" for="linkChecker">
+          <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-broken" /></svg></span>
+          <span class="name">Broken link checker</span>
+          <span class="tag" title="Beta: works, but may still change">Beta</span>
+          <input type="checkbox" id="linkChecker" class="switch" aria-label="Broken link checker, beta" />
+        </label>
+
+        <label class="row" for="pageHealth">
+          <span class="ic"><svg class="icon" aria-hidden="true"><use href="#i-health" /></svg></span>
+          <span class="name">Page health</span>
+          <span class="tag" title="Beta: works, but may still change">Beta</span>
+          <input type="checkbox" id="pageHealth" class="switch" aria-label="Page health, beta" />
+        </label>
+      </div>
+
+      <footer class="foot">
+        <span>Bug reporting: <a href="mailto:angelo.destro@hc-sc.gc.ca">angelo.destro@hc-sc.gc.ca</a></span>
+      </footer>
+    </main>
+
+    <svg class="tour-clip" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id="tourShadeClip" clipPathUnits="userSpaceOnUse">
+          <path id="tourShadePath" clip-rule="evenodd" d="" />
+        </clipPath>
+      </defs>
+    </svg>
+
+    <div class="tour-scrim" id="tourScrim" hidden></div>
+    <div class="tour-shade" id="tourShade" aria-hidden="true" hidden></div>
+    <div class="tour-spot" id="tourSpot" aria-hidden="true" hidden></div>
+    <section
+      class="tour-card"
+      id="tourCard"
+      role="region"
+      aria-live="polite"
+      aria-label="GCPro tour"
+      hidden
+    >
+      <div class="tour-top">
+        <span class="tour-step" id="tourStep"></span>
+        <button type="button" class="tour-exit" id="tourExit" aria-label="Exit the tour">&times;</button>
+      </div>
+      <div class="tour-head">
+        <span class="tour-icon" id="tourIcon" aria-hidden="true"></span>
+        <h2 class="tour-title" id="tourTitle"></h2>
+      </div>
+      <p class="tour-copy" id="tourCopy"></p>
+      <div class="tour-dots" id="tourDots" aria-hidden="true"></div>
+      <div class="tour-actions">
+        <button type="button" class="tour-back" id="tourBack">Back</button>
+        <button type="button" class="tour-next" id="tourNext">Next</button>
+      </div>
+    </section>
+
+    <dialog class="warn-dialog" id="darkModeWarning" aria-labelledby="darkModeWarningTitle" aria-describedby="darkModeWarningBody">
+      <div class="warn-head">
+        <span class="warn-ic" aria-hidden="true"><svg class="icon"><use href="#i-warn" /></svg></span>
+        <h2 class="warn-title" id="darkModeWarningTitle">Turn on dark theme?</h2>
+      </div>
+      <p class="warn-body" id="darkModeWarningBody">
+        Dark theme overrides WET 4 styling, so Page health may report false positives.
+        Turn it off to check the page as published.
+      </p>
+      <div class="warn-actions">
+        <button type="button" class="warn-cancel" id="darkModeWarningCancel">Cancel</button>
+        <button type="button" class="warn-ok" id="darkModeWarningProceed" autofocus>Proceed</button>
+      </div>
+    </dialog>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Maple check">
+  <defs>
+    <linearGradient id="d1bg" x1="18" y1="6" x2="110" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#183454"/>
+      <stop offset=".55" stop-color="#0b1a2e"/>
+      <stop offset="1" stop-color="#050b14"/>
+    </linearGradient>
+    <linearGradient id="d1red" x1="42" y1="20" x2="88" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff4b4b"/>
+      <stop offset=".5" stop-color="#e0242f"/>
+      <stop offset="1" stop-color="#b40f1b"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="128" height="128" rx="28" fill="url(#d1bg)"/>
+  <rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#ffffff" stroke-opacity=".1"/>
+
+  <g transform="translate(4.4 4.08) scale(.0215)">
+    <path fill="url(#d1red)" d="m2490 4430-45-863a95 95 0 0 1 111-98l859 151-116-320a65 65 0 0 1 20-73l941-762-212-99a65 65 0 0 1-34-79l186-572-542 115a65 65 0 0 1-73-38l-105-247-423 454a65 65 0 0 1-111-57l204-1052-327 189a65 65 0 0 1-91-27l-332-652-332 652a65 65 0 0 1-91 27l-327-189 204 1052a65 65 0 0 1-111 57l-423-454-105 247a65 65 0 0 1-73 38l-542-115 186 572a65 65 0 0 1-34 79l-212 99 941 762a65 65 0 0 1 20 73l-116 320 859-151a95 95 0 0 1 111 98l-45 863z"/>
+  </g>
+
+  <circle cx="97" cy="95" r="17.5" fill="#f7fbff" stroke="#0a1524" stroke-width="3.5"/>
+  <path d="M89 95l5.5 5.5 10.5-12.5" fill="none" stroke="#0b1a2e" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

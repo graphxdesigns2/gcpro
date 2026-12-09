@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GCPro Tide — between current and Harbour</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; background: transparent; color: var(--foreground); font-family: var(--font-sans, system-ui, sans-serif); }
+      main { width: 100%; max-width: 100%; padding: 0; }
+      .eyebrow { margin: 0 0 5px; color: var(--muted-foreground); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+      h1 { margin: 0; font-size: 1.55rem; line-height: 1.2; letter-spacing: -0.02em; }
+      .lead { max-width: 68ch; margin: 8px 0 0; color: var(--muted-foreground); font-size: 0.86rem; line-height: 1.55; }
+
+      .compare { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 15px 0 0; }
+      .cmp { display: flex; flex-direction: column; gap: 5px; padding: 10px 11px; border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px); background: var(--card); }
+      .cmp.is-mid { border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 18%, transparent); }
+      .cmp-head { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+      .cmp-name { font-size: 0.86rem; font-weight: 650; }
+      .cmp-tag { margin-left: auto; color: var(--muted-foreground); font-size: 0.6rem; font-weight: 650; letter-spacing: 0.07em; text-transform: uppercase; }
+      .cmp-line { display: flex; align-items: center; gap: 6px; color: var(--muted-foreground); font-size: 0.68rem; }
+      .cmp-line b { color: var(--foreground); font-weight: 600; }
+      .cmp-line code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.65rem; }
+      .cmp-line i { flex: none; width: 12px; height: 12px; border: 1px solid rgba(128,128,128,0.35); border-radius: 3px; }
+
+      .stage { display: flex; justify-content: center; margin: 18px 0 0; }
+      .wrap { width: 100%; max-width: 420px; }
+
+      /* Popup mock ---------------------------------------------------------- */
+      .mock { display: block; overflow: hidden; padding: 12px; border: 1px solid var(--mock-line); border-radius: 16px; background: var(--mock-canvas); color: var(--mock-text); font-family: "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 11px; line-height: 1.35; -webkit-font-smoothing: antialiased; }
+      .mock-head { display: flex; align-items: center; gap: 7px; }
+      .mark { flex: none; width: 30px; height: 30px; }
+      .mark path { fill: #d8232a; }
+      .mock-id { display: block; min-width: 0; }
+      .mock-title { display: flex; align-items: baseline; gap: 5px; font-size: 15px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.1; }
+      .mock-ver { color: var(--mock-muted); font-size: 8.5px; font-weight: 600; white-space: nowrap; }
+      .mock-sub { display: block; margin-top: 1px; color: var(--mock-muted); font-size: 9px; }
+      .mock-tour { display: grid; place-items: center; flex: none; margin-left: auto; width: 26px; height: 26px; border: 1px solid var(--mock-line); border-radius: 8px; background: var(--mock-surface); color: var(--mock-icon); }
+      .mock-tour svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .mock-hero { position: relative; display: block; overflow: hidden; margin-top: 9px; padding: 9px 11px 10px; border-radius: 10px; background: var(--mock-hero); color: var(--mock-hero-text); }
+      .mock-hero .eyebrow { margin: 0 0 3px; color: var(--mock-hero-muted); font-size: 6.5px; letter-spacing: 0.13em; }
+      .mock-hero-title { display: block; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
+      .mock-hero-copy { display: block; margin: 2px 0 7px; max-width: 230px; color: var(--mock-hero-muted); font-size: 9px; line-height: 1.35; }
+      .mock-cta { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 6px; background: var(--mock-hero-btn); color: #ffffff; font-size: 9px; font-weight: 700; }
+      .mock-leaf { position: absolute; right: -7px; bottom: -10px; width: 64px; height: 64px; opacity: 0.12; transform: rotate(-8deg); }
+      .mock-leaf path { fill: #ffffff; }
+      .mock-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 9px 2px 5px; color: var(--mock-muted); font-size: 7px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+      .mock-count { display: inline-flex; align-items: center; gap: 4px; letter-spacing: 0; text-transform: none; font-size: 7.5px; font-weight: 600; }
+      .mock-count i { width: 4px; height: 4px; border-radius: 50%; background: var(--mock-accent); }
+      .mock-list { display: block; overflow: hidden; border: 1px solid var(--mock-line); border-radius: 9px; background: var(--mock-surface); }
+      .mock-row { display: flex; align-items: center; gap: 7px; padding: 5px 8px; border-top: 1px solid var(--mock-line); }
+      .mock-row:first-child { border-top: 0; }
+      .mock-ic { flex: none; width: 13px; height: 13px; color: var(--mock-icon); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .mock-name { flex: 1; min-width: 0; font-size: 10px; font-weight: 500; white-space: nowrap; }
+      .mock-switch { position: relative; flex: none; width: 22px; height: 13px; border-radius: 999px; background: var(--mock-track); }
+      .mock-switch::after { content: ""; position: absolute; top: 1.8px; left: 1.8px; width: 9.4px; height: 9.4px; border-radius: 50%; background: #ffffff; box-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.25); }
+      .mock-switch.on { background: var(--mock-accent); }
+      .mock-switch.on::after { transform: translateX(9px); }
+      .mock-foot { display: block; margin-top: 7px; color: var(--mock-muted); font-size: 8px; text-align: center; }
+      .mock-link { color: #1d4ed8; text-decoration: underline; text-underline-offset: 3px; }
+
+      .note { margin: 14px 0 0; color: var(--muted-foreground); font-size: 0.76rem; line-height: 1.5; }
+      .note strong { color: var(--foreground); }
+
+      @media (max-width: 620px) {
+        .compare { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">GCPro · light theme popup</p>
+      <h1>Tide — between today and Harbour</h1>
+      <p class="lead">
+        Keeps the white rows and dark navy hero from the current popup, cools the shell halfway
+        toward Harbour, and deepens the accent just a little.
+      </p>
+
+      <div class="compare" aria-hidden="true">
+        <div class="cmp">
+          <span class="cmp-head"><span class="cmp-name">Current</span><span class="cmp-tag">Today</span></span>
+          <span class="cmp-line"><i style="background:#f3f5f9"></i>Shell <code>#f3f5f9</code></span>
+          <span class="cmp-line"><i style="background:#ffffff"></i>Rows <code>#ffffff</code></span>
+          <span class="cmp-line"><i style="background:#2f6fed"></i>Accent <code>#2f6fed</code></span>
+          <span class="cmp-line"><i style="background:#17345c"></i>Hero <code>#17345c</code></span>
+        </div>
+        <div class="cmp is-mid">
+          <span class="cmp-head"><span class="cmp-name">Tide</span><span class="cmp-tag">Midpoint</span></span>
+          <span class="cmp-line"><i style="background:#ebf0f6"></i>Shell <code>#ebf0f6</code></span>
+          <span class="cmp-line"><i style="background:#ffffff"></i>Rows <code>#ffffff</code></span>
+          <span class="cmp-line"><i style="background:#265fe3"></i>Accent <code>#265fe3</code></span>
+          <span class="cmp-line"><i style="background:#17345c"></i>Hero <code>#17345c</code></span>
+        </div>
+        <div class="cmp">
+          <span class="cmp-head"><span class="cmp-name">Harbour</span><span class="cmp-tag">Cooler</span></span>
+          <span class="cmp-line"><i style="background:#e3eaf3"></i>Shell <code>#e3eaf3</code></span>
+          <span class="cmp-line"><i style="background:#f9fbff"></i>Rows <code>#f9fbff</code></span>
+          <span class="cmp-line"><i style="background:#1d4ed8"></i>Accent <code>#1d4ed8</code></span>
+          <span class="cmp-line"><i style="background:#17345c"></i>Hero <code>#17345c</code></span>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="wrap">
+          <span class="mock" style="--mock-canvas:#ebf0f6;--mock-surface:#ffffff;--mock-text:#16263b;--mock-muted:#596c82;--mock-line:#dce3ee;--mock-track:#bac6d4;--mock-icon:#586c83;--mock-accent:#265fe3;--mock-hero:#17345c;--mock-hero-text:#f4f8ff;--mock-hero-muted:rgba(238,245,255,0.74);--mock-hero-btn:#2f6fed" aria-hidden="true">
+            <span class="mock-head">
+              <svg class="mark" viewBox="0 0 24 24"><path d="M12 2.2 13.7 6l3.3-.6-1.2 3.4 4.3 1.4-3.4 2.6 2.4 3.3-4.3-.5.4 4.4-3.2-2.5-3.2 2.5.4-4.4-4.3.5 2.4-3.3L4.2 10.2 8.5 8.8 7.3 5.4 10.6 6 12 2.2Z"/></svg>
+              <span class="mock-id">
+                <span class="mock-title">GCPro <span class="mock-ver">v0.4.2</span></span>
+                <span class="mock-sub">by Angelo Destro</span>
+              </span>
+              <span class="mock-tour"><svg viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg></span>
+            </span>
+            <span class="mock-hero">
+              <span class="eyebrow" style="display:block">Bilingual view</span>
+              <span class="mock-hero-title">Compare EN / FR</span>
+              <span class="mock-hero-copy">Open this page and its other language version side by side.</span>
+              <span class="mock-cta">⇄ Compare pages ›</span>
+              <svg class="mock-leaf" viewBox="0 0 24 24"><path d="M12 2.2 13.7 6l3.3-.6-1.2 3.4 4.3 1.4-3.4 2.6 2.4 3.3-4.3-.5.4 4.4-3.2-2.5-3.2 2.5.4-4.4-4.3.5 2.4-3.3L4.2 10.2 8.5 8.8 7.3 5.4 10.6 6 12 2.2Z"/></svg>
+            </span>
+            <span class="mock-label">Enhancements <span class="mock-count"><i></i>2 active</span></span>
+            <span class="mock-list">
+              <span class="mock-row"><svg class="mock-ic" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg><span class="mock-name">Date modified at top</span><span class="mock-switch on"></span></span>
+              <span class="mock-row"><svg class="mock-ic" viewBox="0 0 24 24"><path d="M12 4v16"/><path d="M5.5 8l13 8"/><path d="M18.5 8l-13 8"/></svg><span class="mock-name">Red footnotes</span><span class="mock-switch"></span></span>
+              <span class="mock-row"><svg class="mock-ic" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span class="mock-name">Copy anchor links</span><span class="mock-switch"></span></span>
+              <span class="mock-row"><svg class="mock-ic" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.6 6.6 0 0 0 10.7 10.7Z"/></svg><span class="mock-name">Dark theme</span><span class="mock-switch"></span></span>
+              <span class="mock-row"><svg class="mock-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 16V8"/><path d="m9 11 3-3 3 3"/></svg><span class="mock-name">Back to top</span><span class="mock-switch"></span></span>
+              <span class="mock-row"><svg class="mock-ic" viewBox="0 0 24 24"><path d="m12 4 8 4-8 4-8-4 8-4Z"/><path d="m4 12 8 4 8-4"/><path d="m4 16 8 4 8-4"/></svg><span class="mock-name">Environment switcher</span><span class="mock-switch"></span></span>
+              <span class="mock-row"><svg class="mock-ic" viewBox="0 0 24 24"><path d="M9 13a4 4 0 0 0 5.66.34l2.5-2.5a4 4 0 0 0-5.66-5.66l-1.4 1.4"/><path d="M12 8.5a4 4 0 0 0-5.66-.34l-2.5 2.5a4 4 0 0 0 5.66 5.66l1.4-1.4"/><path d="M15.5 15.5 21 21"/><path d="M21 15.5 15.5 21"/></svg><span class="mock-name">Broken link checker</span><span class="mock-switch"></span></span>
+              <span class="mock-row"><svg class="mock-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span class="mock-name">Page health</span><span class="mock-switch on"></span></span>
+            </span>
+            <span class="mock-foot">Bug reporting: <span class="mock-link">angelo.destro@hc-sc.gc.ca</span></span>
+          </span>
+        </div>
+      </div>
+
+      <p class="note">
+        <strong>What changes:</strong> shell <code>#f3f5f9 → #ebf0f6</code>, accent
+        <code>#2f6fed → #265fe3</code>, muted text <code>#5e7086 → #596c82</code>. Rows stay white,
+        the hero stays <code>#17345c</code>, and the footer email stays the same blue.
+      </p>
+    </main>
+  </body>
+</html>

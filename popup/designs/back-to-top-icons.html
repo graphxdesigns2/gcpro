@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GCPro — back-to-top arrow designs</title>
+    <style>
+      :root {
+        --bg: #e8eef5;
+        --panel: #ffffff;
+        --text: #16263b;
+        --muted: #5e7086;
+        --border: #d8e0ea;
+        --chip: #eef3f8;
+        --stage: #f3f6fa;
+        --focus: #2f6fed;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f1216;
+          --panel: #171b20;
+          --text: #e9eef4;
+          --muted: #a3afbd;
+          --border: #2e353e;
+          --chip: #232b35;
+          --stage: #1b2129;
+          --focus: #ffd76e;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 30px 24px 40px;
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .sprite {
+        display: none;
+      }
+
+      .wrap {
+        max-width: 880px;
+        margin: 0 auto;
+      }
+
+      header {
+        margin-bottom: 22px;
+      }
+
+      h1 {
+        margin: 0 0 6px;
+        font-size: 22px;
+        letter-spacing: -0.01em;
+      }
+
+      .lede {
+        margin: 0;
+        max-width: 620px;
+        color: var(--muted);
+        font-size: 13.5px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      @media (max-width: 680px) {
+        body {
+          padding: 20px 14px 30px;
+        }
+
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        padding: 18px 18px 16px;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: var(--panel);
+      }
+
+      .stage {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        padding: 18px 12px;
+        border-radius: 12px;
+        background: var(--stage);
+      }
+
+      .preview {
+        display: grid;
+        justify-items: center;
+        gap: 7px;
+      }
+
+      .preview .cap {
+        color: var(--muted);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .btn {
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border-radius: 50%;
+        cursor: default;
+      }
+
+      .btn.light {
+        background: #ffffff;
+        border: 1px solid #b6c0cb;
+        color: #26374a;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+      }
+
+      .btn.dark {
+        background: #232b35;
+        border: 1px solid #38424f;
+        color: #e7ebf0;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+      }
+
+      .btn.big {
+        width: 88px;
+        height: 88px;
+      }
+
+      .btn.small {
+        width: 44px;
+        height: 44px;
+      }
+
+      .actual {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 14px;
+        padding-top: 13px;
+        border-top: 1px solid var(--border);
+      }
+
+      .actual .cap {
+        flex: 1;
+        color: var(--muted);
+        font-size: 11.5px;
+      }
+
+      .actual .btns {
+        display: flex;
+        gap: 9px;
+      }
+
+      .meta {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-top: 15px;
+      }
+
+      .num {
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+      }
+
+      .name {
+        font-size: 15px;
+        font-weight: 700;
+      }
+
+      .why {
+        margin: 3px 0 0;
+        color: var(--muted);
+        font-size: 12.5px;
+      }
+
+      .suggested {
+        margin-left: auto;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: var(--chip);
+        color: var(--text);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      svg.icon {
+        display: block;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .icon.quiet {
+        stroke-width: 1.8;
+      }
+
+      .icon.topline {
+        stroke-width: 1.9;
+      }
+
+      .icon.double {
+        stroke-width: 2;
+      }
+
+      .icon.solid {
+        fill: currentColor;
+        stroke: currentColor;
+        stroke-width: 1.1;
+      }
+
+      .note {
+        margin: 22px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="arrow-quiet" viewBox="0 0 24 24">
+        <path d="M12 19V5.2" />
+        <path d="M6.2 11.4 12 5.6l5.8 5.8" />
+      </symbol>
+      <symbol id="arrow-topline" viewBox="0 0 24 24">
+        <path d="M5.5 4.6h13" />
+        <path d="M12 20V8.2" />
+        <path d="M6.6 13.6 12 8.2l5.4 5.4" />
+      </symbol>
+      <symbol id="arrow-double" viewBox="0 0 24 24">
+        <path d="m6.4 12.7 5.6-5.6 5.6 5.6" />
+        <path d="m6.4 18.5 5.6-5.6 5.6 5.6" />
+      </symbol>
+      <symbol id="arrow-solid" viewBox="0 0 24 24">
+        <path d="M12 3.7 4.5 11.2h4.3v9.1h6.4v-9.1h4.3L12 3.7Z" />
+      </symbol>
+    </svg>
+
+    <div class="wrap">
+      <header>
+        <h1>Back-to-top arrow directions</h1>
+        <p class="lede">
+          Four options for the floating 44 px button. Each card shows the
+          enlarged light and dark button, plus the actual size.
+        </p>
+      </header>
+
+      <div class="grid">
+        <section class="card">
+          <div class="stage">
+            <div class="preview">
+              <span class="cap">Light</span>
+              <span class="btn light big"><svg class="icon quiet" width="40" height="40" viewBox="0 0 24 24"><use href="#arrow-quiet" /></svg></span>
+            </div>
+            <div class="preview">
+              <span class="cap">Dark</span>
+              <span class="btn dark big"><svg class="icon quiet" width="40" height="40" viewBox="0 0 24 24"><use href="#arrow-quiet" /></svg></span>
+            </div>
+          </div>
+          <div class="actual">
+            <span class="cap">At actual size</span>
+            <span class="btns">
+              <span class="btn light small"><svg class="icon quiet" width="20" height="20" viewBox="0 0 24 24"><use href="#arrow-quiet" /></svg></span>
+              <span class="btn dark small"><svg class="icon quiet" width="20" height="20" viewBox="0 0 24 24"><use href="#arrow-quiet" /></svg></span>
+            </span>
+          </div>
+          <div class="meta"><span class="num">01</span><span class="name">Quiet arrow</span></div>
+          <p class="why">A familiar arrow with a slimmer head and a longer shaft. Calm and unobtrusive.</p>
+        </section>
+
+        <section class="card">
+          <div class="stage">
+            <div class="preview">
+              <span class="cap">Light</span>
+              <span class="btn light big"><svg class="icon topline" width="40" height="40" viewBox="0 0 24 24"><use href="#arrow-topline" /></svg></span>
+            </div>
+            <div class="preview">
+              <span class="cap">Dark</span>
+              <span class="btn dark big"><svg class="icon topline" width="40" height="40" viewBox="0 0 24 24"><use href="#arrow-topline" /></svg></span>
+            </div>
+          </div>
+          <div class="actual">
+            <span class="cap">At actual size</span>
+            <span class="btns">
+              <span class="btn light small"><svg class="icon topline" width="20" height="20" viewBox="0 0 24 24"><use href="#arrow-topline" /></svg></span>
+              <span class="btn dark small"><svg class="icon topline" width="20" height="20" viewBox="0 0 24 24"><use href="#arrow-topline" /></svg></span>
+            </span>
+          </div>
+          <div class="meta"><span class="num">02</span><span class="name">Top line</span></div>
+          <p class="why">The arrow meets a short bar, so it reads unmistakably as “move to the top”.</p>
+        </section>
+
+        <section class="card">
+          <div class="stage">
+            <div class="preview">
+              <span class="cap">Light</span>
+              <span class="btn light big"><svg class="icon double" width="40" height="40" viewBox="0 0 24 24"><use href="#arrow-double" /></svg></span>
+            </div>
+            <div class="preview">
+              <span class="cap">Dark</span>
+              <span class="btn dark big"><svg class="icon double" width="40" height="40" viewBox="0 0 24 24"><use href="#arrow-double" /></svg></span>
+            </div>
+          </div>
+          <div class="actual">
+            <span class="cap">At actual size</span>
+            <span class="btns">
+              <span class="btn light small"><svg class="icon double" width="20" height="20" viewBox="0 0 24 24"><use href="#arrow-double" /></svg></span>
+              <span class="btn dark small"><svg class="icon double" width="20" height="20" viewBox="0 0 24 24"><use href="#arrow-double" /></svg></span>
+            </span>
+          </div>
+          <div class="meta"><span class="num">03</span><span class="name">Double chevron</span><span class="suggested">Chosen</span></div>
+          <p class="why">Two stacked chevrons with no shaft. Compact, quiet and modern.</p>
+        </section>
+
+        <section class="card">
+          <div class="stage">
+            <div class="preview">
+              <span class="cap">Light</span>
+              <span class="btn light big"><svg class="icon solid" width="40" height="40" viewBox="0 0 24 24"><use href="#arrow-solid" /></svg></span>
+            </div>
+            <div class="preview">
+              <span class="cap">Dark</span>
+              <span class="btn dark big"><svg class="icon solid" width="40" height="40" viewBox="0 0 24 24"><use href="#arrow-solid" /></svg></span>
+            </div>
+          </div>
+          <div class="actual">
+            <span class="cap">At actual size</span>
+            <span class="btns">
+              <span class="btn light small"><svg class="icon solid" width="20" height="20" viewBox="0 0 24 24"><use href="#arrow-solid" /></svg></span>
+              <span class="btn dark small"><svg class="icon solid" width="20" height="20" viewBox="0 0 24 24"><use href="#arrow-solid" /></svg></span>
+            </span>
+          </div>
+          <div class="meta"><span class="num">04</span><span class="name">Solid arrow</span></div>
+          <p class="why">A filled arrow with the strongest silhouette at 44 px.</p>
+        </section>
+      </div>
+
+      <p class="note">Shown on the real button colours and 44 px size. Pick one to apply to the extension.</p>
+    </div>
+  </body>
+</html>

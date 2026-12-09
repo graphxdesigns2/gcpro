@@ -1,0 +1,58 @@
+{
+  "manifest_version": 3,
+  "name": "GCPro",
+  "version": "0.4.3",
+  "description": "Unofficial enhancements for canada.ca",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "gcpro@example.ca",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": ["none"],
+        "optional": ["websiteContent"]
+      }
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": ["storage", "clipboardWrite"],
+  "host_permissions": [
+    "*://*.canada.ca/*",
+    "*://canada-preview.adobecqms.net/*"
+  ],
+  "optional_host_permissions": [
+    "*://*.canada.ca/*",
+    "*://*/*",
+    "https://clients5.google.com/*",
+    "https://translate.googleapis.com/*"
+  ],
+  "background": {
+    "scripts": ["src/background.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.canada.ca/*",
+        "*://canada-preview.adobecqms.net/*"
+      ],
+      "js": ["src/content.js"],
+      "css": ["src/content.css"],
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_title": "GCPro",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "96": "icons/icon-96.png"
+    }
+  }
+}

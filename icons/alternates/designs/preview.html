@@ -1,0 +1,265 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GCPro logo concepts</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 28px 30px 34px;
+        background: #eef2f7;
+        color: #16263b;
+      }
+      header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        margin: 0 0 22px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      header p {
+        margin: 5px 0 0;
+        font-size: 13px;
+        color: #63748a;
+      }
+      .tag {
+        flex: none;
+        padding: 7px 11px;
+        border: 1px solid #d3dde9;
+        border-radius: 999px;
+        background: #fff;
+        color: #51657e;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+      .card {
+        display: flex;
+        gap: 20px;
+        min-width: 0;
+        padding: 20px;
+        border: 1px solid #d9e2ec;
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 12px 30px rgba(26, 48, 76, .07);
+      }
+      .art {
+        flex: none;
+        width: 142px;
+        height: 142px;
+        display: grid;
+        place-items: center;
+        border-radius: 14px;
+        background:
+          linear-gradient(145deg, #f7fafd, #e8eef6);
+        border: 1px solid #e1e8f1;
+      }
+      .art img { display: block; width: 122px; height: 122px; }
+      .content { flex: 1; min-width: 0; }
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 1px 0 7px;
+      }
+      .num {
+        display: inline-grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 7px;
+        background: #172c48;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .04em;
+      }
+      h2 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .desc {
+        margin: 0 0 13px;
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: #5c6f86;
+      }
+      .sizes {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: #f5f8fc;
+      }
+      .sizes + .sizes { margin-top: 6px; }
+      .sizes.dark { background: #0c1728; }
+      .label {
+        width: 34px;
+        flex: none;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: #7b8ca2;
+      }
+      .sizes.dark .label { color: #8ca3bd; }
+      .size {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .size img { display: block; }
+      .size span {
+        font-size: 9px;
+        color: #8192a7;
+        font-variant-numeric: tabular-nums;
+      }
+      .sizes.dark .size span { color: #7188a2; }
+      .lockup {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-top: 13px;
+        padding-top: 12px;
+        border-top: 1px solid #edf1f6;
+      }
+      .lockup img { width: 30px; height: 30px; display: block; }
+      .wordmark {
+        font-size: 17px;
+        font-weight: 500;
+        letter-spacing: -0.035em;
+        color: #172c48;
+      }
+      .wordmark b { font-weight: 800; }
+      .wordmark i {
+        font-style: normal;
+        font-weight: 500;
+        color: #d91f2b;
+      }
+      @media (max-width: 760px) {
+        body { padding: 18px; }
+        .grid { grid-template-columns: 1fr; }
+        .card { gap: 16px; padding: 16px; }
+        .art { width: 118px; height: 118px; }
+        .art img { width: 102px; height: 102px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>GCPro logo directions</h1>
+        <p>Four marks built to read at 128 px and survive the 16 px toolbar.</p>
+      </div>
+      <div class="tag">Design review</div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <div class="art"><img src="design-1-maple-check.svg" alt="Maple Check" /></div>
+        <div class="content">
+          <div class="eyebrow"><span class="num">01</span><h2>Maple Check</h2></div>
+          <p class="desc">A crisp maple leaf with a verified check. The most direct Canada-first mark, and the friendliest of the four.</p>
+          <div class="sizes">
+            <span class="label">Light</span>
+            <div class="size"><img src="design-1-maple-check.svg" width="48" height="48" alt="" /><span>48</span></div>
+            <div class="size"><img src="design-1-maple-check.svg" width="32" height="32" alt="" /><span>32</span></div>
+            <div class="size"><img src="design-1-maple-check.svg" width="16" height="16" alt="" /><span>16</span></div>
+          </div>
+          <div class="sizes dark">
+            <span class="label">Dark</span>
+            <div class="size"><img src="design-1-maple-check.svg" width="48" height="48" alt="" /><span>48</span></div>
+            <div class="size"><img src="design-1-maple-check.svg" width="32" height="32" alt="" /><span>32</span></div>
+            <div class="size"><img src="design-1-maple-check.svg" width="16" height="16" alt="" /><span>16</span></div>
+          </div>
+          <div class="lockup"><img src="design-1-maple-check.svg" alt="" /><span class="wordmark"><b>GC</b><i>Pro</i></span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="art"><img src="design-2-twin-pages.svg" alt="Twin Pages" /></div>
+        <div class="content">
+          <div class="eyebrow"><span class="num">02</span><h2>Twin Pages</h2></div>
+          <p class="desc">Two layered documents with a check badge. Speaks to EN/FR comparison and page review without a maple leaf.</p>
+          <div class="sizes">
+            <span class="label">Light</span>
+            <div class="size"><img src="design-2-twin-pages.svg" width="48" height="48" alt="" /><span>48</span></div>
+            <div class="size"><img src="design-2-twin-pages.svg" width="32" height="32" alt="" /><span>32</span></div>
+            <div class="size"><img src="design-2-twin-pages.svg" width="16" height="16" alt="" /><span>16</span></div>
+          </div>
+          <div class="sizes dark">
+            <span class="label">Dark</span>
+            <div class="size"><img src="design-2-twin-pages.svg" width="48" height="48" alt="" /><span>48</span></div>
+            <div class="size"><img src="design-2-twin-pages.svg" width="32" height="32" alt="" /><span>32</span></div>
+            <div class="size"><img src="design-2-twin-pages.svg" width="16" height="16" alt="" /><span>16</span></div>
+          </div>
+          <div class="lockup"><img src="design-2-twin-pages.svg" alt="" /><span class="wordmark"><b>GC</b><i>Pro</i></span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="art"><img src="design-3-shield-check.svg" alt="Shield Check" /></div>
+        <div class="content">
+          <div class="eyebrow"><span class="num">03</span><h2>Shield Check</h2></div>
+          <p class="desc">A light shield with a red check. Reads as trust, health and verification, with a more institutional tone.</p>
+          <div class="sizes">
+            <span class="label">Light</span>
+            <div class="size"><img src="design-3-shield-check.svg" width="48" height="48" alt="" /><span>48</span></div>
+            <div class="size"><img src="design-3-shield-check.svg" width="32" height="32" alt="" /><span>32</span></div>
+            <div class="size"><img src="design-3-shield-check.svg" width="16" height="16" alt="" /><span>16</span></div>
+          </div>
+          <div class="sizes dark">
+            <span class="label">Dark</span>
+            <div class="size"><img src="design-3-shield-check.svg" width="48" height="48" alt="" /><span>48</span></div>
+            <div class="size"><img src="design-3-shield-check.svg" width="32" height="32" alt="" /><span>32</span></div>
+            <div class="size"><img src="design-3-shield-check.svg" width="16" height="16" alt="" /><span>16</span></div>
+          </div>
+          <div class="lockup"><img src="design-3-shield-check.svg" alt="" /><span class="wordmark"><b>GC</b><i>Pro</i></span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="art"><img src="design-4-gc-monogram.svg" alt="GC Monogram" /></div>
+        <div class="content">
+          <div class="eyebrow"><span class="num">04</span><h2>GC Monogram</h2></div>
+          <p class="desc">Interlocking G and C arcs in Canada red and white. The most brandable and timeless direction, and the strongest at small sizes.</p>
+          <div class="sizes">
+            <span class="label">Light</span>
+            <div class="size"><img src="design-4-gc-monogram.svg" width="48" height="48" alt="" /><span>48</span></div>
+            <div class="size"><img src="design-4-gc-monogram.svg" width="32" height="32" alt="" /><span>32</span></div>
+            <div class="size"><img src="design-4-gc-monogram.svg" width="16" height="16" alt="" /><span>16</span></div>
+          </div>
+          <div class="sizes dark">
+            <span class="label">Dark</span>
+            <div class="size"><img src="design-4-gc-monogram.svg" width="48" height="48" alt="" /><span>48</span></div>
+            <div class="size"><img src="design-4-gc-monogram.svg" width="32" height="32" alt="" /><span>32</span></div>
+            <div class="size"><img src="design-4-gc-monogram.svg" width="16" height="16" alt="" /><span>16</span></div>
+          </div>
+          <div class="lockup"><img src="design-4-gc-monogram.svg" alt="" /><span class="wordmark"><b>GC</b><i>Pro</i></span></div>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>
+

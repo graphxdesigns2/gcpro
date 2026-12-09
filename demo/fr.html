@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prestations pour les familles — Démo GCPro</title>
+    <meta
+      name="description"
+      content="Découvrez qui peut recevoir des prestations pour les familles, quels documents apporter et comment présenter une demande en ligne dans cette page de démonstration GCPro."
+    />
+    <meta
+      name="keywords"
+      content="prestations pour les familles, Canada, admissibilité, demande, démo GCPro"
+    />
+    <meta name="dcterms.issued" content="2019-04-01" />
+    <meta name="dcterms.modified" content="2026-12-07" />
+    <link rel="alternate" hreflang="en" href="index.html" />
+    <link rel="stylesheet" href="../src/content.css" />
+    <link rel="stylesheet" href="demo.css" />
+  </head>
+  <body>
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.6 6.6 0 0 0 10.7 10.7Z"/></symbol>
+      <symbol id="i-top" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></symbol>
+      <symbol id="i-note" viewBox="0 0 24 24"><path d="M12 4v16"/><path d="M5.5 8l13 8"/><path d="M18.5 8l-13 8"/></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 16V8"/><path d="m9 11 3-3 3 3"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+      <symbol id="i-broken" viewBox="0 0 24 24"><path d="M9 13a4 4 0 0 0 5.66.34l2.5-2.5a4 4 0 0 0-5.66-5.66l-1.4 1.4"/><path d="M12 8.5a4 4 0 0 0-5.66-.34l-2.5 2.5a4 4 0 0 0 5.66 5.66l1.4-1.4"/><path d="M15.5 15.5 21 21"/><path d="M21 15.5 15.5 21"/></symbol>
+      <symbol id="i-health" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+      <symbol id="i-env" viewBox="0 0 24 24"><path d="m12 4 8 4-8 4-8-4 8-4Z"/><path d="m4 12 8 4 8-4"/><path d="m4 16 8 4 8-4"/></symbol>
+      <symbol id="i-compare" viewBox="0 0 24 24"><path d="M4 8h13"/><path d="m14 5 3 3-3 3"/><path d="M20 16H7"/><path d="m10 13-3 3 3 3"/></symbol>
+    </svg>
+
+    <nav class="wb-tphp" aria-label="Liens de saut">
+      <ul class="wb-tphp-list">
+        <li><a class="wb-sl" href="#wb-cont">Passer au contenu principal</a></li>
+        <li><a class="wb-sl" href="#wb-info">Passer à « À propos du gouvernement »</a></li>
+      </ul>
+    </nav>
+
+    <div class="global-header">
+      <header>
+        <div id="wb-bnr" class="container">
+          <div class="fip">
+            <a class="fip-brand" href="fr.html" aria-label="Gouvernement du Canada">
+              <svg class="fip-leaf" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2.2 13.7 6l3.3-.6-1.2 3.4 4.3 1.4-3.4 2.6 2.4 3.3-4.3-.5.4 4.4-3.2-2.5-3.2 2.5.4-4.4-4.3.5 2.4-3.3L4.2 10.2 8.5 8.8 7.3 5.4 10.6 6 12 2.2Z" />
+              </svg>
+              <span class="fip-words">
+                <span class="fip-en">Gouvernement du Canada</span>
+                <span class="fip-fr" lang="en">Government of Canada</span>
+              </span>
+            </a>
+            <div class="fip-actions">
+              <a class="lang-link" href="index.html" hreflang="en" lang="en">English</a>
+              <form class="fip-search" role="search">
+                <label class="wb-inv" for="wb-srch-q">Rechercher dans Canada.ca</label>
+                <input id="wb-srch-q" type="search" placeholder="Rechercher dans Canada.ca" />
+                <button type="submit" aria-label="Rechercher dans Canada.ca">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="6.5" />
+                    <path d="m16 16 4.5 4.5" />
+                  </svg>
+                </button>
+              </form>
+            </div>
+          </div>
+          <hr class="fip-rule" />
+        </div>
+        <div class="container signin-row">
+          <a class="signin-btn" href="#wb-cont">Ouvrir une session</a>
+        </div>
+        <nav id="wb-bc" class="container" aria-label="Fil d'Ariane">
+          <h2 class="wb-inv">Vous êtes ici :</h2>
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="fr.html">Canada.ca</a></li>
+            <li class="breadcrumb-item"><a href="#qui">Prestations</a></li>
+            <li class="breadcrumb-item active" aria-current="page">
+              Prestations pour les familles
+            </li>
+          </ol>
+        </nav>
+      </header>
+    </div>
+
+    <main id="main" role="main" class="container">
+      <h1 id="wb-cont">Prestations pour les familles</h1>
+      <p class="lead">
+        Découvrez qui peut recevoir des prestations pour les familles, quels
+        documents apporter et comment présenter une demande en ligne.
+      </p>
+
+      <div class="alert alert-info">
+        <p>
+          <strong>Page de démonstration.</strong> Cet exemple sert à essayer GCPro.
+          Il ne s'agit pas d'une page officielle de Canada.ca, les résultats des
+          liens sont simulés et quelques lignes sont volontairement imparfaites
+          pour que Santé de la page ait des avertissements à signaler.
+        </p>
+      </div>
+
+      <section aria-labelledby="qui">
+        <h2 id="qui">Qui est admissible</h2>
+        <p>
+          Vous pourriez être admissible si vous vivez au Canada et prenez soin d'un
+          enfant de moins de 18 ans.<sup id="fn1-rf"
+            ><a class="fn-lnk" href="#fn1"
+              ><span class="wb-inv">Note de bas de page </span>1</a
+            ></sup
+          >
+        </p>
+        <p>
+          Des règles de revenu et de résidence s'appliquent à chaque demande.
+          <a href="#demande">Voyez comment présenter une demande</a> avant de
+          commencer.
+        </p>
+        <ul>
+          <li>
+            Vous êtes citoyen canadien ou <strong>résident permanent</strong>.
+          </li>
+          <li>Vous produisez une déclaration de revenus chaque année.</li>
+          <li>Votre enfant vit avec vous.</li>
+        </ul>
+        <p>
+          Les demandes sont traitées dans les 30 jours ouvrables. Consultez le
+          <a href="https://www.canada.ca/fr/services/prestations/famille.html"
+            >programme de prestations pour les familles</a
+          >
+          pour connaître les délais actuels.
+        </p>
+        <p>
+          Lisez le
+          <a href="https://www.canada.ca/fr/services/prestations/guide-fra.pdf"
+            >guide</a
+          >, ou <a href="#ancienne-demande">cliquez ici</a> pour les étapes de
+          demande précédentes.
+        </p>
+        <p>
+          Deux liens montrent les résultats du vérificateur :
+          <a href="https://www.canada.ca/fr/services/prestations/missing.html"
+            >consultez la page de 2024</a
+          >
+          et
+          <a href="https://www.canada.ca/fr/services/prestations/blocked.html"
+            >téléchargez le sommaire de 2025</a
+          >.
+        </p>
+      </section>
+
+      <section aria-labelledby="demande">
+        <h2 id="demande">Comment présenter une demande</h2>
+        <p>
+          Présentez votre demande en ligne dans votre compte. Gardez vos documents
+          à portée de main et vérifiez les
+          <a href="#contact">coordonnées</a> si vous êtes bloqué.
+        </p>
+        <div class="table-wrap">
+          <table class="table">
+            <caption>
+              Étapes de la demande
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Étape</th>
+                <th scope="col">Quoi faire</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td>Ouvrez une session dans votre compte.</td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td>Remplissez le formulaire et soumettez-le.</td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td>Téléversez vos pièces justificatives.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="documents">
+        <h2 id="documents">Documents à fournir</h2>
+        <p>
+          Préparez une preuve d'identité, une preuve de résidence et votre avis de
+          cotisation le plus récent.<sup id="fn2-rf"
+            ><a class="fn-lnk" href="#fn2"
+              ><span class="wb-inv">Note de bas de page </span>2</a
+            ></sup
+          >
+        </p>
+      </section>
+
+      <section class="well" aria-labelledby="demandes">
+        <h2 id="demandes">Demandes les plus fréquentes</h2>
+        <ul>
+          <li>
+            <a href="https://www.canada.ca/fr/services/prestations/ae.html"
+              >Assurance-emploi</a
+            >
+          </li>
+          <li>
+            <a href="https://www.canada.ca/fr/services/prestations/calendrier.html"
+              >Dates de paiement des prestations</a
+            >
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="contact">
+        <h2 id="contact">Contactez-nous</h2>
+        <p>
+          Appelez-nous du lundi au vendredi, de 8 h à 17 h. Ayez votre numéro de
+          demande en main.
+        </p>
+        <details>
+          <summary>Quels documents dois-je fournir?</summary>
+          <p>
+            Apportez une preuve d'identité, une preuve de résidence et votre avis de
+            cotisation le plus récent.
+          </p>
+        </details>
+      </section>
+
+      <section class="wb-fnote" role="doc-endnotes" aria-labelledby="notes">
+        <h2 id="notes">Notes de bas de page</h2>
+        <dl>
+          <dt>Note de bas de page 1</dt>
+          <dd id="fn1">
+            <p>
+              Les prestations sont révisées chaque année.
+              <a href="#fn1-rf" class="fn-lnk"
+                ><span class="wb-inv"
+                  >Retour à la note de bas de page </span
+                >1<span class="wb-inv"> référent</span></a
+              >
+            </p>
+          </dd>
+          <dt>Note de bas de page 2</dt>
+          <dd id="fn2">
+            <p>
+              Les documents doivent être lisibles.
+              <a href="#fn2-rf" class="fn-lnk"
+                ><span class="wb-inv"
+                  >Retour à la note de bas de page </span
+                >2<span class="wb-inv"> référent</span></a
+              >
+            </p>
+          </dd>
+        </dl>
+      </section>
+
+      <section class="pagedetails">
+        <h2 class="wb-inv">Détails de la page</h2>
+        <details class="report-problem">
+          <summary>Signaler un problème sur cette page</summary>
+          <p>
+            Dites-nous ce qui ne va pas. Ce formulaire de démonstration n'envoie
+            rien.
+          </p>
+          <label><input type="checkbox" /> Quelque chose est brisé</label>
+          <label><input type="checkbox" /> Il manque de l'information ou elle est erronée</label>
+          <button type="button" class="report-btn">Soumettre</button>
+        </details>
+        <dl id="wb-dtmd">
+          <dt>Date de modification :</dt>
+          <dd>
+            <time property="dateModified" datetime="2026-12-07">2026-12-07</time>
+          </dd>
+        </dl>
+      </section>
+    </main>
+
+    <footer id="wb-info">
+      <h2 class="wb-inv">À propos de ce site</h2>
+      <div class="gc-contextual">
+        <div class="container">
+          <nav aria-label="Prestations">
+            <h3>Prestations</h3>
+            <ul class="footer-links">
+              <li>
+                <a
+                  href="https://www.canada.ca/fr/emploi-developpement-social/organisation/contact.html"
+                  >Communiquer avec Emploi et Développement social Canada (EDSC)</a
+                >
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+      <div class="gc-main-footer">
+        <div class="container">
+          <nav aria-label="Gouvernement du Canada">
+            <h3>Gouvernement du Canada</h3>
+            <ul class="footer-links">
+              <li><a href="https://www.canada.ca/fr/contact.html">Toutes les coordonnées</a></li>
+              <li>
+                <a href="https://www.canada.ca/fr/gouvernement/min.html"
+                  >Ministères et organismes</a
+                >
+              </li>
+              <li>
+                <a href="https://www.canada.ca/fr/gouvernement/systeme.html"
+                  >À propos du gouvernement</a
+                >
+              </li>
+            </ul>
+            <h4 class="wb-inv">Thèmes et sujets</h4>
+            <ul class="footer-themes">
+              <li><a href="https://www.canada.ca/fr/services/emplois.html">Emplois</a></li>
+              <li>
+                <a href="https://www.canada.ca/fr/services/immigration-citoyennete.html"
+                  >Immigration et citoyenneté</a
+                >
+              </li>
+              <li><a href="https://voyage.gc.ca/">Voyage et tourisme</a></li>
+              <li><a href="https://www.canada.ca/fr/services/entreprises.html">Entreprises</a></li>
+              <li><a href="https://www.canada.ca/fr/services/prestations.html">Prestations</a></li>
+              <li><a href="https://www.canada.ca/fr/services/sante.html">Santé</a></li>
+              <li><a href="https://www.canada.ca/fr/services/impots.html">Impôts</a></li>
+              <li>
+                <a href="https://www.canada.ca/fr/services/environnement.html"
+                  >Environnement et ressources naturelles</a
+                >
+              </li>
+              <li>
+                <a href="https://www.canada.ca/fr/services/defense.html"
+                  >Sécurité nationale et défense</a
+                >
+              </li>
+              <li>
+                <a href="https://www.canada.ca/fr/services/culture.html"
+                  >Culture, histoire et sport</a
+                >
+              </li>
+              <li>
+                <a href="https://www.canada.ca/fr/services/police.html"
+                  >Services de police, justice et urgences</a
+                >
+              </li>
+              <li>
+                <a href="https://www.canada.ca/fr/services/transport.html"
+                  >Transport et infrastructure</a
+                >
+              </li>
+              <li>
+                <a href="https://www.canada.ca/fr/services/finance.html"
+                  >Argent et finances</a
+                >
+              </li>
+              <li>
+                <a href="https://www.canada.ca/fr/services/science.html"
+                  >Science et innovation</a
+                >
+              </li>
+              <li>
+                <a href="https://www.canada.ca/fr/services/autochtones.html"
+                  >Peuples autochtones</a
+                >
+              </li>
+              <li>
+                <a href="https://www.canada.ca/fr/services/veterans-militaires.html"
+                  >Vétérans et militaires</a
+                >
+              </li>
+              <li><a href="https://www.canada.ca/fr/services/jeunesse.html">Jeunesse</a></li>
+              <li>
+                <a href="https://www.canada.ca/fr/services/evenements-vie.html"
+                  >Gérer les étapes de la vie</a
+                >
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+      <div class="gc-sub-footer">
+        <div class="container">
+          <nav aria-label="Gouvernement du Canada — Entreprise">
+            <h3 class="wb-inv">Gouvernement du Canada — Entreprise</h3>
+            <ul class="footer-corporate">
+              <li><a href="https://www.canada.ca/fr/social.html">Médias sociaux</a></li>
+              <li>
+                <a href="https://www.canada.ca/fr/mobile.html">Applications mobiles</a>
+              </li>
+              <li>
+                <a href="https://www.canada.ca/fr/gouvernement/a-propos-canada-ca.html"
+                  >À propos de Canada.ca</a
+                >
+              </li>
+              <li>
+                <a href="https://www.canada.ca/fr/transparence/avis.html"
+                  >Avis et conditions</a
+                >
+              </li>
+              <li>
+                <a href="https://www.canada.ca/fr/transparence/confidentialite.html"
+                  >Confidentialité</a
+                >
+              </li>
+            </ul>
+          </nav>
+          <div class="wtrmrk">
+            <span class="wb-inv">Symbole du gouvernement du Canada :</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.2 13.7 6l3.3-.6-1.2 3.4 4.3 1.4-3.4 2.6 2.4 3.3-4.3-.5.4 4.4-3.2-2.5-3.2 2.5.4-4.4-4.3.5 2.4-3.3L4.2 10.2 8.5 8.8 7.3 5.4 10.6 6 12 2.2Z" />
+            </svg>
+            <span class="wtrmrk-word" aria-hidden="true">Canada</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <script src="mock.js"></script>
+    <script src="../src/content.js"></script>
+    <script src="demo.js"></script>
+  </body>
+</html>
