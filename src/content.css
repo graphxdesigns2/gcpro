@@ -4357,34 +4357,6 @@ html.gcpro-dark ::highlight(gcpro-compare-flash-range) {
   color: #1a2530;
 }
 
-/* Structural-only filter at the tab bar's end: hides formatting rows. */
-.gcpro-compare-structural-filter {
-  flex: none;
-  margin-left: auto;
-  padding: 4px 10px;
-  border: 1px solid #d6dde5;
-  border-radius: 999px;
-  background-color: #ffffff;
-  color: #26374a;
-  font: 600 11px/1.4 "Segoe UI", system-ui, sans-serif;
-  cursor: pointer;
-}
-
-.gcpro-compare-structural-filter:hover {
-  background-color: #e8eef5;
-}
-
-.gcpro-compare-structural-filter[aria-pressed="true"] {
-  border-color: #26374a;
-  background-color: #26374a;
-  color: #ffffff;
-}
-
-.gcpro-compare-structural-filter:focus-visible {
-  outline: 2px solid #26374a;
-  outline-offset: 1px;
-}
-
 /* A small dot names the group's hue, and the selected underline repeats it. */
 .gcpro-compare-tab-dot {
   flex: none;
@@ -5045,26 +5017,6 @@ html.gcpro-dark .gcpro-compare-tab-dot {
 
 html.gcpro-dark .gcpro-compare-tab:focus-visible {
   outline-color: #ffd76e;
-}
-
-html.gcpro-dark .gcpro-compare-structural-filter {
-  border-color: #2e3a46;
-  background-color: #161d25;
-  color: #e6edf3;
-}
-
-html.gcpro-dark .gcpro-compare-structural-filter:hover {
-  background-color: #232b35;
-}
-
-html.gcpro-dark .gcpro-compare-structural-filter[aria-pressed="true"] {
-  border-color: #9cc7f0;
-  background-color: #9cc7f0;
-  color: #0e1319;
-}
-
-html.gcpro-dark .gcpro-compare-structural-filter:focus-visible {
-  outline-color: #9cc7f0;
 }
 
 html.gcpro-dark .gcpro-compare-tab-count {

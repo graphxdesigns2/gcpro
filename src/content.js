@@ -4309,8 +4309,6 @@ let compareExportInfo = null;
 /** Jumpable differences in reading order, for the ruler and prev/next. */
 let compareDiffNav = [];
 let compareDiffNavIndex = -1;
-/** Dock filter: hide formatting-only rows to scan structural differences. */
-let compareStructuralOnly = false;
 const compareTagPlacers = new Set();
 
 /**
@@ -9093,7 +9091,6 @@ function diffRow(diff) {
   const item = createEl("li", "gcpro-compare-diff");
   item.dataset.kind = diff.kind;
   item.dataset.group = diff.group || "other";
-  if (compareStructuralOnly && diff.group === "format") item.hidden = true;
 
   const jumpable = diff.currentSection != null || diff.otherSection != null;
   const main = createEl(jumpable ? "button" : "div", "gcpro-compare-diff-main");
@@ -9294,42 +9291,6 @@ function renderDiffTabs(groups) {
   }
 
   wrap.append(bar, panels);
-
-  // Structural-only filter: formatting rows are hidden (their tabs drop out
-  // of sight) so a structural scan is not interrupted by bold/italic noise.
-  const filter = createEl(
-    "button",
-    "gcpro-compare-structural-filter",
-    "Structural only"
-  );
-  filter.type = "button";
-  filter.setAttribute("aria-pressed", String(compareStructuralOnly));
-  filter.title = "Show only structural differences (hide formatting)";
-  filter.addEventListener("click", () => {
-    compareStructuralOnly = !compareStructuralOnly;
-    filter.setAttribute("aria-pressed", String(compareStructuralOnly));
-    document
-      .querySelectorAll('.gcpro-compare-diff[data-group="format"]')
-      .forEach((row) => {
-        row.hidden = compareStructuralOnly;
-      });
-    const formatTab = bar.querySelector(
-      '.gcpro-compare-tab[data-group="format"]'
-    );
-    if (formatTab) formatTab.hidden = compareStructuralOnly;
-    const formatPanel = panels.querySelector(
-      '.gcpro-compare-tab-panel[id="gcpro-compare-tab-format-panel"]'
-    );
-    if (formatPanel) formatPanel.hidden = compareStructuralOnly;
-    // If the hidden formatting tab was selected, fall back to the first tab.
-    const activeTab = bar.querySelector('[aria-selected="true"]');
-    if (compareStructuralOnly && activeTab?.hidden) {
-      const visible = entries.find((entry) => !entry.tab.hidden);
-      if (visible) select(entries.indexOf(visible), false);
-    }
-  });
-  bar.append(filter);
-
   select(0, false);
   return wrap;
 }
@@ -9435,13 +9396,15 @@ function compareScreenshotSource(diff, side) {
 }
 
 /**
- * Rasterise one marked block from a pane as a PNG, for embedding in the Word
- * report: the block is cloned into an offscreen zoom wrapper at the same
- * layout the pane uses, serialised into an SVG image, and drawn to a canvas.
- * The clone drops extension chrome (margin tags, the translate button) so the
- * picture is the page's own content. Returns { bytes, width, height } in
- * device pixels, or null when the block cannot be captured (images that
- * fail to load, oversized blocks, no canvas support).
+ * Rasterise a section of a pane as a PNG, for embedding in the Word report:
+ * the section that holds the marked block (its heading and the blocks around
+ * it), cloned into an offscreen wrapper at the pane's own width and layout,
+ * serialised into an SVG image, and drawn to a canvas. The block itself is
+ * boxed in amber on the canvas so the reader sees where the problem sits in
+ * context, at a readable size. The clone drops extension chrome (margin
+ * tags, the translate button) so the picture is the page's own content.
+ * Returns { bytes, width, height } in device pixels, or null when the
+ * section cannot be captured (images that fail to load, no canvas support).
  */
 async function captureCompareBlockPng(node) {
   if (!node || typeof document === "undefined") return null;
@@ -9452,33 +9415,65 @@ async function captureCompareBlockPng(node) {
   if (!scrollEl || !pageEl) return null;
 
   node.scrollIntoView({ block: "start", behavior: "auto" });
-  const rect = node.getBoundingClientRect();
-  const width = Math.ceil(rect.width);
-  const height = Math.ceil(rect.height);
-  if (!width || !height || width > 2000 || height > 4000) return null;
 
-  const clone = node.cloneNode(true);
-  clone.querySelectorAll(
-    ".gcpro-compare-tag, .gcpro-compare-block-translate, .gcpro-anchor, .gcpro-compare-missing"
-  ).forEach((extra) => extra.remove());
-  clone.classList.remove(
-    "gcpro-compare-block-active",
-    "gcpro-compare-counterpart",
-    "gcpro-compare-flash"
-  );
-  clone.removeAttribute("data-gcpro-diff");
+  // The section under the block: the nearest heading at or above it, captured
+  // with the blocks that follow it (capped), so the picture shows context.
+  const sec = Number(node.dataset.gcproSec);
+  const heading = Number.isFinite(sec)
+    ? pageEl.querySelector(
+        `[data-gcpro-kind="heading"][data-gcpro-sec="${sec}"]`
+      )
+    : null;
 
-  // Same width as the pane's content box, so text wraps the same way.
-  const contentWidth = Math.round(pageEl.getBoundingClientRect().width);
+  let context;
+  if (heading && node !== heading) {
+    const siblings = [...pageEl.querySelectorAll("[data-gcpro-tag]")].filter(
+      (el) =>
+        el !== heading &&
+        Number(el.dataset.gcproSec) === sec &&
+        el !== node
+    );
+    context = [heading, ...siblings, node].sort((a, b) => {
+      const pos = a.compareDocumentPosition(b);
+      if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+      if (pos & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+      return 0;
+    });
+    context = context.slice(0, 7);
+    if (!context.includes(node)) context.push(node);
+  } else {
+    context = [node];
+  }
 
   const stage = document.createElement("div");
   stage.setAttribute("aria-hidden", "true");
+  // Rendered at 125% so the picture reads at the host page's natural size
+  // (the pane itself zooms to 80%); the canvas then draws at 2x.
   stage.style.cssText =
-    `position:fixed;left:-10000px;top:0;width:${contentWidth}px;height:auto;` +
+    `position:fixed;left:-10000px;top:0;width:${Math.round(pageEl.getBoundingClientRect().width)}px;height:auto;zoom:125%;` +
     "visibility:visible;pointer-events:none;overflow:hidden;";
+
+  const cleanClone = (source) => {
+    const clone = source.cloneNode(true);
+    clone.querySelectorAll(
+      ".gcpro-compare-tag, .gcpro-compare-block-translate, .gcpro-anchor, .gcpro-compare-missing"
+    ).forEach((extra) => extra.remove());
+    clone.classList.remove(
+      "gcpro-compare-block-active",
+      "gcpro-compare-counterpart",
+      "gcpro-compare-flash"
+    );
+    clone.removeAttribute("data-gcpro-diff");
+    return clone;
+  };
+
+  const clones = context.map(cleanClone);
+  const targetClone =
+    node === heading ? clones[0] : clones.find((clone, i) => context[i] === node) || null;
+
   const zoomWrap = document.createElement("div");
   zoomWrap.className = "gcpro-compare-content";
-  zoomWrap.append(clone);
+  zoomWrap.append(...clones);
   stage.append(zoomWrap);
   document.body.append(stage);
 
@@ -9490,7 +9485,14 @@ async function captureCompareBlockPng(node) {
       new Promise((resolve) => setTimeout(resolve, 350)),
     ]);
 
-    const serialized = new XMLSerializer().serializeToString(clone);
+    const stageRect = zoomWrap.getBoundingClientRect();
+    const width = Math.ceil(stageRect.width);
+    const height = Math.ceil(stageRect.height);
+    if (!width || !height || width > 3000 || height > 6000) return null;
+
+    const targetRect = targetClone ? targetClone.getBoundingClientRect() : null;
+
+    const serialized = clones.map((clone) => new XMLSerializer().serializeToString(clone)).join("");
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
       `<foreignObject width="100%" height="100%">${serialized}</foreignObject></svg>`;
@@ -9514,11 +9516,27 @@ async function captureCompareBlockPng(node) {
     const canvas = document.createElement("canvas");
     canvas.width = Math.ceil(width * scale);
     canvas.height = Math.ceil(height * scale);
-    const context = canvas.getContext("2d");
-    if (!context) return null;
-    context.fillStyle = "#ffffff";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const context2d = canvas.getContext("2d");
+    if (!context2d) return null;
+    context2d.fillStyle = "#ffffff";
+    context2d.fillRect(0, 0, canvas.width, canvas.height);
+    context2d.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    if (targetRect && targetRect.width && targetRect.height) {
+      const pad = 5 * scale;
+      const bx = (targetRect.left - stageRect.left) * scale - pad;
+      const by = (targetRect.top - stageRect.top) * scale - pad;
+      const bw = targetRect.width * scale + pad * 2;
+      const bh = targetRect.height * scale + pad * 2;
+      context2d.strokeStyle = "#d97706";
+      context2d.lineWidth = 3 * scale;
+      context2d.strokeRect(
+        Math.max(0, bx),
+        Math.max(0, by),
+        Math.min(canvas.width, bx + bw) - Math.max(0, bx),
+        Math.min(canvas.height, by + bh) - Math.max(0, by)
+      );
+    }
 
     const blob = await new Promise((resolve) =>
       canvas.toBlob(resolve, "image/png")
