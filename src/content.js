@@ -5220,6 +5220,8 @@ function formattingDifferences(
     const pinpointCurrent = [];
     const pinpointOther = [];
     let mismatchedBlocks = 0;
+    let currentExtra = 0;
+    let otherExtra = 0;
     for (const pair of pairs || []) {
       const currentCount =
         pair.current == null ? 0 : currentByBlock.counts.get(pair.current) || 0;
@@ -5229,6 +5231,8 @@ function formattingDifferences(
         continue;
       }
       if (pair.current != null && pair.other != null) mismatchedBlocks += 1;
+      currentExtra += Math.max(0, currentCount - otherCount);
+      otherExtra += Math.max(0, otherCount - currentCount);
 
       if (pair.current != null) {
         if (currentCount) {
@@ -5272,7 +5276,8 @@ function formattingDifferences(
 
     let currentMarks;
     let otherMarks;
-    if (pinpointCurrent.length || pinpointOther.length) {
+    const pinpointed = pinpointCurrent.length || pinpointOther.length;
+    if (pinpointed) {
       currentMarks = [...new Set([...pinpointCurrent, ...currentByBlock.loose])];
       otherMarks = [...new Set([...pinpointOther, ...otherByBlock.loose])];
     } else {
@@ -5311,15 +5316,23 @@ function formattingDifferences(
       if (!otherMarks.length && otherHeading) otherMarks.push(otherHeading);
     }
 
-    const en = describeFormatCount(currentCount, kind);
-    const fr = describeFormatCount(otherCount, kind);
+    // The row shows the extras at the mismatched spots, not the section
+    // totals: "6 line breaks vs 5" hides that only one spot differs, while
+    // "1 extra / 0 extra" says exactly what to fix and where. The totals
+    // stay in the detail for the copy and .docx reports.
+    const enTotal = describeFormatCount(currentCount, kind);
+    const frTotal = describeFormatCount(otherCount, kind);
+    const describeExtra = (count) =>
+      `${count} extra ${count === 1 ? kind.one : kind.many}`;
+    const en = pinpointed ? describeExtra(currentExtra) : enTotal;
+    const fr = pinpointed ? describeExtra(otherExtra) : frTotal;
     differences.push({
       kind: "format",
       group: "format",
       label: `${kind.name} · ${sectionName(section, currentSection)}`,
       en,
       fr,
-      detail: `${kind.name} differs: ${en} vs ${fr}${
+      detail: `${kind.name} differs: ${enTotal} vs ${frTotal}${
         mismatchedBlocks
           ? `, in ${mismatchedBlocks} paired block${mismatchedBlocks === 1 ? "" : "s"}`
           : ""
