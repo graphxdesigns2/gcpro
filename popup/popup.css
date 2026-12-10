@@ -566,8 +566,8 @@ svg.icon {
   padding: 13px 2px 6px;
 }
 
-.saved-head .label {
-  margin-right: auto;
+.saved-count {
+  margin-left: auto;
 }
 
 .saved-count {
