@@ -451,7 +451,7 @@ function buildTourSteps() {
       icon: "i-book",
       title: "Welcome to GCPro",
       copy:
-        "GCPro is an unofficial Firefox extension that makes canada.ca pages easier to read and work with. It adds optional improvements on top of the site without altering its content.",
+        "GCPro is an unofficial Firefox extension that makes canada.ca pages easier to read and work with. It adds optional improvements on top of the site — the published page stays untouched, and every enhancement can be switched off.",
     },
     {
       el: document.getElementById("savePage"),
