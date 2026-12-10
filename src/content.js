@@ -5085,11 +5085,38 @@ function counterpartFormatMarks(marks, side, presentBlocks, missingBlocks, pairs
 }
 
 /**
+ * The index of the section block a formatting mark belongs to: the closest
+ * block that holds it (a bold label inside a nested list item belongs to
+ * that item, not the outer one), or the first block inside a container mark
+ * such as a blockquote. -1 when the mark sits in no block, such as a heading.
+ */
+function formatBlockIndex(mark, blocks) {
+  if (!mark || !blocks?.length) return -1;
+
+  let element = mark.nodeType === 1 ? mark : mark.parentElement;
+  while (element) {
+    const index = blocks.indexOf(element);
+    if (index >= 0) return index;
+    element = element.parentElement;
+  }
+
+  if (typeof mark.contains === "function") {
+    for (let index = 0; index < blocks.length; index += 1) {
+      if (blocks[index] && mark.contains(blocks[index])) return index;
+    }
+  }
+  return -1;
+}
+
+/**
  * One row per kind of inline or block formatting whose counts differ in a
  * paired section: bold, italic, callouts, line breaks and the like. The marks
  * are the formatting elements themselves, so a jump lands on the label or
  * emphasis that differs rather than on the section heading; a line break marks
- * its block, since a break paints no box of its own.
+ * its block, since a break paints no box of its own. Where the blocks pair
+ * up, only the blocks whose counts disagree are marked — the side without
+ * the formatting marks its whole block — so a section with 15 bolds against
+ * 14 points at the one paragraph that differs instead of washing them all.
  */
 function formattingDifferences(
   section,
@@ -5116,41 +5143,111 @@ function formattingDifferences(
     // heading or paragraph flashes where the break sits.
     const markFor = (node) =>
       kind.key === "break" ? node.parentElement || node : node;
-    const currentMarks = [
-      ...new Set((currentFormat.nodes[kind.key] || []).map(markFor)),
-    ];
-    const otherMarks = [
-      ...new Set((otherFormat.nodes[kind.key] || []).map(markFor)),
-    ];
+    const rawCurrent = currentFormat.nodes[kind.key] || [];
+    const rawOther = otherFormat.nodes[kind.key] || [];
 
-    // The side without this formatting still has the same content. Mark the
-    // block that lines up with the formatted block on the other page, so a
-    // break inside one list item rings that item in both copies rather than
-    // the section heading. The heading stands in only when no block pairs.
-    if (!currentMarks.length && otherMarks.length) {
-      currentMarks.push(
-        ...counterpartFormatMarks(
-          otherMarks,
-          "other",
-          otherBlocks,
-          currentBlocks,
-          pairs
-        )
-      );
+    // Count the marks block by block. A section total (15 bold vs 14) says
+    // that one paragraph differs, but marking every bold in the section
+    // hides which one, so the aligned pairs are used to find where the
+    // counts part ways: mark the formatting elements in the blocks whose
+    // counts disagree, and the whole block on the side that lacks them.
+    // Marks that sit in no block (a bold heading) keep their own place.
+    const byBlock = (raw, blocks) => {
+      const counts = new Map();
+      const nodesByBlock = new Map();
+      const loose = [];
+      for (const node of raw) {
+        const display = markFor(node);
+        const index = formatBlockIndex(node, blocks);
+        if (index < 0) {
+          if (!loose.includes(display)) loose.push(display);
+          continue;
+        }
+        counts.set(index, (counts.get(index) || 0) + 1);
+        const held = nodesByBlock.get(index) || [];
+        if (!held.includes(display)) held.push(display);
+        nodesByBlock.set(index, held);
+      }
+      return { counts, nodesByBlock, loose };
+    };
+    const currentByBlock = byBlock(rawCurrent, currentBlocks);
+    const otherByBlock = byBlock(rawOther, otherBlocks);
+
+    const pinpointCurrent = [];
+    const pinpointOther = [];
+    let mismatchedBlocks = 0;
+    for (const pair of pairs || []) {
+      const currentCount =
+        pair.current == null ? 0 : currentByBlock.counts.get(pair.current) || 0;
+      const otherCount =
+        pair.other == null ? 0 : otherByBlock.counts.get(pair.other) || 0;
+      if ((!currentCount && !otherCount) || currentCount === otherCount) {
+        continue;
+      }
+      if (pair.current != null && pair.other != null) mismatchedBlocks += 1;
+
+      if (pair.current != null) {
+        if (currentCount) {
+          pinpointCurrent.push(
+            ...(currentByBlock.nodesByBlock.get(pair.current) || [])
+          );
+        } else if (pair.other != null) {
+          const block = currentBlocks?.[pair.current];
+          if (block) pinpointCurrent.push(block);
+        }
+      }
+      if (pair.other != null) {
+        if (otherCount) {
+          pinpointOther.push(
+            ...(otherByBlock.nodesByBlock.get(pair.other) || [])
+          );
+        } else if (pair.current != null) {
+          const block = otherBlocks?.[pair.other];
+          if (block) pinpointOther.push(block);
+        }
+      }
     }
-    if (!otherMarks.length && currentMarks.length) {
-      otherMarks.push(
-        ...counterpartFormatMarks(
-          currentMarks,
-          "current",
-          currentBlocks,
-          otherBlocks,
-          pairs
-        )
-      );
+
+    let currentMarks;
+    let otherMarks;
+    if (pinpointCurrent.length || pinpointOther.length) {
+      currentMarks = [...new Set([...pinpointCurrent, ...currentByBlock.loose])];
+      otherMarks = [...new Set([...pinpointOther, ...otherByBlock.loose])];
+    } else {
+      // No aligned blocks to compare (or the difference sits outside them):
+      // fall back to marking every instance of the format in the section.
+      currentMarks = [...new Set(rawCurrent.map(markFor))];
+      otherMarks = [...new Set(rawOther.map(markFor))];
+
+      // The side without this formatting still has the same content. Mark the
+      // block that lines up with the formatted block on the other page, so a
+      // break inside one list item rings that item in both copies rather than
+      // the section heading. The heading stands in only when no block pairs.
+      if (!currentMarks.length && otherMarks.length) {
+        currentMarks.push(
+          ...counterpartFormatMarks(
+            otherMarks,
+            "other",
+            otherBlocks,
+            currentBlocks,
+            pairs
+          )
+        );
+      }
+      if (!otherMarks.length && currentMarks.length) {
+        otherMarks.push(
+          ...counterpartFormatMarks(
+            currentMarks,
+            "current",
+            currentBlocks,
+            otherBlocks,
+            pairs
+          )
+        );
+      }
+      if (!currentMarks.length && currentHeading) currentMarks.push(currentHeading);
+      if (!otherMarks.length && otherHeading) otherMarks.push(otherHeading);
     }
-    if (!currentMarks.length && currentHeading) currentMarks.push(currentHeading);
-    if (!otherMarks.length && otherHeading) otherMarks.push(otherHeading);
 
     const en = describeFormatCount(currentCount, kind);
     const fr = describeFormatCount(otherCount, kind);
@@ -5160,7 +5257,11 @@ function formattingDifferences(
       label: `${kind.name} · ${sectionName(section, currentSection)}`,
       en,
       fr,
-      detail: `${kind.name} differs: ${en} vs ${fr}.`,
+      detail: `${kind.name} differs: ${en} vs ${fr}${
+        mismatchedBlocks
+          ? `, in ${mismatchedBlocks} paired block${mismatchedBlocks === 1 ? "" : "s"}`
+          : ""
+      }.`,
       currentSection,
       otherSection,
       alignPosition: position,
