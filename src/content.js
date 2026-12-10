@@ -9447,10 +9447,15 @@ async function captureCompareBlockPng(node) {
 
   const stage = document.createElement("div");
   stage.setAttribute("aria-hidden", "true");
-  // Rendered at 125% so the picture reads at the host page's natural size
-  // (the pane itself zooms to 80%); the canvas then draws at 2x.
+  // One consistent capture scale: the pane's content width at its natural
+  // 100% (no extra zoom — the wrapper's 80% is the only scale), drawn to the
+  // canvas at CAPTURE_SCALE so the PNG carries enough pixels to stay legible
+  // at the column width it is placed at in Word. The page font styles live
+  // on .gcpro-compare-page (1.25rem), so replicate them here — the cloned
+  // blocks alone would inherit the page's tiny defaults inside the SVG.
   stage.style.cssText =
-    `position:fixed;left:-10000px;top:0;width:${Math.round(pageEl.getBoundingClientRect().width)}px;height:auto;zoom:125%;` +
+    `position:fixed;left:-10000px;top:0;width:${Math.round(pageEl.getBoundingClientRect().width)}px;height:auto;` +
+    "font-size:1.25rem;line-height:1.6;" +
     "visibility:visible;pointer-events:none;overflow:hidden;";
 
   const cleanClone = (source) => {
@@ -9490,12 +9495,19 @@ async function captureCompareBlockPng(node) {
     const height = Math.ceil(stageRect.height);
     if (!width || !height || width > 3000 || height > 6000) return null;
 
+    const SCALE = 3;
+    const canvasWidth = Math.ceil(width * SCALE);
+    const canvasHeight = Math.ceil(height * SCALE);
+
     const targetRect = targetClone ? targetClone.getBoundingClientRect() : null;
 
     const serialized = clones.map((clone) => new XMLSerializer().serializeToString(clone)).join("");
+    // viewBox at the layout size, rasterised at SCALE x: foreignObject lays
+    // out at the layout size and the browser scales the whole picture up, so
+    // text stays proportionate instead of collapsing to the top-left.
     const svg =
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
-      `<foreignObject width="100%" height="100%">${serialized}</foreignObject></svg>`;
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${canvasWidth}" height="${canvasHeight}" viewBox="0 0 ${width} ${height}">` +
+      `<foreignObject width="${width}" height="${height}">${serialized}</foreignObject></svg>`;
     const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
     const image = new Image();
@@ -9512,10 +9524,9 @@ async function captureCompareBlockPng(node) {
       image.src = svgUrl;
     });
 
-    const scale = 2;
     const canvas = document.createElement("canvas");
-    canvas.width = Math.ceil(width * scale);
-    canvas.height = Math.ceil(height * scale);
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
     const context2d = canvas.getContext("2d");
     if (!context2d) return null;
     context2d.fillStyle = "#ffffff";
@@ -9523,13 +9534,13 @@ async function captureCompareBlockPng(node) {
     context2d.drawImage(image, 0, 0, canvas.width, canvas.height);
 
     if (targetRect && targetRect.width && targetRect.height) {
-      const pad = 5 * scale;
-      const bx = (targetRect.left - stageRect.left) * scale - pad;
-      const by = (targetRect.top - stageRect.top) * scale - pad;
-      const bw = targetRect.width * scale + pad * 2;
-      const bh = targetRect.height * scale + pad * 2;
+      const pad = 6;
+      const bx = (targetRect.left - stageRect.left) * SCALE - pad;
+      const by = (targetRect.top - stageRect.top) * SCALE - pad;
+      const bw = targetRect.width * SCALE + pad * 2;
+      const bh = targetRect.height * SCALE + pad * 2;
       context2d.strokeStyle = "#d97706";
-      context2d.lineWidth = 3 * scale;
+      context2d.lineWidth = 6;
       context2d.strokeRect(
         Math.max(0, bx),
         Math.max(0, by),
