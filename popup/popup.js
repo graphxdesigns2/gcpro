@@ -283,10 +283,12 @@ async function refreshSaveButton() {
       savedNormalizeUrl(entry.canonicalUrl || entry.url || "") === canonical
   );
   savePageButton.setAttribute("aria-pressed", String(saved));
-  savePageButton.title = saved ? "Remove this saved page" : "Save this page";
+  savePageButton.title = saved
+    ? "Remove this saved page (beta)"
+    : "Save this page (beta)";
   savePageButton.setAttribute(
     "aria-label",
-    saved ? "Remove this saved page" : "Save this page"
+    saved ? "Remove this saved page (beta)" : "Save this page (beta)"
   );
 }
 

@@ -536,6 +536,16 @@ svg.icon {
   fill: currentColor;
 }
 
+/* Saved pages is beta: the bookmark icon carries the same amber as the Beta
+   tags, since a text tag cannot fit the icon button. */
+#savePage {
+  color: var(--warn-text);
+}
+
+#savePage svg {
+  stroke: currentColor;
+}
+
 #savePage:disabled {
   opacity: 0.45;
   cursor: default;
@@ -551,10 +561,13 @@ svg.icon {
 
 .saved-head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: 8px;
   padding: 13px 2px 6px;
+}
+
+.saved-head .label {
+  margin-right: auto;
 }
 
 .saved-count {
