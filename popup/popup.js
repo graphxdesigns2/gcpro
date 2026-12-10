@@ -454,25 +454,25 @@ function buildTourSteps() {
         "GCPro is an unofficial Firefox extension that makes canada.ca pages easier to read and work with. It adds optional improvements on top of the site without altering its content.",
     },
     {
-      el: document.querySelector(".hero"),
-      icon: "i-compare",
-      title: "Compare EN / FR",
-      copy:
-        "Opens the page and its other language version in a split view. The two sides scroll together, and an issues panel summarises the differences.",
-    },
-    {
-      el: document.getElementById("savePage"),
+      el: document.querySelector(".head"),
       icon: "i-bookmark",
       title: "Save this page",
       copy:
         "Keeps a snapshot of the page. When you come back, a pill tells you if it changed — view the added, removed and modified blocks, or dismiss it until the next change. Saved pages are listed at the bottom of the popup.",
     },
     {
-      el: document.getElementById("reloadCache"),
+      el: document.querySelector(".head"),
       icon: "i-reload",
       title: "Reload bypassing cache",
       copy:
         "Reloads the current page fresh from the server, ignoring the browser cache — handy when a page looks stale or preview changes are not showing.",
+    },
+    {
+      el: document.querySelector(".hero"),
+      icon: "i-compare",
+      title: "Compare EN / FR",
+      copy:
+        "Opens the page and its other language version in a split view. The two sides scroll together, and an issues panel summarises the differences.",
     },
   ];
 
@@ -573,11 +573,14 @@ function positionTour() {
   if (!target) return;
 
   const rect = target.getBoundingClientRect();
-  const pad = 6;
+  const pad = target.classList.contains("head") ? 10 : 6;
   const top = Math.max(4, rect.top - pad);
   const left = Math.max(4, rect.left - pad);
   const right = Math.min(window.innerWidth - 4, rect.right + pad);
   const bottom = Math.min(window.innerHeight - 4, rect.bottom + pad);
+  // The header steps sit at the very top; below + height would overflow and
+  // overlap the buttons, so the card is anchored under the header instead.
+  const underHeader = rect.top < 70;
 
   if (right - left >= 4 && bottom - top >= 4) {
     tourSpot.hidden = false;
@@ -597,7 +600,12 @@ function positionTour() {
   const above = rect.top - gap - height;
 
   let cardTop;
-  if (below + height <= window.innerHeight - margin) cardTop = below;
+  if (underHeader) {
+    cardTop = Math.min(
+      Math.max(margin, rect.bottom + gap),
+      Math.max(margin, window.innerHeight - height - margin)
+    );
+  } else if (below + height <= window.innerHeight - margin) cardTop = below;
   else if (above >= margin) cardTop = above;
   else cardTop = Math.max(margin, window.innerHeight - height - margin);
 
@@ -643,9 +651,8 @@ function startTour() {
     })
   );
 
-  tourStart.hidden = true;
-  if (reloadCache) reloadCache.hidden = true;
-  if (savePageButton) savePageButton.hidden = true;
+  // The header buttons stay visible: the Save and Reload steps spotlight
+  // them, and the scrim already blocks clicks while the tour runs.
   tourScrim.hidden = false;
   tourCard.hidden = false;
   showTourStep(0);
@@ -656,8 +663,6 @@ function endTour(restoreFocus = true) {
   tourSteps = [];
   tourIndex = -1;
   tourStart.hidden = false;
-  if (reloadCache) reloadCache.hidden = false;
-  if (savePageButton) savePageButton.hidden = false;
   tourScrim.hidden = true;
   tourShade.hidden = true;
   tourShade.style.clipPath = "";
