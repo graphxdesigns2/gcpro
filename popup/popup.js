@@ -454,14 +454,14 @@ function buildTourSteps() {
         "GCPro is an unofficial Firefox extension that makes canada.ca pages easier to read and work with. It adds optional improvements on top of the site without altering its content.",
     },
     {
-      el: document.querySelector(".head"),
+      el: document.getElementById("savePage"),
       icon: "i-bookmark",
       title: "Save this page",
       copy:
         "Keeps a snapshot of the page. When you come back, a pill tells you if it changed — view the added, removed and modified blocks, or dismiss it until the next change. Saved pages are listed at the bottom of the popup.",
     },
     {
-      el: document.querySelector(".head"),
+      el: document.getElementById("reloadCache"),
       icon: "i-reload",
       title: "Reload bypassing cache",
       copy:
@@ -573,13 +573,16 @@ function positionTour() {
   if (!target) return;
 
   const rect = target.getBoundingClientRect();
-  const pad = target.classList.contains("head") ? 10 : 6;
+  // Header buttons are small; a tight ring makes it clear which one is meant.
+  const isHeaderButton =
+    target.id === "savePage" || target.id === "reloadCache";
+  const pad = isHeaderButton ? 4 : 6;
   const top = Math.max(4, rect.top - pad);
   const left = Math.max(4, rect.left - pad);
   const right = Math.min(window.innerWidth - 4, rect.right + pad);
   const bottom = Math.min(window.innerHeight - 4, rect.bottom + pad);
   // The header steps sit at the very top; below + height would overflow and
-  // overlap the buttons, so the card is anchored under the header instead.
+  // overlap the button, so the card is anchored under the header row instead.
   const underHeader = rect.top < 70;
 
   if (right - left >= 4 && bottom - top >= 4) {
@@ -601,8 +604,10 @@ function positionTour() {
 
   let cardTop;
   if (underHeader) {
+    const headBottom =
+      target.closest(".head")?.getBoundingClientRect().bottom ?? rect.bottom;
     cardTop = Math.min(
-      Math.max(margin, rect.bottom + gap),
+      Math.max(margin, headBottom + gap),
       Math.max(margin, window.innerHeight - height - margin)
     );
   } else if (below + height <= window.innerHeight - margin) cardTop = below;
