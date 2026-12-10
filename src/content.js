@@ -9696,12 +9696,12 @@ function xmlEscapeText(text) {
 }
 
 /**
- * A paragraph holding one embedded PNG, sized to its table column
- * (4680 twips ≈ 3.25in). `relId` names the image relationship; `name` is the
+ * A paragraph holding one embedded PNG, sized to `widthTwips` (the row it
+ * sits in). `relId` names the image relationship; `name` is the
  * document-internal drawing id.
  */
-function docxImagePara(relId, name, pixels) {
-  const cx = 4680 * 635; // EMU per twip
+function docxImagePara(relId, name, pixels, widthTwips = 4680) {
+  const cx = widthTwips * 635; // EMU per twip
   const cy = Math.max(1, Math.round((cx * pixels.height) / Math.max(1, pixels.width)));
   return (
     `<w:p><w:r><w:drawing>` +
@@ -9923,23 +9923,30 @@ function buildCompareReportDocx(screenshots = new Map()) {
 
         const shot = screenshots.get(diff) || {};
         if (shot.current || shot.other) {
-          const enShot = shot.current ? registerImage(shot.current) : null;
-          const frShot = shot.other ? registerImage(shot.other) : null;
-          tableRows.push([
+          // Screenshots span the full table width, stacked EN then FR, so
+          // they render at readable size instead of being squeezed into a
+          // half-width column.
+          const shotRow = (side, image) => [
             docxCell(
-              enShot ? docxImagePara(enShot.relId, enShot.name, enShot.pixels) : docxPara("—"),
-              { shading: "F2F2F2" }
+              docxPara(`${side} screenshot`, { bold: true, size: 20 }) +
+                (image
+                  ? docxImagePara(image.relId, image.name, image.pixels, 14400)
+                  : docxPara("—")),
+              { span: 2, width: 14400, shading: "F2F2F2" }
             ),
-            docxCell(
-              frShot ? docxImagePara(frShot.relId, frShot.name, frShot.pixels) : docxPara("—"),
-              { shading: "F2F2F2" }
+          ];
+          tableRows.push(
+            shotRow(
+              "EN",
+              shot.current ? registerImage(shot.current) : null
             ),
-          ]);
+            shotRow("FR", shot.other ? registerImage(shot.other) : null)
+          );
         }
 
         if (diff.detail) {
           tableRows.push([
-            docxCell(docxPara(diff.detail), { span: 2, width: 9360 }),
+            docxCell(docxPara(diff.detail), { span: 2, width: 14400 }),
           ]);
         }
 
@@ -9953,7 +9960,7 @@ function buildCompareReportDocx(screenshots = new Map()) {
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
     `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">` +
     `<w:body>${body.join("")}` +
-    `<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>` +
+    `<w:sectPr><w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="360" w:footer="360" w:gutter="0"/></w:sectPr>` +
     `</w:body></w:document>`;
 
   const stylesXml =
