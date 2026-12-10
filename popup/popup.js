@@ -460,6 +460,20 @@ function buildTourSteps() {
       copy:
         "Opens the page and its other language version in a split view. The two sides scroll together, and an issues panel summarises the differences.",
     },
+    {
+      el: document.getElementById("savePage"),
+      icon: "i-bookmark",
+      title: "Save this page",
+      copy:
+        "Keeps a snapshot of the page. When you come back, a pill tells you if it changed — view the added, removed and modified blocks, or dismiss it until the next change. Saved pages are listed at the bottom of the popup.",
+    },
+    {
+      el: document.getElementById("reloadCache"),
+      icon: "i-reload",
+      title: "Reload bypassing cache",
+      copy:
+        "Reloads the current page fresh from the server, ignoring the browser cache — handy when a page looks stale or preview changes are not showing.",
+    },
   ];
 
   for (const row of document.querySelectorAll(".list .row")) {
