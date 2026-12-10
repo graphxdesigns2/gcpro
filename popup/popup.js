@@ -215,17 +215,12 @@ async function renderSavedPages() {
     open.textContent = "Open";
     open.setAttribute("aria-label", `Open saved page: ${entry.title || entry.url}`);
     open.addEventListener("click", async () => {
+      if (!entry.url) return;
       try {
-        const [tab] = await browser.tabs.query({
-          active: true,
-          currentWindow: true,
-        });
-        if (tab?.id && entry.url) {
-          await browser.tabs.update(tab.id, { url: entry.url });
-          window.close();
-        }
+        await browser.tabs.create({ url: entry.url });
+        window.close();
       } catch {
-        // The tab may have been closed; the list keeps the entry.
+        // Tab creation unavailable; the saved entry stays in the list.
       }
     });
 
