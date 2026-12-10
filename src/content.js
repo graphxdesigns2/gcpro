@@ -5077,7 +5077,8 @@ function counterpartFormatMarks(marks, side, presentBlocks, missingBlocks, pairs
       const target = pair ? pair[otherSide] : null;
       if (target == null) continue;
       const block = missingBlocks?.[target];
-      if (block && !found.includes(block)) found.push(block);
+      const counterpart = counterpartInBlock(mark, presentBlocks[index], block);
+      if (counterpart && !found.includes(counterpart)) found.push(counterpart);
     }
   }
 
@@ -5106,6 +5107,49 @@ function formatBlockIndex(mark, blocks) {
     }
   }
   return -1;
+}
+
+/**
+ * The node inside a paired block that corresponds to a formatting mark on
+ * the other page. Blocks pair whole, so without this a mark inside a table
+ * cell marks the entire table on the side that lacks it, while the side
+ * that has it shows the exact item. Tables therefore map by position: the
+ * same row and cell, then the same list item or paragraph inside it, so
+ * both copies wash the equivalent content.
+ */
+function counterpartInBlock(mark, presentBlock, missingBlock) {
+  if (
+    !mark ||
+    presentBlock?.tagName !== "TABLE" ||
+    missingBlock?.tagName !== "TABLE" ||
+    !presentBlock.contains(mark)
+  ) {
+    return missingBlock;
+  }
+
+  const presentCell = mark.closest?.("td, th");
+  const presentRow = presentCell?.closest?.("tr");
+  if (!presentCell || !presentRow) return missingBlock;
+
+  const rowIndex = [...presentBlock.rows].indexOf(presentRow);
+  const cellIndex = [...presentRow.cells].indexOf(presentCell);
+  const missingRow = missingBlock.rows[rowIndex];
+  const missingCell = missingRow?.cells[cellIndex];
+  if (!missingCell) return missingBlock;
+
+  const item = mark.closest?.("li");
+  if (item && presentCell.contains(item)) {
+    const index = [...presentCell.querySelectorAll("li")].indexOf(item);
+    return missingCell.querySelectorAll("li")[index] || missingCell;
+  }
+
+  const paragraph = mark.closest?.("p");
+  if (paragraph && presentCell.contains(paragraph)) {
+    const index = [...presentCell.querySelectorAll("p")].indexOf(paragraph);
+    return missingCell.querySelectorAll("p")[index] || missingCell;
+  }
+
+  return missingCell;
 }
 
 /**
@@ -5193,7 +5237,16 @@ function formattingDifferences(
           );
         } else if (pair.other != null) {
           const block = currentBlocks?.[pair.current];
-          if (block) pinpointCurrent.push(block);
+          for (const mark of otherByBlock.nodesByBlock.get(pair.other) || []) {
+            const counterpart = counterpartInBlock(
+              mark,
+              otherBlocks[pair.other],
+              block
+            );
+            if (counterpart && !pinpointCurrent.includes(counterpart)) {
+              pinpointCurrent.push(counterpart);
+            }
+          }
         }
       }
       if (pair.other != null) {
@@ -5203,7 +5256,16 @@ function formattingDifferences(
           );
         } else if (pair.current != null) {
           const block = otherBlocks?.[pair.other];
-          if (block) pinpointOther.push(block);
+          for (const mark of currentByBlock.nodesByBlock.get(pair.current) || []) {
+            const counterpart = counterpartInBlock(
+              mark,
+              currentBlocks[pair.current],
+              block
+            );
+            if (counterpart && !pinpointOther.includes(counterpart)) {
+              pinpointOther.push(counterpart);
+            }
+          }
         }
       }
     }
