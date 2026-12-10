@@ -9371,215 +9371,6 @@ function buildCompareReportText() {
 
 /* ------------------------------------------------- Word report (.docx) */
 
-function compareScreenshotSource(diff, side) {
-  const marks = (side === "current" ? diff.currentMarks : diff.otherMarks) || [];
-  if (marks.length) return marks[0];
-
-  const jumps = (side === "current" ? diff.jumpCurrent : diff.jumpOther) || [];
-  for (const entry of jumps) {
-    const node = entry && entry.node ? entry.node : entry;
-    if (node) return node;
-  }
-
-  const section = side === "current" ? diff.currentSection : diff.otherSection;
-  if (section == null) return null;
-  const pane = document.querySelector(
-    `.gcpro-compare-pane[data-side="${side}"] .gcpro-compare-scroll`
-  );
-  return (
-    pane?.querySelector(
-      `[data-gcpro-kind="heading"][data-gcpro-sec="${section}"]`
-    ) ||
-    pane?.querySelector(`[data-gcpro-sec="${section}"]`) ||
-    null
-  );
-}
-
-/**
- * Rasterise a section of a pane as a PNG, for embedding in the Word report:
- * the section that holds the marked block (its heading and the blocks around
- * it), cloned into an offscreen wrapper at the pane's own width and layout,
- * serialised into an SVG image, and drawn to a canvas. The block itself is
- * boxed in amber on the canvas so the reader sees where the problem sits in
- * context, at a readable size. The clone drops extension chrome (margin
- * tags, the translate button) so the picture is the page's own content.
- * Returns { bytes, width, height } in device pixels, or null when the
- * section cannot be captured (images that fail to load, no canvas support).
- */
-async function captureCompareBlockPng(node) {
-  if (!node || typeof document === "undefined") return null;
-
-  const pane = node.closest?.(".gcpro-compare-pane");
-  const scrollEl = pane?.querySelector(".gcpro-compare-scroll");
-  const pageEl = pane?.querySelector(".gcpro-compare-page .gcpro-compare-content");
-  if (!scrollEl || !pageEl) return null;
-
-  node.scrollIntoView({ block: "start", behavior: "auto" });
-
-  // The section under the block: the nearest heading at or above it, captured
-  // with the blocks that follow it (capped), so the picture shows context.
-  const sec = Number(node.dataset.gcproSec);
-  const heading = Number.isFinite(sec)
-    ? pageEl.querySelector(
-        `[data-gcpro-kind="heading"][data-gcpro-sec="${sec}"]`
-      )
-    : null;
-
-  let context;
-  if (heading && node !== heading) {
-    const siblings = [...pageEl.querySelectorAll("[data-gcpro-tag]")].filter(
-      (el) =>
-        el !== heading &&
-        Number(el.dataset.gcproSec) === sec &&
-        el !== node
-    );
-    context = [heading, ...siblings, node].sort((a, b) => {
-      const pos = a.compareDocumentPosition(b);
-      if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
-      if (pos & Node.DOCUMENT_POSITION_PRECEDING) return 1;
-      return 0;
-    });
-    context = context.slice(0, 7);
-    if (!context.includes(node)) context.push(node);
-  } else {
-    context = [node];
-  }
-
-  const stage = document.createElement("div");
-  stage.setAttribute("aria-hidden", "true");
-  // One consistent capture scale: the pane's content width at its natural
-  // 100% (no extra zoom — the wrapper's 80% is the only scale), drawn to the
-  // canvas at CAPTURE_SCALE so the PNG carries enough pixels to stay legible
-  // at the column width it is placed at in Word. The page font styles live
-  // on .gcpro-compare-page (1.25rem), so replicate them here — the cloned
-  // blocks alone would inherit the page's tiny defaults inside the SVG.
-  stage.style.cssText =
-    `position:fixed;left:-10000px;top:0;width:${Math.round(pageEl.getBoundingClientRect().width)}px;height:auto;` +
-    "font-size:1.25rem;line-height:1.6;" +
-    "visibility:visible;pointer-events:none;overflow:hidden;";
-
-  const cleanClone = (source) => {
-    const clone = source.cloneNode(true);
-    clone.querySelectorAll(
-      ".gcpro-compare-tag, .gcpro-compare-block-translate, .gcpro-anchor, .gcpro-compare-missing"
-    ).forEach((extra) => extra.remove());
-    clone.classList.remove(
-      "gcpro-compare-block-active",
-      "gcpro-compare-counterpart",
-      "gcpro-compare-flash"
-    );
-    clone.removeAttribute("data-gcpro-diff");
-    return clone;
-  };
-
-  const clones = context.map(cleanClone);
-  const targetClone =
-    node === heading ? clones[0] : clones.find((clone, i) => context[i] === node) || null;
-
-  const zoomWrap = document.createElement("div");
-  zoomWrap.className = "gcpro-compare-content";
-  zoomWrap.append(...clones);
-  stage.append(zoomWrap);
-  document.body.append(stage);
-
-  try {
-    await Promise.race([
-      new Promise((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(resolve))
-      ),
-      new Promise((resolve) => setTimeout(resolve, 350)),
-    ]);
-
-    const stageRect = zoomWrap.getBoundingClientRect();
-    const width = Math.ceil(stageRect.width);
-    const height = Math.ceil(stageRect.height);
-    if (!width || !height || width > 3000 || height > 6000) return null;
-
-    const SCALE = 3;
-    const canvasWidth = Math.ceil(width * SCALE);
-    const canvasHeight = Math.ceil(height * SCALE);
-
-    const targetRect = targetClone ? targetClone.getBoundingClientRect() : null;
-
-    const serialized = clones.map((clone) => new XMLSerializer().serializeToString(clone)).join("");
-    // viewBox at the layout size, rasterised at SCALE x: foreignObject lays
-    // out at the layout size and the browser scales the whole picture up, so
-    // text stays proportionate instead of collapsing to the top-left.
-    const svg =
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${canvasWidth}" height="${canvasHeight}" viewBox="0 0 ${width} ${height}">` +
-      `<foreignObject width="${width}" height="${height}">${serialized}</foreignObject></svg>`;
-    const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-
-    const image = new Image();
-    await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("image load timed out")), 3000);
-      image.onload = () => {
-        clearTimeout(timer);
-        resolve();
-      };
-      image.onerror = (error) => {
-        clearTimeout(timer);
-        reject(error);
-      };
-      image.src = svgUrl;
-    });
-
-    const canvas = document.createElement("canvas");
-    canvas.width = canvasWidth;
-    canvas.height = canvasHeight;
-    const context2d = canvas.getContext("2d");
-    if (!context2d) return null;
-    context2d.fillStyle = "#ffffff";
-    context2d.fillRect(0, 0, canvas.width, canvas.height);
-    context2d.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-    if (targetRect && targetRect.width && targetRect.height) {
-      const pad = 6;
-      const bx = (targetRect.left - stageRect.left) * SCALE - pad;
-      const by = (targetRect.top - stageRect.top) * SCALE - pad;
-      const bw = targetRect.width * SCALE + pad * 2;
-      const bh = targetRect.height * SCALE + pad * 2;
-      context2d.strokeStyle = "#d97706";
-      context2d.lineWidth = 6;
-      context2d.strokeRect(
-        Math.max(0, bx),
-        Math.max(0, by),
-        Math.min(canvas.width, bx + bw) - Math.max(0, bx),
-        Math.min(canvas.height, by + bh) - Math.max(0, by)
-      );
-    }
-
-    const blob = await new Promise((resolve) =>
-      canvas.toBlob(resolve, "image/png")
-    );
-    if (!blob) return null;
-
-    return {
-      bytes: new Uint8Array(await blob.arrayBuffer()),
-      width: canvas.width,
-      height: canvas.height,
-    };
-  } catch {
-    return null;
-  } finally {
-    stage.remove();
-  }
-}
-
-/** Capture one PNG per difference side, keyed by the diff object. */
-async function captureCompareScreenshots(differences) {
-  const shots = new Map();
-  for (const diff of differences) {
-    const entry = {};
-    for (const side of ["current", "other"]) {
-      const source = compareScreenshotSource(diff, side);
-      if (source) entry[side] = await captureCompareBlockPng(source);
-    }
-    if (entry.current || entry.other) shots.set(diff, entry);
-  }
-  return shots;
-}
-
 /**
  * The findings as a Word document a coder can be handed: a title and summary,
  * then one marked-up table per difference — the EN and FR values highlighted,
@@ -9695,29 +9486,6 @@ function xmlEscapeText(text) {
     .replace(/'/g, "&apos;");
 }
 
-/**
- * A paragraph holding one embedded PNG, sized to `widthTwips` (the row it
- * sits in). `relId` names the image relationship; `name` is the
- * document-internal drawing id.
- */
-function docxImagePara(relId, name, pixels, widthTwips = 4680) {
-  const cx = widthTwips * 635; // EMU per twip
-  const cy = Math.max(1, Math.round((cx * pixels.height) / Math.max(1, pixels.width)));
-  return (
-    `<w:p><w:r><w:drawing>` +
-    `<wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">` +
-    `<wp:extent cx="${cx}" cy="${cy}"/>` +
-    `<wp:docPr id="${name}" name="Picture ${name}"/>` +
-    `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">` +
-    `<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
-    `<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
-    `<pic:nvPicPr><pic:cNvPr id="${name}" name="image${name}.png"/><pic:cNvPicPr/></pic:nvPicPr>` +
-    `<pic:blipFill><a:blip r:embed="${relId}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
-    `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>` +
-    `</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`
-  );
-}
-
 function docxRun(text, opts = {}) {
   const props = [];
   if (opts.bold) props.push("<w:b/>");
@@ -9740,7 +9508,7 @@ function docxPara(content, opts = {}) {
   return `<w:p>${props.length ? `<w:pPr>${props.join("")}</w:pPr>` : ""}${runs}</w:p>`;
 }
 
-function docxCell(content, { width = 4680, shading = null, span = 1 } = {}) {
+function docxCell(content, { width = 7200, shading = null, span = 1 } = {}) {
   return `<w:tc><w:tcPr>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ""}<w:tcW w:w="${width}" w:type="dxa"/>${shading ? `<w:shd w:val="clear" w:color="auto" w:fill="${shading}"/>` : ""}</w:tcPr>${content}</w:tc>`;
 }
 
@@ -9774,20 +9542,11 @@ function compareDiffExcerpt(diff, side) {
   return joined.length > 420 ? `${joined.slice(0, 417)}…` : joined;
 }
 
-function buildCompareReportDocx(screenshots = new Map()) {
+function buildCompareReportDocx() {
   const info = compareExportInfo;
   if (!info) return null;
 
   const body = [];
-  const imageParts = [];
-  let imageCounter = 0;
-  const registerImage = (shot) => {
-    imageCounter += 1;
-    const relId = `rIdImg${imageCounter}`;
-    const name = `image${imageCounter}.png`;
-    imageParts.push({ relId, name, bytes: shot.bytes });
-    return { relId, name: imageCounter, pixels: shot };
-  };
   body.push(
     docxPara(`EN/FR comparison: ${info.current.title || info.current.url}`, {
       style: "Title",
@@ -9921,36 +9680,13 @@ function buildCompareReportDocx(screenshots = new Map()) {
           ]);
         }
 
-        const shot = screenshots.get(diff) || {};
-        if (shot.current || shot.other) {
-          // Screenshots span the full table width, stacked EN then FR, so
-          // they render at readable size instead of being squeezed into a
-          // half-width column.
-          const shotRow = (side, image) => [
-            docxCell(
-              docxPara(`${side} screenshot`, { bold: true, size: 20 }) +
-                (image
-                  ? docxImagePara(image.relId, image.name, image.pixels, 14400)
-                  : docxPara("—")),
-              { span: 2, width: 14400, shading: "F2F2F2" }
-            ),
-          ];
-          tableRows.push(
-            shotRow(
-              "EN",
-              shot.current ? registerImage(shot.current) : null
-            ),
-            shotRow("FR", shot.other ? registerImage(shot.other) : null)
-          );
-        }
-
         if (diff.detail) {
           tableRows.push([
             docxCell(docxPara(diff.detail), { span: 2, width: 14400 }),
           ]);
         }
 
-        body.push(docxTable(tableRows, [4680, 4680]));
+        body.push(docxTable(tableRows, [7200, 7200]));
         body.push(docxPara("", { spacingAfter: 160 }));
       });
     }
@@ -9983,18 +9719,6 @@ function buildCompareReportDocx(screenshots = new Map()) {
     `<dcterms:modified xsi:type="dcterms:W3CDTF">${stamp}</dcterms:modified>` +
     `</cp:coreProperties>`;
 
-  const documentRels =
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
-    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
-    `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
-    imageParts
-      .map(
-        (part) =>
-          `<Relationship Id="${part.relId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${part.name}"/>`
-      )
-      .join("") +
-    `</Relationships>`;
-
   return zipStore([
     {
       name: "[Content_Types].xml",
@@ -10003,9 +9727,6 @@ function buildCompareReportDocx(screenshots = new Map()) {
         `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
         `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
         `<Default Extension="xml" ContentType="application/xml"/>` +
-        (imageParts.length
-          ? `<Default Extension="png" ContentType="image/png"/>`
-          : "") +
         `<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>` +
         `<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>` +
         `<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>` +
@@ -10022,15 +9743,15 @@ function buildCompareReportDocx(screenshots = new Map()) {
     },
     {
       name: "word/_rels/document.xml.rels",
-      data: documentRels,
+      data:
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+        `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+        `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
+        `</Relationships>`,
     },
     { name: "word/document.xml", data: documentXml },
     { name: "word/styles.xml", data: stylesXml },
     { name: "docProps/core.xml", data: coreXml },
-    ...imageParts.map((part) => ({
-      name: `word/media/${part.name}`,
-      data: part.bytes,
-    })),
   ]);
 }
 
@@ -10046,25 +9767,8 @@ function compareExportFilename() {
   return `gcpro-compare-${slug || "comparison"}-${stamp}.docx`;
 }
 
-async function downloadCompareReport(button = null) {
-  const label = button?.textContent;
-  if (button) {
-    button.disabled = true;
-    button.textContent = "Capturing…";
-  }
-
-  let bytes = null;
-  try {
-    const screenshots = await captureCompareScreenshots(compareDifferences);
-    bytes = buildCompareReportDocx(screenshots);
-  } catch {
-    bytes = buildCompareReportDocx();
-  }
-
-  if (button) {
-    button.disabled = false;
-    button.textContent = label;
-  }
+function downloadCompareReport() {
+  const bytes = buildCompareReportDocx();
   if (!bytes) return;
 
   const blob = new Blob([bytes], {
@@ -10132,9 +9836,7 @@ function renderDock(result) {
   const download = createEl("button", "gcpro-compare-dock-toggle", "Download .docx");
   download.type = "button";
   download.title = "Download every difference as a Word document";
-  download.addEventListener("click", (event) =>
-    downloadCompareReport(event.currentTarget)
-  );
+  download.addEventListener("click", downloadCompareReport);
 
   bar.append(previous, next, copy, download, toggle);
 

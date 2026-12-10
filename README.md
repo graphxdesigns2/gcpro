@@ -164,8 +164,7 @@ by formatting-only differences. **Copy report** copies every difference as a
 markdown note with both page addresses, the EN and FR values, the sections
 involved and each explanation; **Download .docx** downloads the same findings
 as a Word document — a summary table, then one marked-up table per difference
-with the EN and FR values highlighted, a screenshot of each marked block from
-both copies, the marked blocks' own text as context, and each explanation —
+with the EN and FR values highlighted, the marked blocks' own text as context, and each explanation —
 to hand to whoever fixes the source pages. Labels sit beside the block's own
 column, so blocks inside side panels are labelled next to the panel rather than
 in the page's far-left gutter. Translated wording itself is not compared, and
