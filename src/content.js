@@ -572,6 +572,8 @@ function applyEnvPosition(position) {
   envRoot.style.top = `${Math.round(position.top)}px`;
   envRoot.style.right = "auto";
   envRoot.style.bottom = "auto";
+  // Explicit coordinates replace the default bottom-centre anchoring.
+  envRoot.style.transform = "none";
 }
 
 /** Keep the whole box inside the viewport, even after a resize. */
@@ -678,7 +680,6 @@ function onEnvHandleKeydown(event) {
 function onEnvViewportChange() {
   positionEnvHighlight();
 
-  // Leave the default corner alone until the reader has moved the box.
   if (!envRoot || !envRoot.style.left) return;
 
   const rect = envRoot.getBoundingClientRect();
@@ -697,7 +698,7 @@ async function restoreEnvPosition() {
 
     applyEnvPosition(clampEnvPosition(left, top));
   } catch {
-    // A missing position leaves the default top-left corner.
+    // A missing position leaves the default bottom-centre spot.
   }
 }
 

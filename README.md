@@ -431,7 +431,7 @@ icons/               extension icon (SVG source plus PNGs at 16-128 px)
 Settings live in `browser.storage.local` under the same names used in the popup
 (`darkMode`, `dateAtTop`, `redFootnotes`, `backToTop`, `anchorLinks`,
 `linkChecker`, `environmentSwitcher`, `pageHealth`). The environment switcher
-starts in the top-left corner and also stores its last position under
+starts centered at the bottom of the screen and also stores its last position under
 `environmentSwitcherPosition`.
 
 ## Adding an enhancement

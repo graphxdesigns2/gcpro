@@ -1382,13 +1382,14 @@ html.gcpro-dark .gcpro-top:focus-visible {
 /* A compact horizontal bar with the Live and Preview options. The highlight
    sits behind the active label and slides to the other one when the mode
    changes. It exists only while its setting is on, so the light styles are the
-   default and the dark overrides below take over. The default corner is
-   top-left; once the reader drags the handle, the script pins it with explicit
-   left/top coordinates and remembers them. */
+   default and the dark overrides below take over. The default spot is centered
+   at the bottom of the screen; once the reader drags the handle, the script
+   pins it with explicit left/top coordinates and remembers them. */
 .gcpro-env {
   position: fixed;
-  top: max(16px, env(safe-area-inset-top, 0px));
-  left: max(16px, env(safe-area-inset-left, 0px));
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
   right: auto;
   z-index: 60;
 
