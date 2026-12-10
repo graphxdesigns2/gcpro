@@ -4309,6 +4309,8 @@ let compareExportInfo = null;
 /** Jumpable differences in reading order, for the ruler and prev/next. */
 let compareDiffNav = [];
 let compareDiffNavIndex = -1;
+/** Dock filter: hide formatting-only rows to scan structural differences. */
+let compareStructuralOnly = false;
 const compareTagPlacers = new Set();
 
 /**
@@ -9090,6 +9092,8 @@ function renderPane(pane, side) {
 function diffRow(diff) {
   const item = createEl("li", "gcpro-compare-diff");
   item.dataset.kind = diff.kind;
+  item.dataset.group = diff.group || "other";
+  if (compareStructuralOnly && diff.group === "format") item.hidden = true;
 
   const jumpable = diff.currentSection != null || diff.otherSection != null;
   const main = createEl(jumpable ? "button" : "div", "gcpro-compare-diff-main");
@@ -9290,6 +9294,42 @@ function renderDiffTabs(groups) {
   }
 
   wrap.append(bar, panels);
+
+  // Structural-only filter: formatting rows are hidden (their tabs drop out
+  // of sight) so a structural scan is not interrupted by bold/italic noise.
+  const filter = createEl(
+    "button",
+    "gcpro-compare-structural-filter",
+    "Structural only"
+  );
+  filter.type = "button";
+  filter.setAttribute("aria-pressed", String(compareStructuralOnly));
+  filter.title = "Show only structural differences (hide formatting)";
+  filter.addEventListener("click", () => {
+    compareStructuralOnly = !compareStructuralOnly;
+    filter.setAttribute("aria-pressed", String(compareStructuralOnly));
+    document
+      .querySelectorAll('.gcpro-compare-diff[data-group="format"]')
+      .forEach((row) => {
+        row.hidden = compareStructuralOnly;
+      });
+    const formatTab = bar.querySelector(
+      '.gcpro-compare-tab[data-group="format"]'
+    );
+    if (formatTab) formatTab.hidden = compareStructuralOnly;
+    const formatPanel = panels.querySelector(
+      '.gcpro-compare-tab-panel[id="gcpro-compare-tab-format-panel"]'
+    );
+    if (formatPanel) formatPanel.hidden = compareStructuralOnly;
+    // If the hidden formatting tab was selected, fall back to the first tab.
+    const activeTab = bar.querySelector('[aria-selected="true"]');
+    if (compareStructuralOnly && activeTab?.hidden) {
+      const visible = entries.find((entry) => !entry.tab.hidden);
+      if (visible) select(entries.indexOf(visible), false);
+    }
+  });
+  bar.append(filter);
+
   select(0, false);
   return wrap;
 }
@@ -9369,6 +9409,147 @@ function buildCompareReportText() {
 }
 
 /* ------------------------------------------------- Word report (.docx) */
+
+function compareScreenshotSource(diff, side) {
+  const marks = (side === "current" ? diff.currentMarks : diff.otherMarks) || [];
+  if (marks.length) return marks[0];
+
+  const jumps = (side === "current" ? diff.jumpCurrent : diff.jumpOther) || [];
+  for (const entry of jumps) {
+    const node = entry && entry.node ? entry.node : entry;
+    if (node) return node;
+  }
+
+  const section = side === "current" ? diff.currentSection : diff.otherSection;
+  if (section == null) return null;
+  const pane = document.querySelector(
+    `.gcpro-compare-pane[data-side="${side}"] .gcpro-compare-scroll`
+  );
+  return (
+    pane?.querySelector(
+      `[data-gcpro-kind="heading"][data-gcpro-sec="${section}"]`
+    ) ||
+    pane?.querySelector(`[data-gcpro-sec="${section}"]`) ||
+    null
+  );
+}
+
+/**
+ * Rasterise one marked block from a pane as a PNG, for embedding in the Word
+ * report: the block is cloned into an offscreen zoom wrapper at the same
+ * layout the pane uses, serialised into an SVG image, and drawn to a canvas.
+ * The clone drops extension chrome (margin tags, the translate button) so the
+ * picture is the page's own content. Returns { bytes, width, height } in
+ * device pixels, or null when the block cannot be captured (images that
+ * fail to load, oversized blocks, no canvas support).
+ */
+async function captureCompareBlockPng(node) {
+  if (!node || typeof document === "undefined") return null;
+
+  const pane = node.closest?.(".gcpro-compare-pane");
+  const scrollEl = pane?.querySelector(".gcpro-compare-scroll");
+  const pageEl = pane?.querySelector(".gcpro-compare-page .gcpro-compare-content");
+  if (!scrollEl || !pageEl) return null;
+
+  node.scrollIntoView({ block: "start", behavior: "auto" });
+  const rect = node.getBoundingClientRect();
+  const width = Math.ceil(rect.width);
+  const height = Math.ceil(rect.height);
+  if (!width || !height || width > 2000 || height > 4000) return null;
+
+  const clone = node.cloneNode(true);
+  clone.querySelectorAll(
+    ".gcpro-compare-tag, .gcpro-compare-block-translate, .gcpro-anchor, .gcpro-compare-missing"
+  ).forEach((extra) => extra.remove());
+  clone.classList.remove(
+    "gcpro-compare-block-active",
+    "gcpro-compare-counterpart",
+    "gcpro-compare-flash"
+  );
+  clone.removeAttribute("data-gcpro-diff");
+
+  // Same width as the pane's content box, so text wraps the same way.
+  const contentWidth = Math.round(pageEl.getBoundingClientRect().width);
+
+  const stage = document.createElement("div");
+  stage.setAttribute("aria-hidden", "true");
+  stage.style.cssText =
+    `position:fixed;left:-10000px;top:0;width:${contentWidth}px;height:auto;` +
+    "visibility:visible;pointer-events:none;overflow:hidden;";
+  const zoomWrap = document.createElement("div");
+  zoomWrap.className = "gcpro-compare-content";
+  zoomWrap.append(clone);
+  stage.append(zoomWrap);
+  document.body.append(stage);
+
+  try {
+    await Promise.race([
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      ),
+      new Promise((resolve) => setTimeout(resolve, 350)),
+    ]);
+
+    const serialized = new XMLSerializer().serializeToString(clone);
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
+      `<foreignObject width="100%" height="100%">${serialized}</foreignObject></svg>`;
+    const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("image load timed out")), 3000);
+      image.onload = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      image.onerror = (error) => {
+        clearTimeout(timer);
+        reject(error);
+      };
+      image.src = svgUrl;
+    });
+
+    const scale = 2;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(width * scale);
+    canvas.height = Math.ceil(height * scale);
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    const blob = await new Promise((resolve) =>
+      canvas.toBlob(resolve, "image/png")
+    );
+    if (!blob) return null;
+
+    return {
+      bytes: new Uint8Array(await blob.arrayBuffer()),
+      width: canvas.width,
+      height: canvas.height,
+    };
+  } catch {
+    return null;
+  } finally {
+    stage.remove();
+  }
+}
+
+/** Capture one PNG per difference side, keyed by the diff object. */
+async function captureCompareScreenshots(differences) {
+  const shots = new Map();
+  for (const diff of differences) {
+    const entry = {};
+    for (const side of ["current", "other"]) {
+      const source = compareScreenshotSource(diff, side);
+      if (source) entry[side] = await captureCompareBlockPng(source);
+    }
+    if (entry.current || entry.other) shots.set(diff, entry);
+  }
+  return shots;
+}
 
 /**
  * The findings as a Word document a coder can be handed: a title and summary,
@@ -9485,6 +9666,29 @@ function xmlEscapeText(text) {
     .replace(/'/g, "&apos;");
 }
 
+/**
+ * A paragraph holding one embedded PNG, sized to its table column
+ * (4680 twips ≈ 3.25in). `relId` names the image relationship; `name` is the
+ * document-internal drawing id.
+ */
+function docxImagePara(relId, name, pixels) {
+  const cx = 4680 * 635; // EMU per twip
+  const cy = Math.max(1, Math.round((cx * pixels.height) / Math.max(1, pixels.width)));
+  return (
+    `<w:p><w:r><w:drawing>` +
+    `<wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">` +
+    `<wp:extent cx="${cx}" cy="${cy}"/>` +
+    `<wp:docPr id="${name}" name="Picture ${name}"/>` +
+    `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">` +
+    `<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
+    `<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
+    `<pic:nvPicPr><pic:cNvPr id="${name}" name="image${name}.png"/><pic:cNvPicPr/></pic:nvPicPr>` +
+    `<pic:blipFill><a:blip r:embed="${relId}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
+    `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>` +
+    `</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`
+  );
+}
+
 function docxRun(text, opts = {}) {
   const props = [];
   if (opts.bold) props.push("<w:b/>");
@@ -9541,11 +9745,20 @@ function compareDiffExcerpt(diff, side) {
   return joined.length > 420 ? `${joined.slice(0, 417)}…` : joined;
 }
 
-function buildCompareReportDocx() {
+function buildCompareReportDocx(screenshots = new Map()) {
   const info = compareExportInfo;
   if (!info) return null;
 
   const body = [];
+  const imageParts = [];
+  let imageCounter = 0;
+  const registerImage = (shot) => {
+    imageCounter += 1;
+    const relId = `rIdImg${imageCounter}`;
+    const name = `image${imageCounter}.png`;
+    imageParts.push({ relId, name, bytes: shot.bytes });
+    return { relId, name: imageCounter, pixels: shot };
+  };
   body.push(
     docxPara(`EN/FR comparison: ${info.current.title || info.current.url}`, {
       style: "Title",
@@ -9679,6 +9892,22 @@ function buildCompareReportDocx() {
           ]);
         }
 
+        const shot = screenshots.get(diff) || {};
+        if (shot.current || shot.other) {
+          const enShot = shot.current ? registerImage(shot.current) : null;
+          const frShot = shot.other ? registerImage(shot.other) : null;
+          tableRows.push([
+            docxCell(
+              enShot ? docxImagePara(enShot.relId, enShot.name, enShot.pixels) : docxPara("—"),
+              { shading: "F2F2F2" }
+            ),
+            docxCell(
+              frShot ? docxImagePara(frShot.relId, frShot.name, frShot.pixels) : docxPara("—"),
+              { shading: "F2F2F2" }
+            ),
+          ]);
+        }
+
         if (diff.detail) {
           tableRows.push([
             docxCell(docxPara(diff.detail), { span: 2, width: 9360 }),
@@ -9718,6 +9947,18 @@ function buildCompareReportDocx() {
     `<dcterms:modified xsi:type="dcterms:W3CDTF">${stamp}</dcterms:modified>` +
     `</cp:coreProperties>`;
 
+  const documentRels =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+    `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
+    imageParts
+      .map(
+        (part) =>
+          `<Relationship Id="${part.relId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${part.name}"/>`
+      )
+      .join("") +
+    `</Relationships>`;
+
   return zipStore([
     {
       name: "[Content_Types].xml",
@@ -9726,6 +9967,9 @@ function buildCompareReportDocx() {
         `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
         `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
         `<Default Extension="xml" ContentType="application/xml"/>` +
+        (imageParts.length
+          ? `<Default Extension="png" ContentType="image/png"/>`
+          : "") +
         `<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>` +
         `<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>` +
         `<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>` +
@@ -9742,15 +9986,15 @@ function buildCompareReportDocx() {
     },
     {
       name: "word/_rels/document.xml.rels",
-      data:
-        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
-        `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
-        `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
-        `</Relationships>`,
+      data: documentRels,
     },
     { name: "word/document.xml", data: documentXml },
     { name: "word/styles.xml", data: stylesXml },
     { name: "docProps/core.xml", data: coreXml },
+    ...imageParts.map((part) => ({
+      name: `word/media/${part.name}`,
+      data: part.bytes,
+    })),
   ]);
 }
 
@@ -9766,8 +10010,25 @@ function compareExportFilename() {
   return `gcpro-compare-${slug || "comparison"}-${stamp}.docx`;
 }
 
-function downloadCompareReport() {
-  const bytes = buildCompareReportDocx();
+async function downloadCompareReport(button = null) {
+  const label = button?.textContent;
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Capturing…";
+  }
+
+  let bytes = null;
+  try {
+    const screenshots = await captureCompareScreenshots(compareDifferences);
+    bytes = buildCompareReportDocx(screenshots);
+  } catch {
+    bytes = buildCompareReportDocx();
+  }
+
+  if (button) {
+    button.disabled = false;
+    button.textContent = label;
+  }
   if (!bytes) return;
 
   const blob = new Blob([bytes], {
@@ -9835,7 +10096,9 @@ function renderDock(result) {
   const download = createEl("button", "gcpro-compare-dock-toggle", "Download .docx");
   download.type = "button";
   download.title = "Download every difference as a Word document";
-  download.addEventListener("click", downloadCompareReport);
+  download.addEventListener("click", (event) =>
+    downloadCompareReport(event.currentTarget)
+  );
 
   bar.append(previous, next, copy, download, toggle);
 

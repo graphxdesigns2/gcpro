@@ -158,12 +158,15 @@ scrolling the equivalent into view when the pointer or selection settles on a
 new block. A ruler between the
 panes carries a marker per difference, coloured by issue type; clicking a
 marker — or **Prev diff** / **Next diff** in the dock — jumps both copies to
-that difference. **Copy report** copies every difference as a markdown note
-with both page addresses, the EN and FR values, the sections involved and each
-explanation; **Download .docx** downloads the same findings as a Word document
-— a summary table, then one marked-up table per difference with the EN and FR
-values highlighted, the marked blocks' own text as context, and each
-explanation — to hand to whoever fixes the source pages. Labels sit beside the block's own
+that difference. A **Structural only** toggle at the end of the dock's tab bar
+hides the Formatting tab and its rows, so a structural scan is not interrupted
+by formatting-only differences. **Copy report** copies every difference as a
+markdown note with both page addresses, the EN and FR values, the sections
+involved and each explanation; **Download .docx** downloads the same findings
+as a Word document — a summary table, then one marked-up table per difference
+with the EN and FR values highlighted, a screenshot of each marked block from
+both copies, the marked blocks' own text as context, and each explanation —
+to hand to whoever fixes the source pages. Labels sit beside the block's own
 column, so blocks inside side panels are labelled next to the panel rather than
 in the page's far-left gutter. Translated wording itself is not compared, and
 neither are image or document file names. A definition term or description that
