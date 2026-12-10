@@ -10704,6 +10704,30 @@ function refreshCompareRuler(scrollers) {
 }
 
 /**
+ * The nodes a difference actually marks in one pane: its marks plus the
+ * blocks its row would jump to, limited to nodes in that pane's copy.
+ */
+function diffMarkNodes(diff, side, scroller) {
+  if (!scroller) return [];
+
+  const marks = (side === "current" ? diff.currentMarks : diff.otherMarks) || [];
+  const jumps = (side === "current" ? diff.jumpCurrent : diff.jumpOther) || [];
+  return [
+    ...marks,
+    ...jumps.map((entry) => (entry && entry.node ? entry.node : entry)),
+  ].filter((node) => node && scroller.contains(node));
+}
+
+/** A node's place in its pane as a fraction of the pane's scrollable height. */
+function nodeFraction(node, scroller) {
+  const offset =
+    node.getBoundingClientRect().top -
+    (scroller.getBoundingClientRect().top - scroller.scrollTop);
+  const fraction = offset / Math.max(1, scroller.scrollHeight);
+  return Math.max(0, Math.min(1, fraction));
+}
+
+/**
  * Where a difference sits in one pane, as a fraction of the pane's full
  * scrollable height: its first marked block, else the block a row would jump
  * to, else its section heading.
@@ -10711,15 +10735,8 @@ function refreshCompareRuler(scrollers) {
 function diffFraction(diff, side, scroller) {
   if (!scroller) return null;
 
-  const marks = (side === "current" ? diff.currentMarks : diff.otherMarks) || [];
-  const jumps = (side === "current" ? diff.jumpCurrent : diff.jumpOther) || [];
   const section = side === "current" ? diff.currentSection : diff.otherSection;
-  const nodes = [
-    ...marks,
-    ...jumps.map((entry) => (entry && entry.node ? entry.node : entry)),
-  ].filter((node) => node && scroller.contains(node));
-
-  let node = nodes[0] || null;
+  let node = diffMarkNodes(diff, side, scroller)[0] || null;
   if (!node && section != null) {
     node =
       scroller.querySelector(
@@ -10728,11 +10745,25 @@ function diffFraction(diff, side, scroller) {
   }
   if (!node) return null;
 
-  const offset =
-    node.getBoundingClientRect().top -
-    (scroller.getBoundingClientRect().top - scroller.scrollTop);
-  const fraction = offset / Math.max(1, scroller.scrollHeight);
-  return Math.max(0, Math.min(1, fraction));
+  return nodeFraction(node, scroller);
+}
+
+/**
+ * Where a difference's markup sits in one pane: the earliest marked block.
+ * Null when the difference marks nothing on this side, so the ruler draws
+ * no dot there — a dot with no markup at its spot reads as a broken map.
+ * (Prev/Next navigation still falls back to the section heading.)
+ */
+function diffMarksFraction(diff, side, scroller) {
+  const nodes = diffMarkNodes(diff, side, scroller);
+  if (!nodes.length) return null;
+
+  let earliest = Infinity;
+  for (const node of nodes) {
+    const fraction = nodeFraction(node, scroller);
+    if (fraction < earliest) earliest = fraction;
+  }
+  return earliest;
 }
 
 /** The ruler between the panes: one track per copy, windows and markers. */
@@ -10752,8 +10783,10 @@ function renderCompareRuler() {
 
 /**
  * Put a clickable marker on each ruler track for every difference, and build
- * the reading-order list prev/next steps through. Runs after the panes are in
- * the document, when their offsets can be measured.
+ * the reading-order list prev/next steps through. A marker is drawn only on
+ * a side that actually marks the difference; the nav list keeps the section
+ * heading fallback so unmarked sides can still be reached in order. Runs
+ * after the panes are in the document, when their offsets can be measured.
  */
 function placeCompareRulerMarkers() {
   if (!comparePanel) return;
@@ -10788,12 +10821,14 @@ function placeCompareRulerMarkers() {
     for (const side of ["current", "other"]) {
       const fraction = diffFraction(diff, side, bySide.get(side));
       fractions[side] = fraction;
-      if (fraction == null) continue;
+
+      const markerFraction = diffMarksFraction(diff, side, bySide.get(side));
+      if (markerFraction == null) continue;
 
       const marker = createEl("button", "gcpro-compare-ruler-marker");
       marker.type = "button";
       marker.dataset.group = diff.group || "other";
-      marker.dataset.fraction = String(fraction);
+      marker.dataset.fraction = String(markerFraction);
       const label = `${diff.label}: EN ${diff.en}, FR ${diff.fr}`;
       marker.title = label;
       marker.setAttribute("aria-label", `Show difference: ${label}`);
