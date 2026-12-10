@@ -393,7 +393,7 @@ document.addEventListener("change", async (event) => {
 
 const FEATURE_COPY = {
   dateAtTop:
-    "Moves the date modified to the top of the page, so you can see it at a glance. The date itself doesn't change, and the rest of the page stays as it is.",
+    "Brings the \"Date modified\" line to the top of the page, so you can see it at a glance. The date itself doesn't change — it just moves from the bottom of the page to where you can't miss it.",
   redFootnotes:
     "Highlights footnote markers in red, both in the body and beside each note, so they stand out instead of blending in with the content.",
   anchorLinks:
