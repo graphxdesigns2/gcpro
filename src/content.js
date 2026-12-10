@@ -5190,15 +5190,19 @@ function formattingDifferences(
     const rawCurrent = currentFormat.nodes[kind.key] || [];
     const rawOther = otherFormat.nodes[kind.key] || [];
 
-    // Count the marks block by block. A section total (15 bold vs 14) says
+    // Count the marks unit by unit. A section total (15 bold vs 14) says
     // that one paragraph differs, but marking every bold in the section
     // hides which one, so the aligned pairs are used to find where the
-    // counts part ways: mark the formatting elements in the blocks whose
-    // counts disagree, and the whole block on the side that lacks them.
-    // Marks that sit in no block (a bold heading) keep their own place.
-    const byBlock = (raw, blocks) => {
+    // counts part ways: mark the formatting elements in the units whose
+    // counts disagree, and the equivalent content on the side that lacks
+    // them. A unit is a whole block, except inside a table, where it is
+    // one cell: a table holding 4 bolds against 3 (one cell with a nested
+    // <strong>) must not wash every bold paragraph in the table. Marks
+    // that sit in no block (a bold heading) keep their own place.
+    const byUnit = (raw, blocks) => {
       const counts = new Map();
-      const nodesByBlock = new Map();
+      const nodesByUnit = new Map();
+      const unitsByBlock = new Map();
       const loose = [];
       for (const node of raw) {
         const display = markFor(node);
@@ -5207,15 +5211,33 @@ function formattingDifferences(
           if (!loose.includes(display)) loose.push(display);
           continue;
         }
-        counts.set(index, (counts.get(index) || 0) + 1);
-        const held = nodesByBlock.get(index) || [];
+        let suffix = "";
+        const block = blocks[index];
+        if (block?.tagName === "TABLE") {
+          suffix = "table";
+          const cell = node.closest?.("td, th");
+          const row = cell?.closest?.("tr");
+          if (cell && row && block.contains(cell)) {
+            const rowIndex = [...block.rows].indexOf(row);
+            const cellIndex = [...row.cells].indexOf(cell);
+            if (rowIndex >= 0 && cellIndex >= 0) {
+              suffix = `${rowIndex}:${cellIndex}`;
+            }
+          }
+        }
+        const key = `${index}|${suffix}`;
+        counts.set(key, (counts.get(key) || 0) + 1);
+        const held = nodesByUnit.get(key) || [];
         if (!held.includes(display)) held.push(display);
-        nodesByBlock.set(index, held);
+        nodesByUnit.set(key, held);
+        const units = unitsByBlock.get(index) || new Set();
+        units.add(suffix);
+        unitsByBlock.set(index, units);
       }
-      return { counts, nodesByBlock, loose };
+      return { counts, nodesByUnit, unitsByBlock, loose };
     };
-    const currentByBlock = byBlock(rawCurrent, currentBlocks);
-    const otherByBlock = byBlock(rawOther, otherBlocks);
+    const currentByUnit = byUnit(rawCurrent, currentBlocks);
+    const otherByUnit = byUnit(rawOther, otherBlocks);
 
     const pinpointCurrent = [];
     const pinpointOther = [];
@@ -5223,54 +5245,71 @@ function formattingDifferences(
     let currentExtra = 0;
     let otherExtra = 0;
     for (const pair of pairs || []) {
-      const currentCount =
-        pair.current == null ? 0 : currentByBlock.counts.get(pair.current) || 0;
-      const otherCount =
-        pair.other == null ? 0 : otherByBlock.counts.get(pair.other) || 0;
-      if ((!currentCount && !otherCount) || currentCount === otherCount) {
-        continue;
-      }
-      if (pair.current != null && pair.other != null) mismatchedBlocks += 1;
-      currentExtra += Math.max(0, currentCount - otherCount);
-      otherExtra += Math.max(0, otherCount - currentCount);
-
+      const suffixes = new Set();
       if (pair.current != null) {
-        if (currentCount) {
-          pinpointCurrent.push(
-            ...(currentByBlock.nodesByBlock.get(pair.current) || [])
-          );
-        } else if (pair.other != null) {
-          const block = currentBlocks?.[pair.current];
-          for (const mark of otherByBlock.nodesByBlock.get(pair.other) || []) {
-            const counterpart = counterpartInBlock(
-              mark,
-              otherBlocks[pair.other],
-              block
-            );
-            if (counterpart && !pinpointCurrent.includes(counterpart)) {
-              pinpointCurrent.push(counterpart);
-            }
-          }
+        for (const suffix of currentByUnit.unitsByBlock.get(pair.current) || []) {
+          suffixes.add(suffix);
         }
       }
       if (pair.other != null) {
-        if (otherCount) {
-          pinpointOther.push(
-            ...(otherByBlock.nodesByBlock.get(pair.other) || [])
-          );
-        } else if (pair.current != null) {
-          const block = otherBlocks?.[pair.other];
-          for (const mark of currentByBlock.nodesByBlock.get(pair.current) || []) {
-            const counterpart = counterpartInBlock(
-              mark,
-              currentBlocks[pair.current],
-              block
-            );
-            if (counterpart && !pinpointOther.includes(counterpart)) {
-              pinpointOther.push(counterpart);
+        for (const suffix of otherByUnit.unitsByBlock.get(pair.other) || []) {
+          suffixes.add(suffix);
+        }
+      }
+
+      let pairMismatched = false;
+      for (const suffix of suffixes) {
+        const currentKey =
+          pair.current == null ? null : `${pair.current}|${suffix}`;
+        const otherKey = pair.other == null ? null : `${pair.other}|${suffix}`;
+        const currentCount = currentKey
+          ? currentByUnit.counts.get(currentKey) || 0
+          : 0;
+        const otherCount = otherKey ? otherByUnit.counts.get(otherKey) || 0 : 0;
+        if ((!currentCount && !otherCount) || currentCount === otherCount) {
+          continue;
+        }
+        pairMismatched = true;
+        currentExtra += Math.max(0, currentCount - otherCount);
+        otherExtra += Math.max(0, otherCount - currentCount);
+
+        if (pair.current != null) {
+          if (currentCount) {
+            pinpointCurrent.push(...(currentByUnit.nodesByUnit.get(currentKey) || []));
+          } else if (pair.other != null) {
+            const block = currentBlocks?.[pair.current];
+            for (const mark of otherByUnit.nodesByUnit.get(otherKey) || []) {
+              const counterpart = counterpartInBlock(
+                mark,
+                otherBlocks[pair.other],
+                block
+              );
+              if (counterpart && !pinpointCurrent.includes(counterpart)) {
+                pinpointCurrent.push(counterpart);
+              }
             }
           }
         }
+        if (pair.other != null) {
+          if (otherCount) {
+            pinpointOther.push(...(otherByUnit.nodesByUnit.get(otherKey) || []));
+          } else if (pair.current != null) {
+            const block = otherBlocks?.[pair.other];
+            for (const mark of currentByUnit.nodesByUnit.get(currentKey) || []) {
+              const counterpart = counterpartInBlock(
+                mark,
+                currentBlocks[pair.current],
+                block
+              );
+              if (counterpart && !pinpointOther.includes(counterpart)) {
+                pinpointOther.push(counterpart);
+              }
+            }
+          }
+        }
+      }
+      if (pairMismatched && pair.current != null && pair.other != null) {
+        mismatchedBlocks += 1;
       }
     }
 
@@ -5278,8 +5317,8 @@ function formattingDifferences(
     let otherMarks;
     const pinpointed = pinpointCurrent.length || pinpointOther.length;
     if (pinpointed) {
-      currentMarks = [...new Set([...pinpointCurrent, ...currentByBlock.loose])];
-      otherMarks = [...new Set([...pinpointOther, ...otherByBlock.loose])];
+      currentMarks = [...new Set([...pinpointCurrent, ...currentByUnit.loose])];
+      otherMarks = [...new Set([...pinpointOther, ...otherByUnit.loose])];
     } else {
       // No aligned blocks to compare (or the difference sits outside them):
       // fall back to marking every instance of the format in the section.
