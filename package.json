@@ -1,6 +1,6 @@
 {
   "name": "gcpro",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "private": true,
   "description": "Unofficial enhancements for canada.ca (Firefox extension)",
   "scripts": {
