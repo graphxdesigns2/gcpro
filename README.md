@@ -111,8 +111,13 @@ and the block texts themselves (capped), kept in extension storage under
 `savedPages`. Coming back to a saved page recomputes the fingerprint; if the
 content (or just its date) has changed since saving, a pill at the bottom-left
 says when you saved it, **View changes** lists the blocks that were added,
-removed or modified (with word-level highlights) and the date change, and
-dismissing the pill silences it until the page changes again. The popup lists
+removed or modified (with word-level highlights) and the date change; the
+changed blocks are also washed on the page itself — green for added, amber
+for modified, with a dashed note where removed content used to sit — and a
+map along the right edge marks each change's place in the page. Clicking a
+map dot or a panel entry jumps to that block and flashes it; closing the
+panel takes every mark back off. Dismissing the pill silences it until the
+page changes again. The popup lists
 saved pages with their last-known status — unchanged, republished unchanged,
 or changed at the last visit — and the toolbar badge counts the changed ones.
 Checks run only when you revisit a page; nothing is polled in the background.

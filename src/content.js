@@ -11667,6 +11667,12 @@ let savedPillEl = null;
 let savedPanelEl = null;
 let savedCurrentEntry = null;
 let savedCurrentSnapshot = null;
+/* Live DOM nodes parallel to savedCurrentSnapshot.blocks, and the marks
+   shown while the changes panel is open. */
+let savedLiveBlockNodes = [];
+let savedChangeMarks = [];
+let savedRulerEl = null;
+let savedFlashTimers = new Set();
 
 function savedCanonicalUrl(doc = document) {
   const link = doc
@@ -11725,19 +11731,21 @@ function findSavedEntryKey(pages, guid, canonicalUrl) {
 }
 
 /** The page as comparable blocks: headings and content blocks in order. */
-function currentPageSnapshot() {
+function collectSavedSnapshot() {
   const root = contentRoot(document);
   const outline = collectOutline(root);
   const blocks = [];
+  const blockNodes = [];
   const headings = [];
   let total = 0;
 
-  const push = (tag, text) => {
+  const push = (tag, text, node = null) => {
     const cleaned = (text || "").replace(/\s+/g, " ").trim();
     if (!cleaned && tag !== "img") return;
     if (total >= SAVED_TEXT_LIMIT) return;
     const clipped = cleaned.slice(0, SAVED_TEXT_LIMIT - total);
     blocks.push({ t: tag, text: clipped });
+    blockNodes.push(node);
     total += clipped.length;
   };
 
@@ -11745,7 +11753,7 @@ function currentPageSnapshot() {
     const headingNode = section.headingNode;
     if (headingNode && !headingNode.closest(".pagedetails")) {
       headings.push({ level: section.level, text: section.heading });
-      push(`h${Math.max(1, section.level)}`, section.heading);
+      push(`h${Math.max(1, section.level)}`, section.heading, headingNode);
     }
     for (const block of section.blocks) {
       if (block.closest?.(".pagedetails")) continue;
@@ -11753,7 +11761,7 @@ function currentPageSnapshot() {
         block.tagName === "IMG"
           ? block.getAttribute("alt") || ""
           : blockOwnText(block) || block.textContent || "";
-      push(block.tagName.toLowerCase(), text);
+      push(block.tagName.toLowerCase(), text, block);
     }
   }
 
@@ -11779,12 +11787,24 @@ function currentPageSnapshot() {
     lang: pageLang(document),
     headings,
     blocks,
+    blockNodes,
     counts,
     modified: meta("dcterms.modified") || dateText.match(/\d{4}-\d{2}-\d{2}/)?.[0] || "",
     issued: meta("dcterms.issued"),
     provider: healthAuthorProvider || meta("dcterms.creator"),
     guid: healthAemGuid || "",
   };
+}
+
+/**
+ * The storable snapshot: block texts only. The live nodes collected beside
+ * them are kept separately (see savedLiveBlockNodes) because DOM nodes
+ * cannot go through extension storage.
+ */
+function currentPageSnapshot() {
+  const collected = collectSavedSnapshot();
+  delete collected.blockNodes;
+  return collected;
 }
 
 async function savedTextHash(blocks) {
@@ -11829,6 +11849,138 @@ function removeSavedPill() {
 function closeSavedDiffPanel() {
   savedPanelEl?.remove();
   savedPanelEl = null;
+  clearSavedHighlights();
+}
+
+function removeSavedRuler() {
+  savedRulerEl?.remove();
+  savedRulerEl = null;
+  window.removeEventListener("resize", renderSavedRuler);
+}
+
+function clearSavedHighlights() {
+  for (const mark of savedChangeMarks) {
+    mark.node?.classList.remove(
+      "gcpro-saved-added",
+      "gcpro-saved-modified",
+      "gcpro-saved-flash"
+    );
+    if (mark.placeholder) mark.node?.remove();
+  }
+  savedChangeMarks = [];
+  for (const timer of savedFlashTimers) clearTimeout(timer);
+  savedFlashTimers.clear();
+  removeSavedRuler();
+}
+
+function jumpToSavedNode(node) {
+  if (!node?.isConnected) return;
+  node.scrollIntoView({ block: "center", behavior: scrollBehavior() });
+  node.classList.remove("gcpro-saved-flash");
+  void node.offsetWidth;
+  node.classList.add("gcpro-saved-flash");
+  const timer = setTimeout(() => {
+    node.classList.remove("gcpro-saved-flash");
+    savedFlashTimers.delete(timer);
+  }, 1600);
+  savedFlashTimers.add(timer);
+}
+
+/**
+ * Edge-of-page map of the changed blocks: one dot per change at its place
+ * in the page, coloured by kind. Clicking a dot jumps to that block.
+ */
+function renderSavedRuler() {
+  savedRulerEl?.remove();
+  savedRulerEl = null;
+  if (!savedChangeMarks.length) return;
+
+  const labels = { added: "Added", modified: "Modified", removed: "Removed" };
+  const ruler = createEl("div", "gcpro-saved-ruler");
+  ruler.setAttribute("aria-label", "Changed blocks map");
+  const totalHeight = Math.max(1, document.documentElement.scrollHeight);
+
+  for (const mark of savedChangeMarks) {
+    if (!mark.node?.isConnected) continue;
+    const top = mark.node.getBoundingClientRect().top + window.scrollY;
+    const fraction = Math.max(0, Math.min(1, top / totalHeight));
+    const dot = createEl("button", `gcpro-saved-ruler-dot is-${mark.tone}`);
+    dot.type = "button";
+    dot.style.top = `${fraction * 100}%`;
+    dot.title = `${labels[mark.tone] || mark.tone} block — go to it`;
+    dot.setAttribute("aria-label", `Go to ${labels[mark.tone] || mark.tone} block`);
+    dot.addEventListener("click", () => jumpToSavedNode(mark.node));
+    ruler.append(dot);
+  }
+
+  if (!ruler.children.length) return;
+  document.body.append(ruler);
+  savedRulerEl = ruler;
+  window.addEventListener("resize", renderSavedRuler);
+}
+
+/**
+ * Wash the changed blocks on the page itself: added and modified blocks in
+ * place, removed blocks as a note where the following content now sits.
+ * The marks are remembered so closing the panel (or reopening it) can
+ * take them all back off.
+ */
+function applySavedHighlights(diff) {
+  clearSavedHighlights();
+  const marks = [];
+
+  const wash = (index, tone) => {
+    const node = savedLiveBlockNodes[index];
+    if (!node?.isConnected) return;
+    node.classList.add(`gcpro-saved-${tone}`);
+    marks.push({ node, tone, index });
+  };
+  for (const item of diff.added) wash(item.index, "added");
+  for (const pair of diff.modified) wash(pair.index, "modified");
+
+  for (const item of diff.removed) {
+    const anchor = savedLiveBlockNodes[item.anchor] || null;
+    const note = createEl("div", "gcpro-saved-removed-note");
+    const text =
+      item.block.text.length > 220
+        ? `${item.block.text.slice(0, 217)}…`
+        : item.block.text;
+    note.append(
+      createEl(
+        "span",
+        "gcpro-saved-removed-kind",
+        `Removed ${savedBlockLabel(item.block).toLowerCase()}`
+      ),
+      createEl("span", "gcpro-saved-removed-text", text)
+    );
+
+    let placed = false;
+    if (anchor?.isConnected && anchor.parentNode) {
+      const host =
+        anchor.tagName === "LI" &&
+        (anchor.parentElement?.tagName === "UL" ||
+          anchor.parentElement?.tagName === "OL")
+          ? anchor.parentElement
+          : anchor;
+      host.parentNode?.insertBefore(note, host);
+      placed = Boolean(note.parentNode);
+    }
+    if (!placed) {
+      const last = savedLiveBlockNodes.filter(Boolean).at(-1);
+      if (last?.parentNode) {
+        last.parentNode.insertBefore(note, last.nextSibling);
+        placed = Boolean(note.parentNode);
+      }
+    }
+
+    item.node = placed ? note : null;
+    if (placed) {
+      marks.push({ node: note, tone: "removed", index: item.anchor, placeholder: true });
+    }
+  }
+
+  savedChangeMarks = marks;
+  renderSavedRuler();
 }
 
 function showSavedPill(entry, snapshot) {
@@ -11900,14 +12052,16 @@ function diffSavedBlocks(savedBlocks, currentBlocks) {
       i += 1;
       j += 1;
     } else if (lengths[i + 1][j] >= lengths[i][j + 1]) {
-      ops.push({ type: "removed", block: savedBlocks[i] });
+      ops.push({ type: "removed", block: savedBlocks[i], anchor: j });
       i += 1;
     } else {
-      ops.push({ type: "added", block: currentBlocks[j] });
+      ops.push({ type: "added", block: currentBlocks[j], index: j });
       j += 1;
     }
   }
-  for (; i < rows; i += 1) ops.push({ type: "removed", block: savedBlocks[i] });
+  for (; i < rows; i += 1) {
+    ops.push({ type: "removed", block: savedBlocks[i], anchor: cols });
+  }
   for (; j < cols; j += 1) ops.push({ type: "added", block: currentBlocks[j] });
 
   // Between two matches, pair deletions with insertions as modifications.
@@ -11919,7 +12073,11 @@ function diffSavedBlocks(savedBlocks, currentBlocks) {
   const flushGap = () => {
     const paired = Math.min(gapRemoved.length, gapAdded.length);
     for (let k = 0; k < paired; k += 1) {
-      modified.push({ old: gapRemoved[k], next: gapAdded[k] });
+      modified.push({
+        old: gapRemoved[k].block,
+        next: gapAdded[k].block,
+        index: gapAdded[k].index,
+      });
     }
     removed.push(...gapRemoved.slice(paired));
     added.push(...gapAdded.slice(paired));
@@ -11928,8 +12086,8 @@ function diffSavedBlocks(savedBlocks, currentBlocks) {
   };
   for (const op of ops) {
     if (op.type === "match") flushGap();
-    else if (op.type === "removed") gapRemoved.push(op.block);
-    else gapAdded.push(op.block);
+    else if (op.type === "removed") gapRemoved.push(op);
+    else gapAdded.push(op);
   }
   flushGap();
 
@@ -12076,8 +12234,23 @@ function showSavedDiffPanel(entry, snapshot) {
   const MAX_SHOWN = 100;
   let shown = 0;
   const sections = [
-    ["Added", diff.added.map((block) => ({ block, tone: "added" }))],
-    ["Removed", diff.removed.map((block) => ({ block, tone: "removed" }))],
+    [
+      "Added",
+      diff.added.map((item) => ({
+        block: item.block,
+        index: item.index,
+        source: item,
+        tone: "added",
+      })),
+    ],
+    [
+      "Removed",
+      diff.removed.map((item) => ({
+        block: item.block,
+        source: item,
+        tone: "removed",
+      })),
+    ],
     ["Modified", diff.modified.map((pair) => ({ pair, tone: "modified" }))],
   ];
 
@@ -12090,7 +12263,11 @@ function showSavedDiffPanel(entry, snapshot) {
       if (shown >= MAX_SHOWN) break;
       shown += 1;
       if (item.pair) {
-        const wrap = createEl("div", "gcpro-saved-entry is-modified");
+        const wrap = createEl("div", "gcpro-saved-entry is-modified is-jumpable");
+        wrap.title = "Show on page";
+        wrap.addEventListener("click", () =>
+          jumpToSavedNode(savedLiveBlockNodes[item.pair.index])
+        );
         const { oldNodes, newNodes } = wordDiffSpans(
           item.pair.old.text,
           item.pair.next.text
@@ -12108,9 +12285,17 @@ function showSavedDiffPanel(entry, snapshot) {
         );
         list.append(wrap);
       } else {
-        list.append(
-          entryEl(savedBlockLabel(item.block), item.block.text, item.tone)
-        );
+        const entry = entryEl(savedBlockLabel(item.block), item.block.text, item.tone);
+        entry.classList.add("is-jumpable");
+        entry.title = "Show on page";
+        entry.addEventListener("click", () => {
+          jumpToSavedNode(
+            item.tone === "removed"
+              ? item.source.node || savedLiveBlockNodes[item.source.anchor]
+              : savedLiveBlockNodes[item.index]
+          );
+        });
+        list.append(entry);
       }
     }
     body.append(list);
@@ -12128,6 +12313,7 @@ function showSavedDiffPanel(entry, snapshot) {
   });
   document.body.append(panel);
   savedPanelEl = panel;
+  applySavedHighlights(diff);
   close.focus({ preventScroll: true });
 }
 
@@ -12191,7 +12377,10 @@ async function checkSavedPageOnVisit() {
 
     await fetchAuthorProvider();
 
-    const snapshot = currentPageSnapshot();
+    const collected = collectSavedSnapshot();
+    savedLiveBlockNodes = collected.blockNodes || [];
+    delete collected.blockNodes;
+    const snapshot = collected;
     snapshot.guid = healthAemGuid || snapshot.guid;
     snapshot.provider = healthAuthorProvider || snapshot.provider;
 

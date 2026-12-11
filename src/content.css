@@ -3198,9 +3198,132 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
   font-size: 12px;
 }
 
+/* Changed blocks washed on the page itself while the panel is open, so the
+   change can be read in place instead of only in the panel's list. */
+html body .gcpro-saved-added {
+  background-color: #e3f5e9;
+  box-shadow: inset 4px 0 0 #15803d;
+}
+
+html body .gcpro-saved-modified {
+  background-color: #fdf0dd;
+  box-shadow: inset 4px 0 0 #b45309;
+}
+
+/* A table wash would hide behind its cells, so it gets a ring instead. */
+html body table.gcpro-saved-added {
+  background-color: transparent;
+  box-shadow: none;
+  outline: 3px solid #15803d;
+  outline-offset: 2px;
+}
+
+html body table.gcpro-saved-modified {
+  background-color: transparent;
+  box-shadow: none;
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+
+.gcpro-saved-removed-note {
+  margin: 10px 0;
+  padding: 8px 10px;
+  border: 1px dashed #b91c1c;
+  border-radius: 6px;
+  background-color: #fdf0f0;
+  color: #5f1a1a;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.gcpro-saved-removed-kind {
+  display: block;
+  margin-bottom: 3px;
+  color: #b91c1c;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Map of the changed blocks along the page's right edge. It sits above
+   the panel (which ends 16px from the right) so its dots stay clickable
+   in the gutter beside the panel instead of hiding underneath it. */
+.gcpro-saved-ruler {
+  position: fixed;
+  top: 0;
+  right: 2px;
+  bottom: 0;
+  z-index: 100001;
+  width: 16px;
+  pointer-events: none;
+}
+
+.gcpro-saved-ruler::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background-color: rgba(100, 116, 139, 0.45);
+}
+
+.gcpro-saved-ruler-dot {
+  position: absolute;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(16, 32, 48, 0.35);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.gcpro-saved-ruler-dot.is-added {
+  background-color: #16a34a;
+}
+
+.gcpro-saved-ruler-dot.is-modified {
+  background-color: #d97706;
+}
+
+.gcpro-saved-ruler-dot.is-removed {
+  background-color: #dc2626;
+}
+
+.gcpro-saved-entry.is-jumpable {
+  cursor: pointer;
+}
+
+.gcpro-saved-entry.is-jumpable:hover {
+  background-color: #eef3f8;
+}
+
+@keyframes gcpro-saved-flash {
+  0%,
+  35% {
+    background-color: #fde68a;
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+html body .gcpro-saved-flash {
+  animation: gcpro-saved-flash 1.6s ease-out;
+}
+
 @media print {
   .gcpro-saved-pill,
-  .gcpro-saved-panel {
+  .gcpro-saved-panel,
+  .gcpro-saved-ruler,
+  .gcpro-saved-removed-note {
     display: none !important;
   }
 }
@@ -3255,6 +3378,46 @@ html.gcpro-dark .gcpro-saved-entry-text del {
 
 html.gcpro-dark .gcpro-saved-entry-text ins {
   background-color: #17351d;
+}
+
+html.gcpro-dark body .gcpro-saved-added {
+  background-color: #12291a;
+  box-shadow: inset 4px 0 0 #22c55e;
+}
+
+html.gcpro-dark body .gcpro-saved-modified {
+  background-color: #2e2110;
+  box-shadow: inset 4px 0 0 #f59e0b;
+}
+
+html.gcpro-dark body table.gcpro-saved-added {
+  background-color: transparent;
+  box-shadow: none;
+  outline-color: #22c55e;
+}
+
+html.gcpro-dark body table.gcpro-saved-modified {
+  background-color: transparent;
+  box-shadow: none;
+  outline-color: #f59e0b;
+}
+
+html.gcpro-dark .gcpro-saved-removed-note {
+  border-color: #f87171;
+  background-color: #2b1517;
+  color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-saved-removed-kind {
+  color: #f87171;
+}
+
+html.gcpro-dark .gcpro-saved-ruler-dot {
+  border-color: #161d25;
+}
+
+html.gcpro-dark .gcpro-saved-entry.is-jumpable:hover {
+  background-color: #1c242e;
 }
 
 /* ---------------------------------------------------------- EN / FR compare */
