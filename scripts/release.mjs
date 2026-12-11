@@ -12,12 +12,14 @@
  * Signing needs AMO API credentials (addons.mozilla.org -> Management ->
  * API keys) in AMO_API_KEY / AMO_API_SECRET, or WEB_EXT_API_KEY /
  * WEB_EXT_API_SECRET. The GitHub workflow supplies them from secrets.
- * The signed .xpi it leaves in web-ext-artifacts/ is the file to publish
- * as the GitHub Release asset the update_link points at.
+ * The signed .xpi it leaves in web-ext-artifacts/ is copied to
+ * docs/releases/ for GitHub Pages to serve at the update_link target, and
+ * the workflow also uploads it to the GitHub Release as an archive.
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -33,9 +35,15 @@ const pkgPath = path.join(root, "package.json");
 const manifestPath = path.join(root, "manifest.json");
 const artifactsDir = path.join(root, "web-ext-artifacts");
 const updatesPath = path.join(root, "docs", "updates.json");
+const pagesReleasesDir = path.join(root, "docs", "releases");
 const webExtBin = path.join(root, "node_modules", "web-ext", "bin", "web-ext.js");
-const RELEASE_BASE =
-  process.env.RELEASE_BASE_URL || "https://github.com/graphxdesigns2/gcpro/releases/download";
+// The signed .xpi is served from GitHub Pages alongside updates.json, not
+// only as a GitHub Release asset: a network can let Firefox poll the
+// manifest yet block the release-asset download host, failing the update
+// silently after the check succeeds. The workflow still uploads the signed
+// file to the Release as an archive.
+const pagesBaseUrl =
+  process.env.PAGES_BASE_URL || "https://graphxdesigns2.github.io/gcpro";
 
 function argValue(name) {
   const eq = process.argv.find((arg) => arg.startsWith(`${name}=`));
@@ -137,7 +145,7 @@ if (dryRun) {
   console.log(
     "Dry run: would bump manifest.json/package.json, lint, sign" +
       (skipSign ? " (skipped)" : "") +
-      ", hash the .xpi, and write docs/updates.json. Nothing was changed."
+      ", hash the .xpi, copy it to docs/releases/, and write docs/updates.json. Nothing was changed."
   );
   process.exit(0);
 }
@@ -197,7 +205,10 @@ if (!signedFile) throw new Error(`No signed .xpi found in ${artifactsDir}.`);
 const hash = createHash("sha512")
   .update(readFileSync(signedFile.path))
   .digest("base64");
-const updateLink = `${RELEASE_BASE}/v${version}/${signedFile.name}`;
+const updateFileName = `gcpro-${version}.xpi`;
+mkdirSync(pagesReleasesDir, { recursive: true });
+copyFileSync(signedFile.path, path.join(pagesReleasesDir, updateFileName));
+const updateLink = `${pagesBaseUrl}/releases/${updateFileName}`;
 
 mkdirSync(path.dirname(updatesPath), { recursive: true });
 writeFileSync(

@@ -483,12 +483,17 @@ To release:
 2. Commit both files, tag the commit `vX.Y.Z` with the same version, and push
    the branch and tag.
 3. `.github/workflows/release.yml` lints, signs the unlisted build, uploads
-   the signed `.xpi` to the GitHub Release for the tag, and commits the
-   updated `docs/updates.json` back to `main` for Pages to serve.
+   the signed `.xpi` to the GitHub Release for the tag as an archive, and
+   commits the `.xpi` (under `docs/releases/`) and updated
+   `docs/updates.json` back to `main` for Pages to serve. The
+   `update_link` points at the Pages copy, on the same host as
+   `updates.json`, because some work networks let Firefox poll the
+   manifest yet block the GitHub Release download host, which fails the
+   update silently after the check succeeds.
 
 `scripts/release.mjs` can also do the whole release locally (with the AMO keys
-in your environment): it bumps, lints, signs, hashes the `.xpi` (SHA-512), and
-writes `docs/updates.json`. `--dry-run` prints the plan without changing
+in your environment): it bumps, lints, signs, hashes the `.xpi` (SHA-512),
+copies it to `docs/releases/`, and writes `docs/updates.json`. `--dry-run` prints the plan without changing
 anything and `--skip-sign` stops after an unsigned build. Never reuse a
 version number with different contents: AMO refuses to sign it again and
 Firefox will not update to it. Note that a plain `npm run lint` reports
