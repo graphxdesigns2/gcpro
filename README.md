@@ -127,7 +127,7 @@ pages shows whether the two are in sync, by comparing the preview copy's
 last edit time against the live page's publish time (both from
 `jcr:content.json`, the same source Page health uses for the content
 provider): green **Live** (or **In sync** on preview) when they match,
-amber **Preview ahead** (or **Unpublished** on preview) with a button to
+amber **Preview ahead** (or **Unpublished edits** on preview) with a button to
 the other environment when preview was edited after publish. Hovering
 shows both dates. If either date cannot be read, no chip is shown rather
 than a wrong one. This is a proxy for the author-server workflow state,

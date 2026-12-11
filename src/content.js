@@ -12539,7 +12539,7 @@ function showUnpubChip(state) {
   dot.setAttribute("aria-hidden", "true");
   const label = state.isPreview
     ? state.ahead
-      ? "Unpublished"
+      ? "Unpublished edits"
       : "In sync"
     : state.ahead
       ? "Preview ahead"
