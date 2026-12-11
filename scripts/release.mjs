@@ -221,7 +221,11 @@ writeFileSync(
             {
               version,
               update_link: updateLink,
-              update_hash: `sha512=${hash}`,
+              // Firefox splits update_hash on ":" and treats the left side
+              // as the crypto algorithm name; "sha512=<hash>" makes it try
+              // to init a hash algorithm literally named "sha512=<hash>"
+              // and the install aborts before it starts.
+              update_hash: `sha512:${hash}`,
             },
           ],
         },
