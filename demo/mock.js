@@ -121,6 +121,15 @@
         if (message?.type === "gcpro:check-link") {
           return checkLink(message.url);
         }
+        if (message?.type === "gcpro:fetch-json") {
+          try {
+            const response = await fetch(message.url, { credentials: "include" });
+            if (!response.ok) return { ok: false, error: `http-${response.status}` };
+            return { ok: true, json: await response.json() };
+          } catch {
+            return { ok: false, error: "network" };
+          }
+        }
         if (message?.type === "gcpro:fetch-html") {
           return fetchHtml(message.url);
         }

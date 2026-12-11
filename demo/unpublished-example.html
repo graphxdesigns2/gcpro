@@ -79,14 +79,13 @@
     <h2 id="howTitle">How to test the Unpublished changes badge</h2>
     <ol>
       <li>Click <strong>Turn on</strong> — the preview copy pretends to have been edited
-        <em>after</em> the live page was published, so a badge should appear at the
-        bottom-left: “Unpublished changes on preview”.</li>
-      <li>Hover the badge for both dates. Its <strong>Preview</strong> button opens the
-        preview URL in a new tab; <strong>×</strong> dismisses it for this page load.</li>
-      <li>Click <strong>Turn off</strong> — the badge disappears.</li>
+        <em>after</em> the live page was published, so a chip appears at the top-left:
+        amber dot, “Preview ahead”, with a <strong>Preview</strong> button.</li>
+      <li>Hover the chip for both dates. The button opens the preview URL in a new tab.</li>
+      <li>Click <strong>Turn off</strong> — the chip disappears.</li>
       <li>For the negative case, reload this page with <code>?preview=older</code> added to
-        the address, turn it on again, and confirm no badge appears (preview is older than
-        the publish date).</li>
+        the address, turn it on again, and confirm a green “Live” chip appears instead
+        (preview is older than the publish date, so the two are in sync).</li>
     </ol>
     <button type="button" class="tbtn" id="enableBtn">Turn on</button>
     <button type="button" class="tbtn secondary" id="disableBtn">Turn off</button>

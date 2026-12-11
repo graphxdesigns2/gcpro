@@ -3062,27 +3062,29 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
   color: #1a2530;
 }
 
-/* "Unpublished changes" badge: same bottom-left stack as the saved pill,
-   offset by the script when other badges are present. */
+/* "Unpublished changes" status chip: always at the top-left while the
+   enhancement is on, on both the live and preview hosts. */
 .gcpro-unpub {
   position: fixed;
-  left: max(16px, env(safe-area-inset-left, 0px));
-  bottom: 16px;
+  top: max(12px, env(safe-area-inset-top, 0px));
+  left: max(12px, env(safe-area-inset-left, 0px));
   z-index: 90;
   display: flex;
   align-items: center;
-  gap: 9px;
-  max-width: min(430px, calc(100vw - 32px));
-  padding: 9px 10px 9px 12px;
-  border: 1px solid #d8b48a;
-  border-left: 4px solid #d97706;
-  border-radius: 8px;
-  background-color: #fffaf2;
+  gap: 8px;
+  padding: 6px 10px 6px 11px;
+  border: 1px solid #d6dde5;
+  border-radius: 999px;
+  background-color: #ffffff;
   color: #1a2530;
-  font: 13px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif;
+  font: 600 12.5px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif;
   box-shadow:
-    0 6px 18px -8px rgba(16, 32, 48, 0.35),
+    0 4px 14px -6px rgba(16, 32, 48, 0.35),
     0 1px 2px rgba(16, 32, 48, 0.08);
+}
+
+.gcpro-unpub.is-ahead {
+  border-color: #d8b48a;
 }
 
 .gcpro-unpub-dot {
@@ -3090,6 +3092,10 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
   width: 9px;
   height: 9px;
   border-radius: 50%;
+  background-color: #16a34a;
+}
+
+.gcpro-unpub.is-ahead .gcpro-unpub-dot {
   background-color: #d97706;
 }
 
@@ -3371,13 +3377,20 @@ html.gcpro-dark .gcpro-saved-pill {
 }
 
 html.gcpro-dark .gcpro-unpub {
-  border-color: #8a6d1f;
-  border-left-color: #f59e0b;
-  background-color: #2e2410;
+  border-color: #2e3a46;
+  background-color: #161d25;
   color: #e6edf3;
 }
 
+html.gcpro-dark .gcpro-unpub.is-ahead {
+  border-color: #8a6d1f;
+}
+
 html.gcpro-dark .gcpro-unpub-dot {
+  background-color: #22c55e;
+}
+
+html.gcpro-dark .gcpro-unpub.is-ahead .gcpro-unpub-dot {
   background-color: #f59e0b;
 }
 

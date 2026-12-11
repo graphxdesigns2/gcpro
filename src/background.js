@@ -216,6 +216,41 @@ browser.runtime.onMessage.addListener((message) => {
     return translateText(text, from, to);
   }
 
+  if (message?.type === "gcpro:fetch-json") {
+    const url = String(message.url || "");
+    if (!ALLOWED_URL.test(url)) {
+      return Promise.resolve({ ok: false, error: "unsupported-url" });
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT);
+
+    // Same credentials rule as fetch-html: preview JSON only answers with
+    // the reader's AEM session cookies.
+    return fetch(url, {
+      credentials: "include",
+      redirect: "follow",
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          return { ok: false, error: `http-${response.status}` };
+        }
+        try {
+          return { ok: true, json: await response.json() };
+        } catch {
+          return { ok: false, error: "not-json" };
+        }
+      })
+      .catch((error) => ({
+        ok: false,
+        error: error?.name === "AbortError" ? "timeout" : "network",
+      }))
+      .finally(() => clearTimeout(timer));
+  }
+
   if (message?.type !== "gcpro:fetch-html") return;
 
   const url = String(message.url || "");

@@ -12018,8 +12018,7 @@ function showSavedPill(entry, snapshot) {
 
   const stackedAbove =
     (document.querySelector(".gcpro-health") ? 64 : 0) +
-    (document.querySelector(".gcpro-linkcheck") ? 48 : 0) +
-    (document.querySelector(".gcpro-unpub") ? 56 : 0);
+    (document.querySelector(".gcpro-linkcheck") ? 48 : 0);
   pill.style.bottom = `${16 + stackedAbove}px`;
 
   document.body.append(pill);
@@ -12421,18 +12420,20 @@ async function checkSavedPageOnVisit() {
 /* --------------------------------------------------- unpublished changes */
 
 /**
- * “Unpublished changes” badge: a page whose preview copy was edited after
- * the live page was published. The live `jcr:content.json` carries
- * `gcLastPublished`; the preview copy of the same JSON carries the latest
- * author edit time (`cq:lastModified`). When preview is newer, someone has
- * work in flight that is not live yet. The true workflow state lives only
- * on the author server, so this is a proxy: preview only updates when
- * someone activates to preview, and author-only drafts never appear.
- * Best-effort and silent on any fetch or parse failure.
+ * “Unpublished changes” status chip: a small top-left box that always
+ * shows whether this page is in sync between live and preview. The live
+ * `jcr:content.json` carries `gcLastPublished`; the preview copy of the
+ * same JSON carries the latest author edit time (`cq:lastModified`).
+ * Green means preview holds nothing newer than live; amber (with a
+ * button to the other environment) means preview is ahead. Labels are
+ * host-aware: on the live host, “Live” / “Preview ahead”; on preview,
+ * “In sync” / “Unpublished”. The true workflow state lives only on the
+ * author server, so this is a proxy: preview only updates when someone
+ * activates to preview, and author-only drafts never appear. When
+ * either date cannot be read, no chip is shown rather than a wrong one.
  */
 let unpubEnabled = false;
-let unpubDismissed = false;
-let unpubBadgeEl = null;
+let unpubChipEl = null;
 let unpubInFlight = null;
 
 function parseAemDate(value) {
@@ -12467,7 +12468,7 @@ function parseAemDate(value) {
   );
 }
 
-async function fetchAemJson(url, timeoutMs = 8000) {
+async function fetchAemJsonDirect(url, timeoutMs = 8000) {
   try {
     const controller =
       typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -12488,52 +12489,81 @@ async function fetchAemJson(url, timeoutMs = 8000) {
   }
 }
 
-function removeUnpubBadge() {
-  unpubBadgeEl?.remove();
-  unpubBadgeEl = null;
+/**
+ * Fetch an AEM JSON endpoint. The background script is tried first: it
+ * carries the reader's AEM session cookies across hosts (preview JSON
+ * does not answer anonymous cross-origin fetches from the live host).
+ * A direct fetch is the fallback when the background is unavailable.
+ * A definitive background answer (HTTP error, timeout, not JSON) is
+ * trusted as-is rather than retried direct.
+ */
+async function fetchAemJson(url) {
+  try {
+    const response = await browser.runtime.sendMessage({
+      type: "gcpro:fetch-json",
+      url,
+    });
+    if (response?.ok) return response.json || null;
+    if (response && response.ok === false && response.error !== "unsupported-url") {
+      return null;
+    }
+  } catch {
+    // Background unavailable (e.g. test harness): fall through.
+  }
+  return fetchAemJsonDirect(url);
 }
 
-function showUnpubBadge(previewModified, livePublished, previewHref) {
-  removeUnpubBadge();
+function removeUnpubChip() {
+  unpubChipEl?.remove();
+  unpubChipEl = null;
+}
 
-  const badge = createEl("div", "gcpro-unpub");
-  badge.setAttribute("role", "status");
-  badge.title =
-    `Preview last edited ${new Date(previewModified).toLocaleString(undefined, {
+function showUnpubChip(state) {
+  removeUnpubChip();
+
+  const format = (stamp) =>
+    new Date(stamp).toLocaleString(undefined, {
       dateStyle: "medium",
       timeStyle: "short",
-    })} — after the live page was published ${new Date(
-      livePublished
-    ).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
+    });
+  const chip = createEl(
+    "div",
+    `gcpro-unpub ${state.ahead ? "is-ahead" : "is-synced"}`
+  );
+  chip.setAttribute("role", "status");
+  chip.title = state.ahead
+    ? `Preview last edited ${format(state.previewModified)} — after the live page was published ${format(state.livePublished)}.`
+    : `Preview matches the live page (live published ${format(state.livePublished)}, preview last edited ${format(state.previewModified)}).`;
 
   const dot = createEl("span", "gcpro-unpub-dot");
   dot.setAttribute("aria-hidden", "true");
-  badge.append(dot, createEl("span", "gcpro-unpub-text", "Unpublished changes on preview"));
+  const label = state.isPreview
+    ? state.ahead
+      ? "Unpublished"
+      : "In sync"
+    : state.ahead
+      ? "Preview ahead"
+      : "Live";
+  chip.append(dot, createEl("span", "gcpro-unpub-text", label));
 
-  const open = createEl("button", "gcpro-saved-pill-btn", "Preview");
-  open.type = "button";
-  open.addEventListener("click", () => {
-    window.open(previewHref, "_blank", "noopener,noreferrer");
-  });
+  if (state.ahead) {
+    const open = createEl(
+      "button",
+      "gcpro-saved-pill-btn",
+      state.isPreview ? "Live" : "Preview"
+    );
+    open.type = "button";
+    open.title = state.isPreview
+      ? "Open the published (live) version"
+      : "Open the preview version";
+    open.addEventListener("click", () => {
+      window.open(state.otherHref, "_blank", "noopener,noreferrer");
+    });
+    chip.append(open);
+  }
 
-  const dismiss = createEl("button", "gcpro-saved-pill-dismiss", "×");
-  dismiss.type = "button";
-  dismiss.setAttribute("aria-label", "Dismiss");
-  dismiss.addEventListener("click", () => {
-    unpubDismissed = true;
-    removeUnpubBadge();
-  });
-
-  badge.append(open, dismiss);
-
-  const stackedAbove =
-    (savedPillEl ? 56 : 0) +
-    (document.querySelector(".gcpro-health") ? 64 : 0) +
-    (document.querySelector(".gcpro-linkcheck") ? 48 : 0);
-  badge.style.bottom = `${16 + stackedAbove}px`;
-
-  document.body.append(badge);
-  unpubBadgeEl = badge;
+  document.body.append(chip);
+  unpubChipEl = chip;
 }
 
 function checkUnpublishedChanges() {
@@ -12541,32 +12571,49 @@ function checkUnpublishedChanges() {
 
   unpubInFlight = (async () => {
     try {
-      if (!unpubEnabled || unpubDismissed) return;
-      // The preview host already shows the unpublished content.
-      if (isEnvPreviewHost(location.hostname)) return;
+      if (!unpubEnabled) return;
       if (/\.json($|\?)/.test(location.pathname)) return;
 
       const path = location.pathname.replace(/\.html$/i, "");
-      const live = await fetchAemJson(`${path}/jcr:content.json`);
-      if (!unpubEnabled || unpubDismissed || !live) return;
+      const liveUrl = new URL(`${path}/jcr:content.json`, location.href);
+      liveUrl.protocol = "https:";
+      liveUrl.hostname = "www.canada.ca";
+      const previewUrl = new URL(`${path}/jcr:content.json`, location.href);
+      previewUrl.protocol = "https:";
+      previewUrl.hostname = ENV_PREVIEW_HOST;
+
+      const [live, preview] = await Promise.all([
+        fetchAemJson(liveUrl.href),
+        fetchAemJson(previewUrl.href),
+      ]);
+      if (!unpubEnabled) return;
+      if (!live || !preview) {
+        removeUnpubChip();
+        return;
+      }
 
       const livePublished =
         parseAemDate(live.gcLastPublished) || parseAemDate(live["cq:lastModified"]);
-      if (!Number.isFinite(livePublished)) return;
-
-      const previewUrl = new URL(`${path}/jcr:content.json`, location.href);
-      previewUrl.hostname = ENV_PREVIEW_HOST;
-      const preview = await fetchAemJson(previewUrl.href, 10000);
-      if (!unpubEnabled || unpubDismissed || !preview) return;
-
       const previewModified = parseAemDate(preview["cq:lastModified"]);
-      if (Number.isFinite(previewModified) && previewModified > livePublished) {
-        const pageUrl = new URL(location.href);
-        pageUrl.hostname = ENV_PREVIEW_HOST;
-        showUnpubBadge(previewModified, livePublished, pageUrl.href);
+      if (!Number.isFinite(livePublished) || !Number.isFinite(previewModified)) {
+        removeUnpubChip();
+        return;
       }
+
+      const isPreview = isEnvPreviewHost(location.hostname);
+      const otherUrl = new URL(location.href);
+      otherUrl.protocol = "https:";
+      otherUrl.hostname = isPreview ? "www.canada.ca" : ENV_PREVIEW_HOST;
+      showUnpubChip({
+        ahead: previewModified > livePublished,
+        previewModified,
+        livePublished,
+        isPreview,
+        otherHref: otherUrl.href,
+      });
     } catch {
-      // Best-effort: no badge beats a wrong badge.
+      // Best-effort: no chip beats a wrong chip.
+      removeUnpubChip();
     } finally {
       unpubInFlight = null;
     }
@@ -12578,11 +12625,9 @@ function checkUnpublishedChanges() {
 function applyUnpublishedChanges(enabled) {
   unpubEnabled = Boolean(enabled);
   if (!unpubEnabled) {
-    unpubDismissed = false;
-    removeUnpubBadge();
+    removeUnpubChip();
     return;
   }
-  unpubDismissed = false;
   checkUnpublishedChanges();
 }
 
