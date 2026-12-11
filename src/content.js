@@ -12420,7 +12420,7 @@ async function checkSavedPageOnVisit() {
 /* --------------------------------------------------- unpublished changes */
 
 /**
- * “Unpublished changes” status chip: a small top-left box that always
+ * “Live / preview sync” status chip: a small top-left box that always
  * shows whether this page is in sync between live and preview. The live
  * `jcr:content.json` carries `gcLastPublished`; the preview copy of the
  * same JSON carries the latest author edit time (`cq:lastModified`).

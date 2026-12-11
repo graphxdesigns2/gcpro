@@ -3062,7 +3062,7 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
   color: #1a2530;
 }
 
-/* "Unpublished changes" status chip: always at the top-left while the
+/* "Live / preview sync" status chip: always at the top-left while the
    enhancement is on, on both the live and preview hosts. */
 .gcpro-unpub {
   position: fixed;
