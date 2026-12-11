@@ -3,9 +3,9 @@
     "gcpro@example.ca": {
       "updates": [
         {
-          "version": "0.4.5",
-          "update_link": "https://github.com/graphxdesigns2/gcpro/releases/download/v0.4.5/e896d836551b4910a001-0.4.5.xpi",
-          "update_hash": "sha512=wNsZHsNbbY8oa60uJQH4wW67VvfdjN2tRmYlb5BczGfqafeADI+WjXGbHBV6N2FXblhksHEiwv0gXzss5QZSfA=="
+          "version": "0.4.6",
+          "update_link": "https://graphxdesigns2.github.io/gcpro/releases/gcpro-0.4.6.xpi",
+          "update_hash": "sha512=U9+L4s+HqFHr+N9bd5/lkzDuc7FwGQiNvRdUP2S1x8zLAIESeqiY1Ca/vEKHJ9E3Z3yU/b/N/cfEysPJ/2Z02w=="
         }
       ]
     }
