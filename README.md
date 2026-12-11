@@ -122,6 +122,16 @@ saved pages with their last-known status — unchanged, republished unchanged,
 or changed at the last visit — and the toolbar badge counts the changed ones.
 Checks run only when you revisit a page; nothing is polled in the background.
 
+**Unpublished changes.** Compares the preview copy's last edit time against
+the live page's publish time (both from `jcr:content.json`, the same source
+Page health uses for the content provider). When preview was edited after
+the live page was published, a badge at the bottom-left says so, with both
+dates on hover and a button that opens the preview version; dismissing it
+hides it for that page load. This is a proxy for the author-server workflow
+state, which the live site cannot see: preview only updates when someone
+activates to preview, so edits that exist only on the author server do not
+appear. Off by default, and it never runs on the preview host itself.
+
 **Compare EN / FR.** Shows the page and its other language version side by side,
 with a dock at the bottom listing what differs: dates, the section outline, block
 counts, table shapes, formatting, links and footnotes. The panel carries a

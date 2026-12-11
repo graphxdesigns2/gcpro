@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Example page for testing unpublished changes</title>
+<link rel="stylesheet" href="../src/content.css" />
+<script>
+  // Test shim: answer jcr:content.json fetches with canned AEM dates.
+  // Live says published Jul 28 14:41 GMT-0400. Preview says edited
+  // Jul 29 09:15 (newer, so the badge appears) unless ?preview=older,
+  // in which case preview says Jul 27 (older, so no badge).
+  const origFetch = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    const raw =
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input && input.url;
+    let url;
+    try {
+      url = new URL(raw, location.href);
+    } catch {
+      return origFetch(input, init);
+    }
+    if (url.pathname.endsWith("/jcr:content.json")) {
+      const isPreview = url.hostname === "canada-preview.adobecqms.net";
+      const previewOlder =
+        new URLSearchParams(location.search).get("preview") === "older";
+      const body =
+        isPreview && !previewOlder
+          ? { "cq:lastModified": "Tue Jul 29 2025 09:15:00 GMT-0400" }
+          : {
+              "cq:lastModified": "Mon Jul 28 2025 10:26:02 GMT-0400",
+              gcLastPublished: "Mon Jul 28 2025 14:41:18 GMT-0400",
+              gcBranch: "Test Branch",
+            };
+      return Promise.resolve(
+        new Response(JSON.stringify(body), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      );
+    }
+    return origFetch(input, init);
+  };
+</script>
+<style>
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: #1a2530; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 24px 80px; }
+  p, li { line-height: 1.6; }
+  .instructions {
+    border: 1px solid #b8c4d0;
+    border-left: 4px solid #2563eb;
+    border-radius: 6px;
+    background: #eef4fc;
+    padding: 14px 18px;
+    margin: 24px 0;
+  }
+  .instructions h2 { margin-top: 0; font-size: 1.1rem; }
+  .tbtn {
+    margin: 4px 6px 4px 0;
+    padding: 8px 14px;
+    border: 1px solid #2563eb;
+    border-radius: 6px;
+    background: #2563eb;
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .tbtn.secondary { background: #fff; color: #2563eb; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Example: unpublished changes check</h1>
+
+  <section class="instructions" aria-labelledby="howTitle">
+    <h2 id="howTitle">How to test the Unpublished changes badge</h2>
+    <ol>
+      <li>Click <strong>Turn on</strong> — the preview copy pretends to have been edited
+        <em>after</em> the live page was published, so a badge should appear at the
+        bottom-left: “Unpublished changes on preview”.</li>
+      <li>Hover the badge for both dates. Its <strong>Preview</strong> button opens the
+        preview URL in a new tab; <strong>×</strong> dismisses it for this page load.</li>
+      <li>Click <strong>Turn off</strong> — the badge disappears.</li>
+      <li>For the negative case, reload this page with <code>?preview=older</code> added to
+        the address, turn it on again, and confirm no badge appears (preview is older than
+        the publish date).</li>
+    </ol>
+    <button type="button" class="tbtn" id="enableBtn">Turn on</button>
+    <button type="button" class="tbtn secondary" id="disableBtn">Turn off</button>
+  </section>
+
+  <h2>Style guide food safety tips</h2>
+  <p>Wash hands with soap and warm water for at least 20 seconds. Cook poultry until the
+     internal temperature reaches 74 degrees Celsius on a digital food thermometer.</p>
+  <p>Keep hot food hot at or above 60 degrees Celsius before serving, and chill leftovers
+     within two hours in shallow containers so they cool quickly and safely.</p>
+  <p>Rinse fresh vegetables and fruit under cool running water just before eating, even if
+     you plan to peel them afterwards, and clean cutting boards after raw meat.</p>
+</main>
+
+<script src="../demo/mock.js"></script>
+<script src="../src/content.js"></script>
+<script>
+  document.getElementById("enableBtn").addEventListener("click", () => {
+    browser.storage.local.set({ unpublishedChanges: true });
+  });
+  document.getElementById("disableBtn").addEventListener("click", () => {
+    browser.storage.local.set({ unpublishedChanges: false });
+  });
+</script>
+</body>
+</html>

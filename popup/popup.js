@@ -10,6 +10,7 @@ const DEFAULTS = {
   linkChecker: false,
   environmentSwitcher: false,
   pageHealth: false,
+  unpublishedChanges: false,
 };
 
 const KEYS = Object.keys(DEFAULTS);
@@ -408,6 +409,8 @@ const FEATURE_COPY = {
     "Checks every link on the page and flags any that are broken, with a status badge that reports the results and a list you can open for details. A permission prompt appears when you switch it on, so links to other domains can be checked as well.",
   pageHealth:
     "Grades the page across metadata, structure, accessibility and content checks, then shows the result as a percentage badge. Open it for a checklist grouped by area; clicking an item jumps to the matching element on the page and highlights it.",
+  unpublishedChanges:
+    "Shows a badge when the preview version was edited after the page was published, by comparing the preview and live modified dates. Preview only updates when someone activates to preview, so edits that exist only on the author server do not appear. Only runs on the live site.",
 };
 
 const tourStart = document.getElementById("tourStart");

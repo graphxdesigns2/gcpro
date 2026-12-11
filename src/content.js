@@ -32,6 +32,7 @@ const DEFAULTS = {
   linkChecker: false,
   environmentSwitcher: false,
   pageHealth: false,
+  unpublishedChanges: false,
 };
 
 /** Setting name -> class added to <html> when that setting is on. */
@@ -12017,7 +12018,8 @@ function showSavedPill(entry, snapshot) {
 
   const stackedAbove =
     (document.querySelector(".gcpro-health") ? 64 : 0) +
-    (document.querySelector(".gcpro-linkcheck") ? 48 : 0);
+    (document.querySelector(".gcpro-linkcheck") ? 48 : 0) +
+    (document.querySelector(".gcpro-unpub") ? 56 : 0);
   pill.style.bottom = `${16 + stackedAbove}px`;
 
   document.body.append(pill);
@@ -12416,6 +12418,174 @@ async function checkSavedPageOnVisit() {
   }
 }
 
+/* --------------------------------------------------- unpublished changes */
+
+/**
+ * “Unpublished changes” badge: a page whose preview copy was edited after
+ * the live page was published. The live `jcr:content.json` carries
+ * `gcLastPublished`; the preview copy of the same JSON carries the latest
+ * author edit time (`cq:lastModified`). When preview is newer, someone has
+ * work in flight that is not live yet. The true workflow state lives only
+ * on the author server, so this is a proxy: preview only updates when
+ * someone activates to preview, and author-only drafts never appear.
+ * Best-effort and silent on any fetch or parse failure.
+ */
+let unpubEnabled = false;
+let unpubDismissed = false;
+let unpubBadgeEl = null;
+let unpubInFlight = null;
+
+function parseAemDate(value) {
+  if (typeof value !== "string" || !value.trim()) return NaN;
+  const parsed = Date.parse(value);
+  if (Number.isFinite(parsed)) return parsed;
+
+  // Fallback for the AEM format ("Mon Jul 28 2025 14:41:18 GMT-0400") on
+  // engines whose Date.parse rejects it.
+  const match = value.match(
+    /(\w{3})\s+(\d{1,2})\s+(\d{4})\s+(\d{2}):(\d{2}):(\d{2})\s+GMT([+-])(\d{2})(\d{2})/
+  );
+  if (!match) return NaN;
+  const months = {
+    Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5,
+    Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11,
+  };
+  const month = months[match[1]];
+  if (month == null) return NaN;
+  const offsetMinutes =
+    (match[7] === "-" ? -1 : 1) * (Number(match[8]) * 60 + Number(match[9]));
+  return (
+    Date.UTC(
+      Number(match[3]),
+      month,
+      Number(match[2]),
+      Number(match[4]),
+      Number(match[5]),
+      Number(match[6])
+    ) -
+    offsetMinutes * 60000
+  );
+}
+
+async function fetchAemJson(url, timeoutMs = 8000) {
+  try {
+    const controller =
+      typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const response = await fetch(url, {
+        credentials: "include",
+        cache: "no-store",
+        signal: controller?.signal,
+      });
+      if (!response.ok) return null;
+      return await response.json();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  } catch {
+    return null;
+  }
+}
+
+function removeUnpubBadge() {
+  unpubBadgeEl?.remove();
+  unpubBadgeEl = null;
+}
+
+function showUnpubBadge(previewModified, livePublished, previewHref) {
+  removeUnpubBadge();
+
+  const badge = createEl("div", "gcpro-unpub");
+  badge.setAttribute("role", "status");
+  badge.title =
+    `Preview last edited ${new Date(previewModified).toLocaleString(undefined, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    })} — after the live page was published ${new Date(
+      livePublished
+    ).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
+
+  const dot = createEl("span", "gcpro-unpub-dot");
+  dot.setAttribute("aria-hidden", "true");
+  badge.append(dot, createEl("span", "gcpro-unpub-text", "Unpublished changes on preview"));
+
+  const open = createEl("button", "gcpro-saved-pill-btn", "Preview");
+  open.type = "button";
+  open.addEventListener("click", () => {
+    window.open(previewHref, "_blank", "noopener,noreferrer");
+  });
+
+  const dismiss = createEl("button", "gcpro-saved-pill-dismiss", "×");
+  dismiss.type = "button";
+  dismiss.setAttribute("aria-label", "Dismiss");
+  dismiss.addEventListener("click", () => {
+    unpubDismissed = true;
+    removeUnpubBadge();
+  });
+
+  badge.append(open, dismiss);
+
+  const stackedAbove =
+    (savedPillEl ? 56 : 0) +
+    (document.querySelector(".gcpro-health") ? 64 : 0) +
+    (document.querySelector(".gcpro-linkcheck") ? 48 : 0);
+  badge.style.bottom = `${16 + stackedAbove}px`;
+
+  document.body.append(badge);
+  unpubBadgeEl = badge;
+}
+
+function checkUnpublishedChanges() {
+  if (unpubInFlight) return unpubInFlight;
+
+  unpubInFlight = (async () => {
+    try {
+      if (!unpubEnabled || unpubDismissed) return;
+      // The preview host already shows the unpublished content.
+      if (isEnvPreviewHost(location.hostname)) return;
+      if (/\.json($|\?)/.test(location.pathname)) return;
+
+      const path = location.pathname.replace(/\.html$/i, "");
+      const live = await fetchAemJson(`${path}/jcr:content.json`);
+      if (!unpubEnabled || unpubDismissed || !live) return;
+
+      const livePublished =
+        parseAemDate(live.gcLastPublished) || parseAemDate(live["cq:lastModified"]);
+      if (!Number.isFinite(livePublished)) return;
+
+      const previewUrl = new URL(`${path}/jcr:content.json`, location.href);
+      previewUrl.hostname = ENV_PREVIEW_HOST;
+      const preview = await fetchAemJson(previewUrl.href, 10000);
+      if (!unpubEnabled || unpubDismissed || !preview) return;
+
+      const previewModified = parseAemDate(preview["cq:lastModified"]);
+      if (Number.isFinite(previewModified) && previewModified > livePublished) {
+        const pageUrl = new URL(location.href);
+        pageUrl.hostname = ENV_PREVIEW_HOST;
+        showUnpubBadge(previewModified, livePublished, pageUrl.href);
+      }
+    } catch {
+      // Best-effort: no badge beats a wrong badge.
+    } finally {
+      unpubInFlight = null;
+    }
+  })();
+
+  return unpubInFlight;
+}
+
+function applyUnpublishedChanges(enabled) {
+  unpubEnabled = Boolean(enabled);
+  if (!unpubEnabled) {
+    unpubDismissed = false;
+    removeUnpubBadge();
+    return;
+  }
+  unpubDismissed = false;
+  checkUnpublishedChanges();
+}
+
 /* ------------------------------------------------------------------ setup */
 
 function sync(settings) {
@@ -12426,6 +12596,7 @@ function sync(settings) {
   applyLinkChecker(Boolean(settings.linkChecker));
   applyEnvironmentSwitcher(Boolean(settings.environmentSwitcher));
   applyPageHealth(Boolean(settings.pageHealth));
+  applyUnpublishedChanges(Boolean(settings.unpublishedChanges));
 }
 
 async function readSettings() {

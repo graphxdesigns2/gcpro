@@ -3062,6 +3062,41 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
   color: #1a2530;
 }
 
+/* "Unpublished changes" badge: same bottom-left stack as the saved pill,
+   offset by the script when other badges are present. */
+.gcpro-unpub {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left, 0px));
+  bottom: 16px;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: min(430px, calc(100vw - 32px));
+  padding: 9px 10px 9px 12px;
+  border: 1px solid #d8b48a;
+  border-left: 4px solid #d97706;
+  border-radius: 8px;
+  background-color: #fffaf2;
+  color: #1a2530;
+  font: 13px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif;
+  box-shadow:
+    0 6px 18px -8px rgba(16, 32, 48, 0.35),
+    0 1px 2px rgba(16, 32, 48, 0.08);
+}
+
+.gcpro-unpub-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: #d97706;
+}
+
+.gcpro-unpub-text {
+  min-width: 0;
+}
+
 /* The changes panel: added, removed and modified blocks since saving. */
 .gcpro-saved-panel {
   position: fixed;
@@ -3323,7 +3358,8 @@ html body .gcpro-saved-flash {
   .gcpro-saved-pill,
   .gcpro-saved-panel,
   .gcpro-saved-ruler,
-  .gcpro-saved-removed-note {
+  .gcpro-saved-removed-note,
+  .gcpro-unpub {
     display: none !important;
   }
 }
@@ -3332,6 +3368,17 @@ html.gcpro-dark .gcpro-saved-pill {
   border-color: #8a6d1f;
   background-color: #2e2410;
   color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-unpub {
+  border-color: #8a6d1f;
+  border-left-color: #f59e0b;
+  background-color: #2e2410;
+  color: #e6edf3;
+}
+
+html.gcpro-dark .gcpro-unpub-dot {
+  background-color: #f59e0b;
 }
 
 html.gcpro-dark .gcpro-saved-pill-btn {
