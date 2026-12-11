@@ -12410,6 +12410,7 @@ async function checkSavedPageOnVisit() {
       (entry.lastStatus === "date-only" &&
         entry.dismissedModified !== snapshot.modified);
     if (undismissed) showSavedPill(entry, savedCurrentSnapshot);
+    else removeSavedPill();
   } catch {
     // Storage or hashing unavailable; checking is best-effort.
   }

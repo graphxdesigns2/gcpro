@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Example page for testing saved-page changes</title>
+<link rel="stylesheet" href="../src/content.css" />
+<style>
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: #1a2530; }
+  main { max-width: 800px; margin: 0 auto; padding: 24px 24px 80px; }
+  h1 { font-size: 2rem; }
+  p, li { line-height: 1.6; }
+  .instructions {
+    border: 1px solid #b8c4d0;
+    border-left: 4px solid #2563eb;
+    border-radius: 6px;
+    background: #eef4fc;
+    padding: 14px 18px;
+    margin: 24px 0;
+  }
+  .instructions h2 { margin-top: 0; font-size: 1.1rem; }
+  .instructions ol { margin: 0 0 12px; padding-left: 22px; }
+  .tbtn {
+    margin: 4px 6px 4px 0;
+    padding: 8px 14px;
+    border: 1px solid #2563eb;
+    border-radius: 6px;
+    background: #2563eb;
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .tbtn.secondary { background: #fff; color: #2563eb; }
+  table { border-collapse: collapse; margin: 16px 0; width: 100%; }
+  caption { text-align: left; font-weight: 700; padding: 6px 0; }
+  th { background: #1d5fa8; color: #fff; text-align: left; }
+  th, td { border: 1px solid #9db3c7; padding: 8px 10px; vertical-align: top; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Example: Safe recipe style guide notes</h1>
+
+  <section class="instructions" aria-labelledby="howTitle">
+    <h2 id="howTitle">How to test saved-page change highlighting</h2>
+    <ol>
+      <li>Click <strong>Save this page</strong> below.</li>
+      <li>Click <strong>Simulate an editor update</strong> — this changes one paragraph, rewrites a
+        table cell, adds a paragraph and a list item, and deletes a paragraph.</li>
+      <li>Click <strong>Recheck for changes</strong> — the “page changed” pill appears.</li>
+      <li>Click <strong>View changes</strong> in the pill. Added blocks wash green and modified
+        blocks amber on the page itself, removed content gets a dashed note where it used to sit,
+        and dots appear along the right edge at each change’s place in the page.</li>
+      <li>Try clicking a dot, or a panel entry, to jump to that change. Closing the panel
+        removes every mark.</li>
+      <li><strong>Undo simulated edits</strong> restores the page; recheck again and the pill
+        stays away.</li>
+    </ol>
+    <button type="button" class="tbtn" id="saveBtn">Save this page</button>
+    <button type="button" class="tbtn secondary" id="mutateBtn">Simulate an editor update</button>
+    <button type="button" class="tbtn secondary" id="undoBtn">Undo simulated edits</button>
+    <button type="button" class="tbtn secondary" id="recheckBtn">Recheck for changes</button>
+  </section>
+
+  <h2>Style guide food safety tips</h2>
+  <p>This section provides concise wording for the food safety tips. It breaks them down into
+     the four key areas: clean, separate, cook and chill, and describes the situations in which
+     to use them.</p>
+
+  <h3>Clean: Wash hands and surfaces often</h3>
+  <p id="demo-temp">Wash hands with soap and warm water for at least 20 seconds. Cook poultry
+     until the internal temperature reaches seventy-four degrees Celsius on a digital food
+     thermometer, and check the thickest part of the meat.</p>
+  <p id="demo-anchor">Rinse fresh vegetables and fruit under cool running water just before
+     eating, even if you plan to peel them. Separate raw meat from cooked food by using clean
+     cutting boards and utensils whenever you move between tasks.</p>
+  <p>Next paragraph that stays exactly as it is, so you can see unchanged content beside the
+     highlighted changes further down the page while you scroll around.</p>
+
+  <h3>Messages for recipes</h3>
+  <div class="table-responsive">
+    <table>
+      <caption>Cook: Cook food to proper temperatures and check to be sure</caption>
+      <thead>
+        <tr><th>Message for recipe</th><th>When and how do I use this message?</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Cook until internal temperature reaches 74°C on a digital food thermometer.</strong></td>
+          <td><ul>
+            <li id="demo-cell">fill in the blanks referring to the safe cooking temperatures chart</li>
+            <li>this is a great message for everyone, especially those who are just learning to cook</li>
+          </ul></td>
+        </tr>
+        <tr>
+          <td><strong>Keep hot food hot at or above 60°C before serving.</strong></td>
+          <td><ul>
+            <li>include this message when preparing food in advance</li>
+          </ul></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p id="demo-remove">This paragraph exists only in the saved version. When the simulated edit
+     runs, an editor deletes it — opening View changes should show a dashed “Removed paragraph”
+     note right about here, where the following content now begins.</p>
+  <p>Chill leftovers within two hours in shallow containers so they cool quickly and safely in
+     the refrigerator. Store raw meat on the bottom shelf so nothing drips onto ready-to-eat foods.</p>
+
+  <h3>How to use the safe recipe style guide</h3>
+  <ul id="demo-list">
+    <li>Choose the specific food safety tips that work for you and your recipe.</li>
+    <li>Start every recipe with the instruction to wash hands with soap and warm water.</li>
+    <li>Add food safety tips to your new recipes and adapt your existing recipes.</li>
+  </ul>
+
+  <h3>Background reading while you scroll</h3>
+  <p>Long filler paragraph one: foodborne illness affects millions of people in Canada each year,
+     and most of it is preventable with proper food handling at home, at the store, and in the
+     kitchen where meals are prepared for family and friends every day.</p>
+  <p>Long filler paragraph two: consumers are more likely to follow food safety instructions when
+     they are incorporated directly into recipes, which is why this style guide provides ready-made
+     wording that blog posts, articles, and cookbooks can adapt to their own voice and audience.</p>
+  <p>Long filler paragraph three: the guide is voluntary and flexible. Use the messages whole when
+     they fit, shorten them when space is tight, and always keep the temperatures and times exact,
+     because those numbers are the safety-critical part of every tip on this page.</p>
+  <p>Long filler paragraph four: wash countertops, cutting boards, and knives after preparing raw
+     meat, poultry, fish, seafood, or eggs, and put everything away in a clean, dry place where
+     the next cook can find it quickly when the busy dinner hour arrives.</p>
+  <p>Long filler paragraph five: when in doubt, throw it out remains the safest advice for food
+     that has sat at room temperature for more than two hours, no matter how good it still smells
+     or how expensive it was when it was bought at the market last week.</p>
+  <p>Long filler paragraph six: thaw frozen food in the refrigerator overnight instead of on the
+     counter, because harmful bacteria multiply quickly at room temperature while the centre of
+     the food is still frozen solid and hours from being ready to cook safely.</p>
+  <p>Long filler paragraph seven: a digital food thermometer is the only reliable way to know
+     whether meat has reached a safe internal temperature, since colour and texture are not
+     dependable indicators of doneness for poultry, burgers, ground meats, or leftovers.</p>
+  <p>Long filler paragraph eight: keep cold food cold and hot food hot while serving, using
+     warming trays, ice trays, and insulated bags, and return perishable leftovers to the
+     refrigerator promptly once the meal ends and cleanup begins in earnest.</p>
+</main>
+
+<script src="../demo/mock.js"></script>
+<script src="../src/content.js"></script>
+<script>
+  // Test-only wiring: drive the real saved-page functions from the buttons,
+  // and remember the pre-edit DOM so the simulated update can be undone.
+  const tempParagraph = document.getElementById("demo-temp");
+  const originalTempText = tempParagraph.textContent;
+  const removedParagraph = document.getElementById("demo-remove");
+  const removedNext = removedParagraph.nextElementSibling;
+  const anchorParagraph = document.getElementById("demo-anchor");
+  const cellItem = document.getElementById("demo-cell");
+  const originalCellText = cellItem.textContent;
+  const list = document.getElementById("demo-list");
+  let addedParagraph = null;
+  let addedItem = null;
+  let mutated = false;
+
+  document.getElementById("saveBtn").addEventListener("click", () => {
+    toggleSavedPage();
+  });
+
+  document.getElementById("recheckBtn").addEventListener("click", () => {
+    checkSavedPageOnVisit();
+  });
+
+  document.getElementById("mutateBtn").addEventListener("click", () => {
+    if (mutated) return;
+    mutated = true;
+
+    tempParagraph.textContent = originalTempText.replace(
+      "seventy-four degrees Celsius",
+      "eighty degrees Celsius"
+    );
+    cellItem.textContent =
+      "fill in the blanks referring to the safe cooking temperatures chart before writing the recipe";
+
+    addedParagraph = document.createElement("p");
+    addedParagraph.textContent =
+      "Editor's note added after saving: marinate meat in the refrigerator, never on the counter, and discard used marinade.";
+    anchorParagraph.after(addedParagraph);
+
+    addedItem = document.createElement("li");
+    addedItem.textContent = "Editor-added tip: wash the thermometer probe before and after each use.";
+    list.append(addedItem);
+
+    removedParagraph.remove();
+  });
+
+  document.getElementById("undoBtn").addEventListener("click", () => {
+    if (!mutated) return;
+    mutated = false;
+
+    tempParagraph.textContent = originalTempText;
+    cellItem.textContent = originalCellText;
+    addedParagraph?.remove();
+    addedParagraph = null;
+    addedItem?.remove();
+    addedItem = null;
+    removedNext.before(removedParagraph);
+  });
+</script>
+</body>
+</html>
