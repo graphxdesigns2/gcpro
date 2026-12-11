@@ -204,7 +204,7 @@ if (!signedFile) throw new Error(`No signed .xpi found in ${artifactsDir}.`);
 
 const hash = createHash("sha512")
   .update(readFileSync(signedFile.path))
-  .digest("base64");
+  .digest("hex");
 const updateFileName = `gcpro-${version}.xpi`;
 mkdirSync(pagesReleasesDir, { recursive: true });
 copyFileSync(signedFile.path, path.join(pagesReleasesDir, updateFileName));
@@ -221,10 +221,12 @@ writeFileSync(
             {
               version,
               update_link: updateLink,
-              // Firefox splits update_hash on ":" and treats the left side
-              // as the crypto algorithm name; "sha512=<hash>" makes it try
-              // to init a hash algorithm literally named "sha512=<hash>"
-              // and the install aborts before it starts.
+              // Firefox splits update_hash on ":" and compares the data
+              // against the lowercase hex digest it computes for the file,
+              // so the separator must be ":" and the hash must be hex, not
+              // base64: "sha512=<base64>" makes it try to init a hash
+              // algorithm literally named "sha512=<hash>" and the install
+              // aborts before it starts.
               update_hash: `sha512:${hash}`,
             },
           ],
