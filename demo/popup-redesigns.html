@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GCPro popup redesigns — clickable demo</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #e8edf2;
+    color: #0f172a;
+    font: 14px/1.5 "Segoe UI", system-ui, sans-serif;
+  }
+  .page { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+  .page h1 { font-size: 24px; margin: 0 0 6px; }
+  .page .intro { color: #475569; margin: 0 0 22px; max-width: 720px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    gap: 22px;
+    align-items: start;
+  }
+  .mock h2 { font-size: 16px; margin: 0 0 4px; }
+  .mock .desc { color: #475569; font-size: 13px; margin: 0 0 10px; }
+
+  /* ---- popup chrome (shared) ---- */
+  .pop {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    background: #f1f5f9;
+    border: 1px solid #dfe6ef;
+    border-radius: 14px;
+    padding: 14px 16px 12px;
+    font-size: 13px;
+    box-shadow: 0 14px 30px -14px rgba(15, 23, 42, 0.35);
+  }
+  .pop-body { max-height: 520px; overflow-y: auto; padding-right: 2px; }
+  .head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .mark {
+    flex: none; width: 32px; height: 32px; border-radius: 8px;
+    background: #2563eb; color: #fff; display: flex; align-items: center;
+    justify-content: center; font-weight: 800; font-size: 16px;
+  }
+  .head .who { flex: 1; min-width: 0; }
+  .head .who b { font-size: 15px; }
+  .head .who small { display: block; color: #475569; font-size: 11px; }
+  .hbtn {
+    flex: none; width: 30px; height: 30px; border: 1px solid #dfe6ef;
+    border-radius: 8px; background: #fff; color: #52627a; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .hbtn:hover { background: #eef3f8; }
+  .hbtn.on { color: #b45309; border-color: #e7c46a; background: #fff9e8; }
+  .hbtn svg, .ic svg, .act svg, .rail svg {
+    fill: none; stroke: currentColor; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  .hbtn svg { width: 16px; height: 16px; }
+  .hbtn.spinning svg { animation: spin 0.6s linear; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .envpill {
+    flex: none; display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10.5px; font-weight: 700; color: #15803d;
+    background: #e7f6ec; border: 1px solid #bfe3cc;
+    border-radius: 999px; padding: 3px 9px;
+  }
+  .envpill i { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; }
+
+  .stats { display: flex; gap: 8px; margin-bottom: 10px; }
+  .stat {
+    flex: 1; background: #fff; border: 1px solid #dfe6ef; border-radius: 10px;
+    padding: 8px 10px; text-align: center;
+  }
+  .stat b { display: block; font-size: 17px; }
+  .stat span { color: #475569; font-size: 10.5px; }
+  .stat.amber b { color: #b45309; }
+
+  .hero {
+    background: #1e3a5f; color: #f8fafc; border-radius: 10px;
+    padding: 12px 14px; margin-bottom: 10px;
+  }
+  .hero .eye {
+    font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #aabacd;
+  }
+  .hero h3 { margin: 2px 0 4px; font-size: 15px; }
+  .hero p { margin: 0 0 10px; color: #aabacd; font-size: 11.5px; }
+  .hero .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #2563eb; color: #fff; border: 0; border-radius: 7px;
+    padding: 6px 12px; font-weight: 600; font-size: 12px; cursor: pointer;
+    font-family: inherit;
+  }
+  .hero .btn:hover { background: #1d4ed8; }
+  .hero-row { display: flex; align-items: center; gap: 12px; }
+  .hero-row .grow { flex: 1; min-width: 0; }
+
+  .sect {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.07em;
+    text-transform: uppercase; color: #475569;
+    margin: 12px 2px 5px; display: flex; justify-content: space-between;
+  }
+  .list { background: #fff; border: 1px solid #dfe6ef; border-radius: 10px; overflow: hidden; }
+  .row {
+    display: flex; align-items: center; gap: 9px;
+    padding: 7px 10px; border-bottom: 1px solid #eef2f6;
+  }
+  .row:last-child { border-bottom: 0; }
+  .row:hover { background: rgba(37, 99, 235, 0.05); }
+  .ic {
+    flex: none; width: 26px; height: 26px; border-radius: 7px;
+    background: #e3ecfb; color: #2563eb;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ic svg { width: 15px; height: 15px; }
+  .row .nm { flex: 1; min-width: 0; }
+  .beta {
+    font-size: 9px; font-weight: 700; color: #6d4a00; background: #fff9e8;
+    border: 1px solid #e7c46a; border-radius: 4px; padding: 1px 5px;
+    vertical-align: 2px; margin-left: 5px;
+  }
+  .sw {
+    flex: none; width: 30px; height: 17px; border-radius: 999px;
+    background: #c3cedc; border: 0; padding: 0; position: relative; cursor: pointer;
+  }
+  .sw i {
+    position: absolute; top: 2px; left: 2px; width: 13px; height: 13px;
+    border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25);
+    transition: left 0.15s;
+  }
+  .sw.on { background: #2563eb; }
+  .sw.on i { left: 15px; }
+
+  .saved {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    background: #fff; border: 1px solid #dfe6ef; border-radius: 10px;
+    padding: 8px 10px; margin-top: 10px; cursor: pointer;
+    font-family: inherit; font-size: 13px; color: #0f172a; text-align: left;
+  }
+  .saved:hover { background: #eef3f8; }
+  .saved .sd { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #16a34a; }
+  .sd.amber { background: #d97706; }
+  .saved small { color: #475569; display: block; }
+  .saved b { font-size: 12.5px; }
+  .saved-list { display: none; margin-top: 8px; }
+  .saved-list.open { display: block; }
+  .saved-list .row { cursor: pointer; }
+  .saved-list .row small { display: block; color: #475569; }
+
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .tile {
+    background: #fff; border: 1px solid #dfe6ef; border-radius: 10px;
+    padding: 9px; min-height: 68px; display: flex; flex-direction: column; gap: 5px;
+  }
+  .tile .ic { width: 24px; height: 24px; }
+  .tile .tn { font-size: 11px; font-weight: 600; line-height: 1.3; flex: 1; }
+  .tile .sw { align-self: flex-end; }
+
+  .railwrap { display: flex; gap: 10px; }
+  .rail {
+    flex: none; width: 44px; background: #1e3a5f; border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 10px 0; gap: 6px; color: #aabacd;
+  }
+  .rail button {
+    width: 30px; height: 30px; border-radius: 8px; border: 0; background: transparent;
+    color: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    padding: 0;
+  }
+  .rail button.act { background: #2563eb; color: #fff; }
+  .rail svg { width: 16px; height: 16px; }
+  .railbody { flex: 1; min-width: 0; }
+
+  .acts { display: flex; gap: 8px; margin-bottom: 10px; }
+  .act {
+    flex: 1; background: #fff; border: 1px solid #dfe6ef; border-radius: 10px;
+    padding: 8px 6px; text-align: center; color: #0f172a; font-weight: 600;
+    font-size: 11.5px; cursor: pointer; font-family: inherit;
+  }
+  .act:hover { background: #eef3f8; }
+  .act svg { display: block; margin: 0 auto 4px; width: 16px; height: 16px; stroke: #2563eb; }
+  .act small { display: block; color: #475569; font-weight: 400; font-size: 10px; }
+  .act.saved { border-color: #e7c46a; background: #fff9e8; }
+  .act.saved svg { stroke: #b45309; }
+
+  .checks { display: flex; gap: 8px; }
+  .check {
+    flex: 1; background: #fff; border: 1px solid #dfe6ef; border-left: 3px solid #2563eb;
+    border-radius: 10px; padding: 9px 10px; min-height: 74px;
+  }
+  .check b { font-size: 12px; }
+  .check p { margin: 3px 0 7px; color: #475569; font-size: 11px; line-height: 1.35; }
+  .check .sw { float: right; }
+
+  .toast {
+    position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+    background: #26374a; color: #fff; font-size: 12px; font-weight: 600;
+    border-radius: 8px; padding: 7px 12px; box-shadow: 0 8px 20px -8px rgba(0,0,0,.5);
+    opacity: 0; pointer-events: none; transition: opacity 0.2s; max-width: 90%;
+    text-align: center;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>GCPro popup — five dashboard directions</h1>
+  <p class="intro">
+    Every design below is live: flip switches, click the header buttons, expand the saved
+    strip. Each popup keeps its own state, and nothing here touches your real GCPro settings.
+    Section labels, counts, and copy mirror the current popup.
+  </p>
+  <div class="grid" id="grid"></div>
+</div>
+
+<script>
+  const ICONS = {
+    moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>',
+    date: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    note: '<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+    up: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+    env: '<path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>',
+    sync: '<path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/>',
+    broken: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/><path d="M4 4l16 16"/>',
+    health: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+    bookmark: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/>',
+    reload: '<path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/>',
+    book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15Z"/>',
+    home: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+    cols: '<rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/>',
+    tools: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/>',
+  };
+  const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+
+  const FEATURES = [
+    { id: "dark", name: "Dark theme", group: "reading", beta: true, on: true },
+    { id: "date", name: "Date modified at top", group: "reading" },
+    { id: "note", name: "Red footnotes", group: "reading" },
+    { id: "link", name: "Copy anchor links", group: "reading", on: true },
+    { id: "up", name: "Back to top", group: "reading" },
+    { id: "env", name: "Environment switcher", group: "tools" },
+    { id: "sync", name: "Live / preview sync", group: "checks", beta: true, on: true },
+    { id: "broken", name: "Broken link checker", group: "checks", beta: true },
+    { id: "health", name: "Page health", group: "checks", beta: true },
+  ];
+  const SAVED = [
+    { title: "Safe recipe style guide", status: "Changed · saved Dec 10", tone: "amber" },
+    { title: "Food safety tips", status: "Unchanged", tone: "" },
+    { title: "Recipes using style guide tips", status: "Unchanged", tone: "" },
+  ];
+
+  const sw = (on) =>
+    `<button type="button" class="sw${on ? " on" : ""}" role="switch" aria-checked="${Boolean(on)}" data-switch aria-label="toggle"><i></i></button>`;
+  const beta = (f) => (f.beta ? '<span class="beta">BETA</span>' : "");
+  const row = (f) =>
+    `<div class="row"><span class="ic">${icon(f.id)}</span><span class="nm">${f.name}${beta(f)}</span>${sw(f.on)}</div>`;
+  const tile = (f) =>
+    `<div class="tile"><span class="ic">${icon(f.id)}</span><span class="tn">${f.name}${beta(f)}</span>${sw(f.on)}</div>`;
+  const listOf = (features) => `<div class="list">${features.map(row).join("")}</div>`;
+  const byGroup = (g) => FEATURES.filter((f) => f.group === g);
+
+  const head = (extra = "") => `
+    <div class="head">
+      <div class="mark">G</div>
+      <div class="who"><b>GCPro</b><small>v0.4.7 · by Angelo Destro</small></div>
+      ${extra}
+      <button type="button" class="hbtn" data-action="save" aria-pressed="false" aria-label="Save this page" title="Save this page">${icon("bookmark")}</button>
+      <button type="button" class="hbtn" data-action="reload" aria-label="Reload bypassing cache" title="Reload bypassing cache">${icon("reload")}</button>
+      <button type="button" class="hbtn" data-action="tour" aria-label="Take a tour" title="Take a tour">${icon("book")}</button>
+    </div>`;
+
+  const hero = () => `
+    <div class="hero">
+      <div class="eye">Bilingual view</div>
+      <h3>Compare EN / FR</h3>
+      <p>Open the page you’re on and its other language version side by side.</p>
+      <button type="button" class="btn" data-action="compare">Compare pages ›</button>
+    </div>`;
+
+  const savedStrip = () => `
+    <button type="button" class="saved" data-action="saved-toggle">
+      <span class="sd amber"></span>
+      <span style="flex:1"><b>Saved pages</b><small>3 saved · 1 changed</small></span>
+      <span>›</span>
+    </button>
+    <div class="saved-list" data-saved-list>
+      <div class="list">
+        ${SAVED.map(
+          (s) => `<div class="row"><span class="sd ${s.tone}"></span><span class="nm">${s.title}<small>${s.status}</small></span><span>›</span></div>`
+        ).join("")}
+      </div>
+    </div>`;
+
+  const designs = [
+    {
+      key: "A",
+      title: "A · Stats bar + grouped lists",
+      desc: "Summary tiles up top, enhancements grouped by job (reading / checks & sync).",
+      html: `
+        ${head()}
+        <div class="stats">
+          <div class="stat"><b data-count>3</b><span>Active</span></div>
+          <div class="stat"><b>3</b><span>Saved pages</span></div>
+          <div class="stat amber"><b>1</b><span>Changed</span></div>
+        </div>
+        ${hero()}
+        <div class="sect"><span>Reading</span></div>
+        ${listOf(byGroup("reading"))}
+        <div class="sect"><span>Checks &amp; sync</span></div>
+        ${listOf([...byGroup("tools"), ...byGroup("checks")])}
+        ${savedStrip()}`,
+    },
+    {
+      key: "B",
+      title: "B · Tile grid",
+      desc: "Every enhancement as a card — all nine visible at once, no scrolling.",
+      html: `
+        ${head()}
+        ${hero()}
+        <div class="sect"><span>Enhancements</span><span><b data-count>3</b> of 9 on</span></div>
+        <div class="tiles">${FEATURES.map(tile).join("")}</div>
+        ${savedStrip()}`,
+    },
+    {
+      key: "C",
+      title: "C · Icon rail",
+      desc: "App-style left rail (Home / Compare / Reading / Tools / Saved / Tour). Try the rail buttons.",
+      html: `
+        <div class="railwrap">
+          <div class="rail">
+            <button type="button" class="act" data-rail="home" aria-label="Home">${icon("home")}</button>
+            <button type="button" data-rail="compare" aria-label="Compare">${icon("cols")}</button>
+            <button type="button" data-rail="reading" aria-label="Reading">${icon("moon")}</button>
+            <button type="button" data-rail="tools" aria-label="Tools and checks">${icon("tools")}</button>
+            <button type="button" data-rail="saved" aria-label="Saved pages">${icon("bookmark")}</button>
+            <button type="button" data-rail="tour" aria-label="Tour" style="margin-top:auto">${icon("book")}</button>
+          </div>
+          <div class="railbody">
+            <div data-panel="home">
+              <div class="head">
+                <div class="who" style="flex:1"><b data-panel-title>Enhancements</b><small>Home · <span data-count>3</span> active</small></div>
+                <span class="envpill"><i></i>LIVE</span>
+              </div>
+              <div class="hero" style="margin-bottom:8px">
+                <div class="eye">Bilingual view</div>
+                <h3 style="font-size:13.5px">Compare EN / FR</h3>
+                <button type="button" class="btn" data-action="compare">Compare pages ›</button>
+              </div>
+              ${listOf(FEATURES.slice(0, 5))}
+              <div class="sect"><span>Checks &amp; sync</span></div>
+              ${listOf(FEATURES.slice(5))}
+            </div>
+            <div data-panel="saved" hidden>
+              <div class="head"><div class="who" style="flex:1"><b>Saved pages</b><small>3 saved · Beta</small></div></div>
+              ${SAVED.map(
+                (s) => `<div class="row" style="background:#fff;border:1px solid #dfe6ef;border-radius:10px;margin-bottom:8px"><span class="sd ${s.tone}"></span><span class="nm">${s.title}<small style="display:block;color:#475569">${s.status}</small></span><span>›</span></div>`
+              ).join("")}
+            </div>
+            <div data-panel="reading" hidden>
+              <div class="head"><div class="who" style="flex:1"><b>Reading</b><small>Comfort &amp; clarity</small></div></div>
+              ${listOf(byGroup("reading"))}
+            </div>
+            <div data-panel="tools" hidden>
+              <div class="head"><div class="who" style="flex:1"><b>Tools &amp; checks</b><small>Reviewing aids</small></div></div>
+              ${listOf([...byGroup("tools"), ...byGroup("checks")])}
+            </div>
+          </div>
+        </div>`,
+    },
+    {
+      key: "D",
+      title: "D · Polished current layout",
+      desc: "Closest to today: slim hero, env pill in header, saved pages as status rows. Lowest risk.",
+      html: `
+        ${head('<span class="envpill"><i></i>LIVE</span>')}
+        <div class="hero hero-row">
+          <div class="grow">
+            <div class="eye">Bilingual view</div>
+            <h3 style="font-size:14px;margin:2px 0 2px">Compare EN / FR</h3>
+            <p style="margin:0">Side by side, with differences listed.</p>
+          </div>
+          <button type="button" class="btn" data-action="compare">Compare ›</button>
+        </div>
+        <div class="sect"><span>Enhancements</span><span>● <span data-count>3</span> active</span></div>
+        ${listOf(FEATURES)}
+        <div class="sect"><span>Saved pages · Beta</span><span>3 pages</span></div>
+        <div class="list">
+          ${SAVED.map(
+            (s) => `<div class="row"><span class="sd ${s.tone}"></span><span class="nm">${s.title}<small style="display:block;color:#475569">${s.status}</small></span><span>›</span></div>`
+          ).join("")}
+        </div>`,
+    },
+    {
+      key: "E",
+      title: "E · Actions first",
+      desc: "Save / Reload / Tour become labeled buttons; checks get their own cards.",
+      html: `
+        <div class="head"><div class="mark">G</div><div class="who"><b>GCPro</b><small>v0.4.7 · by Angelo Destro</small></div></div>
+        <div class="acts">
+          <button type="button" class="act" data-action="save" aria-pressed="false">${icon("bookmark")}Save page<small data-save-state>not saved</small></button>
+          <button type="button" class="act" data-action="reload">${icon("reload")}Reload<small>bypass cache</small></button>
+          <button type="button" class="act" data-action="tour">${icon("book")}Tour<small>take the tour</small></button>
+        </div>
+        ${hero()}
+        <div class="sect"><span>Checks</span><span><span data-count>3</span> active overall</span></div>
+        <div class="checks">
+          <div class="check"><b>Broken links<span class="beta">BETA</span></b><p>Flags links that no longer resolve.</p>${sw(false)}</div>
+          <div class="check"><b>Page health<span class="beta">BETA</span></b><p>Grades metadata, structure, accessibility.</p>${sw(false)}</div>
+        </div>
+        <div class="sect"><span>Reading &amp; sync</span></div>
+        ${listOf([...byGroup("reading").slice(0, 3), ...byGroup("tools"), ...byGroup("checks").slice(0, 1)])}
+        <div class="more" style="background:none;padding:6px 2px;text-align:left">+ 3 more below</div>
+        ${savedStrip()}`,
+    },
+  ];
+
+  const grid = document.getElementById("grid");
+  for (const design of designs) {
+    const wrap = document.createElement("section");
+    wrap.className = "mock";
+    wrap.dataset.design = design.key;
+    wrap.innerHTML = `
+      <h2>${design.title}</h2>
+      <p class="desc">${design.desc}</p>
+      <div class="pop">
+        <div class="pop-body">${design.html}</div>
+        <div class="toast" role="status"></div>
+      </div>`;
+    grid.append(wrap);
+
+    const pop = wrap.querySelector(".pop");
+    const toast = pop.querySelector(".toast");
+    let toastTimer = null;
+    const showToast = (text) => {
+      toast.textContent = text;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
+    };
+    const refreshCount = () => {
+      const n = pop.querySelectorAll('[data-switch][aria-checked="true"]').length;
+      pop.querySelectorAll("[data-count]").forEach((el) => (el.textContent = n));
+    };
+
+    pop.querySelectorAll("[data-switch]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const on = btn.getAttribute("aria-checked") !== "true";
+        btn.setAttribute("aria-checked", String(on));
+        btn.classList.toggle("on", on);
+        refreshCount();
+      });
+    });
+
+    pop.querySelectorAll("[data-action]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const action = btn.getAttribute("data-action");
+        if (action === "save") {
+          const pressed = btn.getAttribute("aria-pressed") !== "true";
+          btn.setAttribute("aria-pressed", String(pressed));
+          btn.classList.toggle("on", pressed);
+          const sub = btn.querySelector("[data-save-state]");
+          if (sub) sub.textContent = pressed ? "Saved ✓" : "not saved";
+          showToast(pressed ? "Page saved (demo)" : "Removed from saved (demo)");
+        } else if (action === "reload") {
+          btn.classList.add("spinning");
+          setTimeout(() => btn.classList.remove("spinning"), 650);
+          showToast("Reloading bypassing cache… (demo)");
+        } else if (action === "tour") {
+          showToast("Tour would start here (demo)");
+        } else if (action === "compare") {
+          showToast("Compare EN / FR would open here (demo)");
+        } else if (action === "saved-toggle") {
+          pop.querySelector("[data-saved-list]")?.classList.toggle("open");
+        }
+      });
+    });
+
+    pop.querySelectorAll("[data-rail]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-rail");
+        if (target === "compare") {
+          showToast("Compare EN / FR would open here (demo)");
+          return;
+        }
+        if (target === "tour") {
+          showToast("Tour would start here (demo)");
+          return;
+        }
+        pop.querySelectorAll("[data-rail]").forEach((b) => b.classList.toggle("act", b === btn));
+        pop.querySelectorAll("[data-panel]").forEach((panel) => {
+          panel.hidden = panel.getAttribute("data-panel") !== target;
+        });
+      });
+    });
+
+    refreshCount();
+  }
+</script>
+</body>
+</html>
