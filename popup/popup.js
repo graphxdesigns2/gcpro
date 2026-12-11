@@ -197,16 +197,6 @@ async function renderSavedPages() {
     const row = document.createElement("li");
     row.className = "saved-row";
 
-    const dot = document.createElement("span");
-    dot.className = `saved-dot${
-      entry.lastStatus === "changed"
-        ? " is-changed"
-        : entry.lastStatus === "date-only"
-          ? " is-dateonly"
-          : ""
-    }`;
-    dot.setAttribute("aria-hidden", "true");
-
     const main = document.createElement("span");
     main.className = "saved-main";
     const title = document.createElement("span");
@@ -252,7 +242,7 @@ async function renderSavedPages() {
       await refreshSaveButton();
     });
 
-    row.append(dot, main, open, remove);
+    row.append(main, open, remove);
     savedList.append(row);
   }
 
@@ -274,25 +264,6 @@ async function refreshSaveButton() {
     /^https?:\/\/(?:(?:[a-z0-9-]+\.)*canada\.ca|canada-preview\.adobecqms\.net)(?::\d+)?\//i.test(
       url
     );
-
-  const envPill = document.getElementById("envPill");
-  if (envPill) {
-    let host = "";
-    try {
-      host = new URL(url).hostname;
-    } catch {
-      host = "";
-    }
-    const isPreview = host === "canada-preview.adobecqms.net";
-    const isLive = /(^|\.)canada\.ca$/.test(host);
-    envPill.hidden = !isPreview && !isLive;
-    envPill.classList.toggle("is-preview", isPreview);
-    const envText = envPill.querySelector("#envPillText");
-    if (envText) envText.textContent = isPreview ? "PREVIEW" : "LIVE";
-    envPill.title = isPreview
-      ? "You are viewing the preview (unpublished) version"
-      : "You are viewing the live site";
-  }
   savePageButton.disabled = !supported;
   if (!supported) {
     savePageButton.setAttribute("aria-pressed", "false");

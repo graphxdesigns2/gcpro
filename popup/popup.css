@@ -177,46 +177,6 @@ svg.icon {
   font-size: 11px;
 }
 
-/* Current-environment pill in the header: green on the live site, amber
-   on preview. Hidden off Canada.ca pages (the script unhides it). */
-.env-pill {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border: 1px solid #bfe3cc;
-  border-radius: 999px;
-  background: #e7f6ec;
-  color: #15803d;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-
-.env-pill i {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #16a34a;
-}
-
-.env-pill.is-preview {
-  border-color: var(--warn-line);
-  background: var(--warn-bg);
-  color: var(--warn-text);
-}
-
-.env-pill.is-preview i {
-  background: #d97706;
-}
-
-.env-pill[hidden] {
-  display: none;
-}
-
 .count-plain {
   display: inline-flex;
   align-items: center;
@@ -239,20 +199,23 @@ svg.icon {
 
 .hero {
   position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
   overflow: hidden;
-  padding: 10px 14px;
+  padding: 12px 15px 11px;
   border-radius: 14px;
   background: var(--hero);
   color: var(--hero-text);
 }
 
-.hero-text {
-  flex: 1;
-  min-width: 0;
+.hero-leaf {
+  position: absolute;
+  right: -16px;
+  bottom: -22px;
+  width: 132px;
+  height: 132px;
+  opacity: 0.14;
+  filter: brightness(0) invert(1);
+  transform: rotate(-8deg);
+  pointer-events: none;
 }
 
 .eyebrow {
@@ -266,13 +229,13 @@ svg.icon {
 
 .hero h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
 .hero p {
-  margin: 2px 0 0;
+  margin: 3px 0 9px;
   max-width: 100%;
   color: var(--hero-muted);
   font-size: 11px;
@@ -280,10 +243,12 @@ svg.icon {
   text-wrap: balance;
 }
 
-/* Beta tag rides inline in the eyebrow line of the slim hero. */
+/* Card-level Beta tag, out of the eyebrow's reading line. */
 .hero-tag {
-  margin-left: 5px;
-  vertical-align: 1px;
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 1;
 }
 
 .hero-btn {
@@ -329,8 +294,7 @@ svg.icon {
 }
 
 .hero .compare-error {
-  flex-basis: 100%;
-  margin: 2px 0 0;
+  margin: 8px 0 0;
   max-width: none;
   color: var(--hero-error);
   font-size: 10.5px;
@@ -469,11 +433,10 @@ svg.icon {
   flex: none;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  background: var(--blue-soft);
-  color: var(--blue);
+  width: 20px;
+  height: 20px;
+  color: var(--icon);
+  opacity: 0.8;
   transition: color 140ms ease;
 }
 
@@ -634,26 +597,6 @@ svg.icon {
   border-top: 0;
 }
 
-.saved-row:hover {
-  background: var(--row-hover);
-}
-
-.saved-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #16a34a;
-}
-
-.saved-dot.is-changed {
-  background: #d97706;
-}
-
-.saved-dot.is-dateonly {
-  background: #eab308;
-}
-
 .saved-main {
   flex: 1;
   min-width: 0;
@@ -686,38 +629,6 @@ svg.icon {
 @media (prefers-color-scheme: dark) {
   .saved-meta.is-changed {
     color: #f0c36a;
-  }
-
-  .env-pill {
-    border-color: #1e4630;
-    background: #12291a;
-    color: #4ade80;
-  }
-
-  .env-pill i {
-    background: #22c55e;
-  }
-
-  .env-pill.is-preview {
-    border-color: var(--warn-line);
-    background: var(--warn-bg);
-    color: var(--warn-text);
-  }
-
-  .env-pill.is-preview i {
-    background: #f59e0b;
-  }
-
-  .saved-dot {
-    background: #22c55e;
-  }
-
-  .saved-dot.is-changed {
-    background: #f59e0b;
-  }
-
-  .saved-dot.is-dateonly {
-    background: #facc15;
   }
 }
 
