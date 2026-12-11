@@ -433,10 +433,11 @@ svg.icon {
   flex: none;
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
-  color: var(--icon);
-  opacity: 0.8;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--blue-soft);
+  color: var(--blue);
   transition: color 140ms ease;
 }
 
