@@ -225,13 +225,14 @@ svg.icon {
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #dbeafe;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
 }
 
 .hero-ic svg {
-  width: 15px;
-  height: 15px;
+  width: 17px;
+  height: 17px;
+  stroke-width: 2;
 }
 
 .hero-text {
