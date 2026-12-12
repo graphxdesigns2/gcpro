@@ -5417,13 +5417,15 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
     once: "1", twice: "2",
     deux: "2", trois: "3", quatre: "4", cinq: "5", sept: "7",
     huit: "8", neuf: "9", dix: "10",
-    // Idiomatic French "l'un/l'une des ..." is the counterpart of English
-    // "one of the ..."; bare un/une is left out because it is also the
-    // ordinary indefinite article.
-    "l'un": "1", "l'une": "1", "l’un": "1", "l’une": "1",
+    // French un/une/l'un/l'une are left out entirely: they are usually the
+    // indefinite article or a partitive pronoun ("l'un de ces symptômes"
+    // = "any of these symptoms"), not a counted quantity. English "one"
+    // is likewise skipped in the pattern below when partitive ("one of
+    // the most effective ..."), so idiomatic phrasing on either side is
+    // not reported as a differing number.
   };
   const numberPattern =
-    /\d[\d,]*(?:\.\d+)?|l['’]une?\b|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|once|twice|deux|trois|quatre|cinq|sept|huit|neuf|dix)\b/gi;
+    /\d[\d,]*(?:\.\d+)?|\bone\b(?!\s+of\b)|\b(?:zero|two|three|four|five|six|seven|eight|nine|ten|once|twice|deux|trois|quatre|cinq|sept|huit|neuf|dix)\b/gi;
   const numberTokens = (text) =>
     (String(text || "").toLowerCase().match(numberPattern) || []).map(
       (token) => ({
@@ -5473,7 +5475,9 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
   };
   const listValues = (values) => formatValues(values).join(", ") || "none";
   const extraPhrase = (values) =>
-    values.length ? `extra numbers: ${listValues(values)}` : "no extra numbers";
+    values.length
+      ? `unmatched numbers: ${listValues(values)}`
+      : "no unmatched numbers";
 
   const currentOnly = [];
   const otherOnly = [];
@@ -5542,7 +5546,7 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
   if (!mismatched) return differences;
 
   const describeExtra = (count) =>
-    `${count} extra number${count === 1 ? "" : "s"}`;
+    `${count} unmatched number${count === 1 ? "" : "s"}`;
   const detailParts = [];
   if (tableDetails.length) {
     const shown = tableDetails.slice(0, 3);
@@ -12144,8 +12148,8 @@ function annotationTextFor(diff, side) {
         : diff.numberOtherValues || [];
     const phrase = (values, label) =>
       values.length
-        ? `${label} has extra numbers: ${values.join(", ")}`
-        : `${label} has no extra numbers`;
+        ? `${label} has unmatched numbers: ${values.join(", ")}`
+        : `${label} has no unmatched numbers`;
     const text = `Numbers differ: ${phrase(own, "This page")}; ${phrase(other, "the other page")}.`;
     return text.length > 170 ? `${text.slice(0, 167)}…` : text;
   }
