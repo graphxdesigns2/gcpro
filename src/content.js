@@ -5006,7 +5006,13 @@ function listStructureDifference(a, b, currentName, otherName) {
     );
   }
   if (kindsDiffer) {
-    details.push(`${describeListKind(current)} vs ${describeListKind(other)}`);
+    const currentKind = describeListKind(current);
+    const otherKind = describeListKind(other);
+    details.push(
+      currentKind === otherKind
+        ? `${current.ordered} ordered and ${current.unordered} unordered lists vs ${other.ordered} ordered and ${other.unordered} unordered lists`
+        : `${currentKind} vs ${otherKind}`
+    );
   }
   if (levelsDiffer && current.nested === other.nested) {
     details.push("nested items sit at different depths");
@@ -5036,8 +5042,14 @@ function listStructureDifference(a, b, currentName, otherName) {
     );
   }
 
-  const kindPrefix = (shape) =>
-    kindsDiffer ? `${describeListKind(shape)} · ` : "";
+  const kindPrefix = (shape) => {
+    if (!kindsDiffer) return "";
+    const kind = describeListKind(shape);
+    const otherKind = describeListKind(shape === current ? other : current);
+    return kind === otherKind
+      ? `${shape.ordered} ordered, ${shape.unordered} unordered · `
+      : `${kind} · `;
+  };
 
   return {
     en: `${kindPrefix(current)}${describeListShape(current)}`,
@@ -5432,14 +5444,37 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
     deux: "2", trois: "3", quatre: "4", cinq: "5", sept: "7",
     huit: "8", neuf: "9", dix: "10",
   };
+  // Digits first, locale-aware: French thousands use a space ("1 000")
+  // and decimals a comma ("1,5" = 1.5, not 15); English uses commas for
+  // thousands and a dot for decimals. A trailing comma after a date
+  // ("December 6, ...") is punctuation, not part of the number. "une
+  // fois" counts only as a frequency ("une fois par semaine"), not as
+  // the conjunction in "une fois vacciné" (= "once vaccinated").
   const numberPattern =
-    /\d[\d,]*(?:\.\d+)?|\bune\s+fois\b|\bonce\b(?!\s+(?:you|he|she|we|they|i|it|the|this|that|these|those)\b)|\b(?:zero|two|three|four|five|six|seven|eight|nine|ten|both|twice|deux|trois|quatre|cinq|sept|huit|neuf|dix)\b/gi;
+    /\d{1,3}(?:[  \u202f]\d{3})+(?:[.,]\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+[.,]\d+|\d+|\bune\s+fois\b(?=\s+(?:par|chaque|tous|toutes)\b)|\bonce\b(?!\s+(?:you|he|she|we|they|i|it|the|this|that|these|those)\b)|\b(?:zero|two|three|four|five|six|seven|eight|nine|ten|both|twice|deux|trois|quatre|cinq|sept|huit|neuf|dix)\b/gi;
+  const normalizeDigits = (token) => {
+    const t = token.replace(/[\s \u202f]/g, "");
+    const lastComma = t.lastIndexOf(",");
+    const lastDot = t.lastIndexOf(".");
+    if (lastComma > -1 && lastDot > -1) {
+      const at = Math.max(lastComma, lastDot);
+      return t.slice(0, at).replace(/[.,]/g, "") + "." + t.slice(at + 1);
+    }
+    if (lastComma > -1) {
+      const parts = t.split(",");
+      if (parts.length === 2 && parts[1].length !== 3) {
+        return `${parts[0]}.${parts[1]}`;
+      }
+      return t.replace(/,/g, "");
+    }
+    return t;
+  };
   const numberTokens = (text) =>
     (String(text || "").toLowerCase().match(numberPattern) || []).map(
       (token) => {
         const normalized = token.replace(/\s+/g, " ");
         return {
-          value: NUMBER_WORDS[normalized] || normalized.replace(/,/g, ""),
+          value: NUMBER_WORDS[normalized] || normalizeDigits(normalized),
           surface: normalized,
         };
       }
@@ -5471,6 +5506,30 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
       currentOnly: extras(currentTokens, otherCounts),
       otherOnly: extras(otherTokens, currentCounts),
     };
+  };
+  // English writes the quantity 1 as a digit ("Only 1 dose") where
+  // French writes the word ("Une seule dose ..."). A lone differing "1"
+  // whose counterpart block does use un/une/one/once is that style
+  // difference, not a content difference.
+  const hasWordOne = (text) => /\b(un|une|one|once)\b/i.test(text || "");
+  const reconcileWordOne = (diff, currentText, otherText) => {
+    const onlyOnes = (arr) =>
+      arr.length > 0 && arr.every((token) => token.value === "1");
+    if (
+      !diff.otherOnly.length &&
+      onlyOnes(diff.currentOnly) &&
+      hasWordOne(otherText)
+    ) {
+      diff.currentOnly = [];
+    }
+    if (
+      !diff.currentOnly.length &&
+      onlyOnes(diff.otherOnly) &&
+      hasWordOne(currentText)
+    ) {
+      diff.otherOnly = [];
+    }
+    return diff;
   };
   const formatValue = (token) => {
     const value = typeof token === "string" ? token : token.value;
@@ -5536,9 +5595,12 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
           .trim()
           .slice(0, 45);
         for (let c = 0; c < cellCount; c += 1) {
-          const diff = tokenDiff(
-            numberTokens(currentCells[c]?.textContent || ""),
-            numberTokens(otherCells[c]?.textContent || "")
+          const currentText = currentCells[c]?.textContent || "";
+          const otherText = otherCells[c]?.textContent || "";
+          const diff = reconcileWordOne(
+            tokenDiff(numberTokens(currentText), numberTokens(otherText)),
+            currentText,
+            otherText
           );
           if (!diff.currentOnly.length && !diff.otherOnly.length) continue;
           mismatched += 1;
@@ -5564,9 +5626,12 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
       continue;
     }
 
-    const diff = tokenDiff(
-      numberTokens(blockText(currentBlock)),
-      numberTokens(blockText(otherBlock))
+    const currentText = blockText(currentBlock);
+    const otherText = blockText(otherBlock);
+    const diff = reconcileWordOne(
+      tokenDiff(numberTokens(currentText), numberTokens(otherText)),
+      currentText,
+      otherText
     );
     if (!diff.currentOnly.length && !diff.otherOnly.length) continue;
     mismatched += 1;
@@ -7413,6 +7478,11 @@ function tableShapeDifferences(a, b, pairs, section, position) {
     ) {
       continue;
     }
+    // A header-only or empty table is a placeholder that scripts fill in
+    // (the newsroom DataTable, for example); the parsed counterpart has
+    // no body rows to compare against the live one.
+    const bodyRows = (table) => table.querySelectorAll("tbody tr").length;
+    if (!bodyRows(currentTable) || !bodyRows(otherTable)) continue;
     const caption = tableCaption(currentTable);
     const name = caption
       ? `${caption} · ${sectionName(a, section)}`
