@@ -8909,6 +8909,7 @@ function closeComparePanel() {
   if (!comparePanel) return;
 
   exitSpotlight();
+  clearDiffAnnotations();
   compareToken += 1;
   comparePanel.remove();
   comparePanel = null;
@@ -11499,6 +11500,8 @@ function placeCompareRulerMarkers() {
 
   refreshComparePanes();
 
+  renderDiffAnnotations();
+
   // Open on the first difference already spotlighted, so the explanation
   // banner and labels are visible without hunting for a ruler dot first.
   if (!spotAutoShown && compareDiffNav.length) {
@@ -12075,11 +12078,14 @@ function jumpToDifference(diff) {
 }
 
 /**
- * Spotlight mode for one difference: a plain-sentence label floats above
- * each marked block (one per pane). Entered from any jump (dock row,
- * ruler dot, Prev/Next, and automatically on open for the first
- * difference); Esc or re-clicking the same row exits. A color wash alone
- * does not tell a first-time reader what is wrong — the label does.
+ * Spotlight mode for one difference: the marked blocks get outlines.
+ * Sentence labels for *every* difference float above their first marked
+ * block in each pane and stay visible while scrolling, so each wash is
+ * explained in place without any clicking. Spotlight (outlines) is
+ * entered from any jump (dock row, ruler dot, Prev/Next, and automatically
+ * on open for the first difference); Esc or re-clicking the same row
+ * exits the outlines, but the labels stay. A color wash alone does not
+ * tell a first-time reader what is wrong — the label does.
  */
 let spotDiff = null;
 let spotLabels = [];
@@ -12128,14 +12134,67 @@ function exitSpotlight() {
     return;
   }
   spotDiff = null;
-  for (const { el } of spotLabels) el.remove();
-  spotLabels = [];
   comparePanel.classList.remove("gcpro-compare-spotlighting");
   comparePanel
     .querySelectorAll(".gcpro-compare-spotlit")
     .forEach((node) => node.classList.remove("gcpro-compare-spotlit"));
   document.removeEventListener("keydown", onSpotKeydown, true);
+}
+
+/** Remove every floating difference label and the resize repositioning. */
+function clearDiffAnnotations() {
+  for (const { el } of spotLabels) el.remove();
+  spotLabels = [];
   window.removeEventListener("resize", positionSpotLabels);
+}
+
+/**
+ * One floating sentence label per difference per pane, above its first
+ * marked block. Labels live in the scroller's content coordinates, so
+ * they travel with the page as it scrolls — every difference explains
+ * itself in place, no clicking required.
+ */
+function renderDiffAnnotations() {
+  clearDiffAnnotations();
+  if (!comparePanel) return;
+
+  const scrollers = [...comparePanel.querySelectorAll(".gcpro-compare-scroll")];
+  for (const diff of compareDifferences) {
+    const text = spotlightText(diff);
+    if (!text) continue;
+    for (const scroller of scrollers) {
+      const side =
+        scroller.closest(".gcpro-compare-pane")?.dataset.side === "other"
+          ? "other"
+          : "current";
+      const marks = (side === "other" ? diff.otherMarks : diff.currentMarks) || [];
+      const jumps = (side === "other" ? diff.jumpOther : diff.jumpCurrent) || [];
+      const nodes = [
+        ...marks,
+        ...jumps.map((entry) => (entry && entry.node ? entry.node : entry)),
+      ].filter((node) => node && scroller.contains(node));
+
+      let block = null;
+      for (const node of nodes) {
+        block = node.closest?.("[data-gcpro-tag]") || node;
+        break;
+      }
+      if (!block && diff.kind === "section") {
+        const section = side === "other" ? diff.otherSection : diff.currentSection;
+        if (section != null) {
+          block = scroller.querySelector(`[data-gcpro-sec="${section}"]`);
+        }
+      }
+      if (!block) continue;
+
+      const el = createEl("div", "gcpro-compare-anno", text);
+      scroller.append(el);
+      spotLabels.push({ el, block, scroller });
+    }
+  }
+
+  window.addEventListener("resize", positionSpotLabels);
+  positionSpotLabels();
 }
 
 function enterSpotlight(diff) {
@@ -12145,7 +12204,6 @@ function enterSpotlight(diff) {
 
   const panel = comparePanel;
   panel.classList.add("gcpro-compare-spotlighting");
-  const text = spotlightText(diff);
 
   const scrollers = [...panel.querySelectorAll(".gcpro-compare-scroll")];
   for (const scroller of scrollers) {
@@ -12160,46 +12218,29 @@ function enterSpotlight(diff) {
       ...jumps.map((entry) => (entry && entry.node ? entry.node : entry)),
     ].filter((node) => node && scroller.contains(node));
 
-    const seen = new Set();
-    const labeled = [];
     for (const node of nodes) {
       node.classList.add("gcpro-compare-spotlit");
-      const block = node.closest?.("[data-gcpro-tag]") || node;
-      block.classList.add("gcpro-compare-spotlit");
-      if (!seen.has(block)) {
-        seen.add(block);
-        labeled.push(block);
-      }
+      (node.closest?.("[data-gcpro-tag]") || node).classList.add(
+        "gcpro-compare-spotlit"
+      );
     }
     if (!nodes.length && diff.kind === "section") {
       const section = side === "other" ? diff.otherSection : diff.currentSection;
       if (section != null) {
         for (const block of scroller.querySelectorAll(`[data-gcpro-sec="${section}"]`)) {
           block.classList.add("gcpro-compare-spotlit");
-          if (!seen.has(block)) {
-            seen.add(block);
-            labeled.push(block);
-          }
         }
       }
-    }
-
-    // One label per pane, on the first marked block: the banner carries the
-    // explanation and the washes show the full extent without clutter.
-    for (const block of labeled.slice(0, 1)) {
-      const el = createEl("div", "gcpro-compare-anno", text);
-      scroller.append(el);
-      spotLabels.push({ el, block, scroller });
     }
   }
 
   document.addEventListener("keydown", onSpotKeydown, true);
-  window.addEventListener("resize", positionSpotLabels);
   positionSpotLabels();
 }
 
 function renderCompareReport(current, other, url, result) {
   exitSpotlight();
+  clearDiffAnnotations();
   spotAutoShown = false;
   const { panes } = panelParts();
   compareAlignment = result.alignment || null;
