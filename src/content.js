@@ -2909,7 +2909,7 @@ function healthStyleProblem(text) {
   if (!value) return null;
   if (/[.;,]$/.test(value)) return "punctuation";
 
-  const letters = value.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g, "");
+  const letters = value.replace(/[\u0300-\u036f]/g, "");
   if (
     letters.length >= 6 &&
     letters === letters.toUpperCase() &&
@@ -6575,6 +6575,103 @@ function childListItems(list) {
 }
 
 /**
+ * Align list items for the missing-item diff. The generic block aligner
+ * pairs by position when translated texts share no tokens, and its
+ * traceback leaves the *later* items unmatched on ties — so a missing
+ * middle item gets reported at the end of the list. Here pairs are scored
+ * by token overlap plus character-trigram similarity (cognates such as
+ * fatigue/fatigue or muscle/musculaires anchor the alignment), and the
+ * traceback prefers pairing over gapping, so gaps land where the items
+ * really part ways.
+ */
+function alignListItems(currentItems, otherItems) {
+  const rows = currentItems.length;
+  const columns = otherItems.length;
+  if (!rows || !columns) {
+    const pairs = [];
+    for (let i = 0; i < rows; i += 1) pairs.push({ current: i, other: null });
+    for (let j = 0; j < columns; j += 1) pairs.push({ current: null, other: j });
+    return pairs;
+  }
+
+  const featuresOf = (node) => {
+    const text = blockOwnText(node);
+    const normalized = text
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+    const trigrams = new Set();
+    for (let i = 0; i + 3 <= normalized.length; i += 1) {
+      trigrams.add(normalized.slice(i, i + 3));
+    }
+    return { tokens: new Set(textTokens(text)), trigrams };
+  };
+  const currentFeatures = currentItems.map(featuresOf);
+  const otherFeatures = otherItems.map(featuresOf);
+
+  const dice = (a, b) => {
+    if (!a.size || !b.size) return 0;
+    let shared = 0;
+    for (const token of a) if (b.has(token)) shared += 1;
+    return (2 * shared) / (a.size + b.size);
+  };
+  const similarity = (i, j) =>
+    Math.max(
+      dice(currentFeatures[i].tokens, otherFeatures[j].tokens),
+      dice(currentFeatures[i].trigrams, otherFeatures[j].trigrams)
+    );
+
+  const width = columns + 1;
+  const at = (i, j) => i * width + j;
+  const scores = new Float64Array((rows + 1) * width);
+  for (let i = 1; i <= rows; i += 1) {
+    for (let j = 1; j <= columns; j += 1) {
+      const pair = scores[at(i - 1, j - 1)] + 0.5 + similarity(i - 1, j - 1);
+      scores[at(i, j)] = Math.max(pair, scores[at(i - 1, j)], scores[at(i, j - 1)]);
+    }
+  }
+
+  const pairs = [];
+  const epsilon = 1e-9;
+  let i = rows;
+  let j = columns;
+  const tied = (value, best) => Math.abs(value - best) < epsilon;
+  while (i > 0 || j > 0) {
+    const diag =
+      i > 0 && j > 0
+        ? scores[at(i - 1, j - 1)] + 0.5 + similarity(i - 1, j - 1)
+        : -Infinity;
+    const skipOther = j > 0 ? scores[at(i, j - 1)] : -Infinity;
+    const skipCurrent = i > 0 ? scores[at(i - 1, j)] : -Infinity;
+    const best = Math.max(diag, skipOther, skipCurrent);
+
+    // On a tie in the trailing run (no closing anchor beyond this point),
+    // the extra items are the trailing ones: gap them first. Between
+    // anchors, ties keep pairing diagonally so a mid-list gap falls where
+    // the anchors force it.
+    const atEdge = i === rows || j === columns;
+    if (atEdge && columns > rows && tied(skipOther, best)) {
+      j -= 1;
+      pairs.push({ current: null, other: j });
+    } else if (atEdge && rows > columns && tied(skipCurrent, best)) {
+      i -= 1;
+      pairs.push({ current: i, other: null });
+    } else if (tied(diag, best)) {
+      i -= 1;
+      j -= 1;
+      pairs.push({ current: i, other: j });
+    } else if (tied(skipOther, best)) {
+      j -= 1;
+      pairs.push({ current: null, other: j });
+    } else {
+      i -= 1;
+      pairs.push({ current: i, other: null });
+    }
+  }
+  return pairs.reverse();
+}
+
+/**
  * An item's own words, without the nested list that belongs to its children.
  * A section entry such as "Section 3 Company drill" would otherwise carry the
  * text of every item beneath it.
@@ -6840,7 +6937,7 @@ function listCountDifferences(a, b, pair, position, currentName, otherName) {
   const compare = (currentList, otherList, currentParent) => {
     const currentItems = childListItems(currentList);
     const otherItems = childListItems(otherList);
-    const itemPairs = alignBlocks(currentItems, otherItems, { listAnchors: true });
+    const itemPairs = alignListItems(currentItems, otherItems);
 
     if (currentItems.length !== otherItems.length) {
       const currentOnly = itemPairs
