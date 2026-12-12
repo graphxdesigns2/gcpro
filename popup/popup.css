@@ -534,54 +534,6 @@ svg.icon {
   }
 }
 
-/* Per-enhancement info buttons and their floating description tip. */
-.info-btn {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border: 1px solid var(--line-strong);
-  border-radius: 50%;
-  background: transparent;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-  user-select: none;
-}
-
-.info-btn:hover,
-.info-btn:focus-visible {
-  border-color: var(--blue);
-  color: var(--blue);
-}
-
-.info-btn:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 1px;
-}
-
-.info-tip {
-  position: fixed;
-  z-index: 60;
-  width: max-content;
-  max-width: 250px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: #26374a;
-  color: #ffffff;
-  font-size: 11.5px;
-  line-height: 1.45;
-  box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.5);
-  pointer-events: none;
-}
-
-.info-tip[hidden] {
-  display: none;
-}
-
 /* Saved pages ------------------------------------------------------------- */
 
 #savePage[aria-pressed="true"] {
