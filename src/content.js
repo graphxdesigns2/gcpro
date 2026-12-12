@@ -5475,9 +5475,7 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
   };
   const listValues = (values) => formatValues(values).join(", ") || "none";
   const extraPhrase = (values) =>
-    values.length
-      ? `unmatched numbers: ${listValues(values)}`
-      : "no unmatched numbers";
+    values.length ? `shows ${listValues(values)}` : "shows no number here";
 
   const currentOnly = [];
   const otherOnly = [];
@@ -5522,7 +5520,7 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
           if (currentCells[c]) currentMarks.push(currentCells[c]);
           if (otherCells[c]) otherMarks.push(otherCells[c]);
           tableDetails.push(
-            `${rowLabel || `Row ${r + 1}`}: EN has ${extraPhrase(diff.currentOnly)}; FR has ${extraPhrase(diff.otherOnly)}`
+            `${rowLabel || `Row ${r + 1}`}: EN ${extraPhrase(diff.currentOnly)}; FR ${extraPhrase(diff.otherOnly)}`
           );
         }
       }
@@ -5546,7 +5544,7 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
   if (!mismatched) return differences;
 
   const describeExtra = (count) =>
-    `${count} unmatched number${count === 1 ? "" : "s"}`;
+    `${count} differing number${count === 1 ? "" : "s"}`;
   const detailParts = [];
   if (tableDetails.length) {
     const shown = tableDetails.slice(0, 3);
@@ -5555,7 +5553,7 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
   }
   if (blockCurrentOnly.length || blockOtherOnly.length) {
     detailParts.push(
-      `EN has ${extraPhrase(blockCurrentOnly)}; FR has ${extraPhrase(blockOtherOnly)}`
+      `EN ${extraPhrase(blockCurrentOnly)}; FR ${extraPhrase(blockOtherOnly)}`
     );
   }
 
@@ -12146,11 +12144,16 @@ function annotationTextFor(diff, side) {
       side === "other"
         ? diff.numberCurrentValues || []
         : diff.numberOtherValues || [];
-    const phrase = (values, label) =>
-      values.length
-        ? `${label} has unmatched numbers: ${values.join(", ")}`
-        : `${label} has no unmatched numbers`;
-    const text = `Numbers differ: ${phrase(own, "This page")}; ${phrase(other, "the other page")}.`;
+    let text;
+    if (own.length && other.length) {
+      text = `Numbers don't match here: this page says ${own.join(", ")}; the other page says ${other.join(", ")}.`;
+    } else if (own.length) {
+      text = `This page has a number here that the other page doesn't: ${own.join(", ")}.`;
+    } else if (other.length) {
+      text = `The other page has a number here that this page doesn't: ${other.join(", ")}.`;
+    } else {
+      return spotlightText(diff);
+    }
     return text.length > 170 ? `${text.slice(0, 167)}…` : text;
   }
   return spotlightText(diff);
