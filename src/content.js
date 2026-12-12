@@ -12100,7 +12100,9 @@ function spotlightText(diff) {
 }
 
 function positionSpotLabels() {
-  for (const { el, block, scroller } of spotLabels) {
+  const placed = [];
+  for (const entry of spotLabels) {
+    const { el, block, scroller } = entry;
     if (!block.isConnected) continue;
     const brect = block.getBoundingClientRect();
     const srect = scroller.getBoundingClientRect();
@@ -12112,12 +12114,39 @@ function positionSpotLabels() {
       scroller.scrollLeft + 4,
       Math.min(x, scroller.scrollLeft + scroller.clientWidth - labelW - 4)
     );
-    let y = brect.top - srect.top + scroller.scrollTop - labelH - 8;
+    const blockTop = brect.top - srect.top + scroller.scrollTop;
+    let y = blockTop - labelH - 8;
     const below = y < scroller.scrollTop + 4;
-    if (below) y = brect.top - srect.top + scroller.scrollTop + brect.height + 8;
-    el.classList.toggle("is-below", below);
-    el.style.left = `${x}px`;
-    el.style.top = `${y}px`;
+    if (below) y = blockTop + brect.height + 8;
+    placed.push({ ...entry, x, y, labelW, labelH, blockTop });
+  }
+
+  // Labels for neighbouring blocks must never sit on top of each other:
+  // push any later label that would overlap an earlier one down until it
+  // clears it, within its own pane.
+  placed.sort((a, b) => a.y - b.y || a.x - b.x);
+  const rectsByScroller = new Map();
+  for (const item of placed) {
+    const rects = rectsByScroller.get(item.scroller) || [];
+    let moved = true;
+    while (moved) {
+      moved = false;
+      for (const rect of rects) {
+        const overlapsX =
+          item.x < rect.x + rect.width + 4 && rect.x < item.x + item.labelW + 4;
+        const overlapsY =
+          item.y < rect.y + rect.height + 4 && rect.y < item.y + item.labelH + 4;
+        if (overlapsX && overlapsY) {
+          item.y = rect.y + rect.height + 4;
+          moved = true;
+        }
+      }
+    }
+    rects.push({ x: item.x, y: item.y, width: item.labelW, height: item.labelH });
+    rectsByScroller.set(item.scroller, rects);
+    item.el.classList.toggle("is-below", item.y > item.blockTop);
+    item.el.style.left = `${item.x}px`;
+    item.el.style.top = `${item.y}px`;
   }
 }
 
@@ -12148,11 +12177,20 @@ function clearDiffAnnotations() {
   window.removeEventListener("resize", positionSpotLabels);
 }
 
+function isCompareMissingNote(node) {
+  return Boolean(
+    node?.classList?.contains("gcpro-compare-missing") ||
+      node?.closest?.(".gcpro-compare-missing")
+  );
+}
+
 /**
  * One floating sentence label per difference per pane, above its first
  * marked block. Labels live in the scroller's content coordinates, so
  * they travel with the page as it scrolls — every difference explains
- * itself in place, no clicking required.
+ * itself in place, no clicking required. Missing-entry filler notes
+ * already explain themselves, so they (and list-missing rows, which are
+ * dense) get no floating label.
  */
 function renderDiffAnnotations() {
   clearDiffAnnotations();
@@ -12162,17 +12200,26 @@ function renderDiffAnnotations() {
   for (const diff of compareDifferences) {
     const text = spotlightText(diff);
     if (!text) continue;
+    const allMarks = [...(diff.currentMarks || []), ...(diff.otherMarks || [])];
+    // A list entry that exists on only one page already has a filler note
+    // on the page lacking it; a floating box on either side just repeats
+    // that and tends to collide with neighbouring entries.
+    if (diff.group === "lists" && allMarks.some(isCompareMissingNote)) continue;
     for (const scroller of scrollers) {
       const side =
         scroller.closest(".gcpro-compare-pane")?.dataset.side === "other"
           ? "other"
           : "current";
       const marks = (side === "other" ? diff.otherMarks : diff.currentMarks) || [];
+      // The pane carrying a filler note needs no extra explanation box.
+      if (marks.some(isCompareMissingNote)) continue;
       const jumps = (side === "other" ? diff.jumpOther : diff.jumpCurrent) || [];
       const nodes = [
         ...marks,
         ...jumps.map((entry) => (entry && entry.node ? entry.node : entry)),
-      ].filter((node) => node && scroller.contains(node));
+      ].filter(
+        (node) => node && scroller.contains(node) && !isCompareMissingNote(node)
+      );
 
       let block = null;
       for (const node of nodes) {
