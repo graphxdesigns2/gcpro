@@ -2,7 +2,7 @@
   "name": "gcpro",
   "version": "0.4.8",
   "private": true,
-  "description": "Unofficial enhancements for canada.ca (Firefox extension)",
+  "description": "Unofficial enhancements for Canada.ca. Created by Angelo Destro.",
   "scripts": {
     "start": "web-ext run --source-dir .",
     "demo": "node demo/serve.mjs",

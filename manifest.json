@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "GCPro",
   "version": "0.4.8",
-  "description": "Unofficial enhancements for canada.ca",
+  "description": "Unofficial enhancements for Canada.ca. Created by Angelo Destro.",
   "browser_specific_settings": {
     "gecko": {
       "id": "gcpro@example.ca",
