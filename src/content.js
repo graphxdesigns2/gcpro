@@ -5404,19 +5404,56 @@ function formattingDifferences(
 
 /**
  * Numbers that differ between paired blocks of a section, aggregated into
- * one row per section. The marks are the blocks whose numbers part ways.
+ * one row per section. Number words count as their digits ("twice" is 2,
+ * "deux" is 2), so a word-versus-digit rewrite is not a difference. Tables
+ * are compared cell by cell and the differing cells are marked, so a jump
+ * lands on the cell instead of the whole table.
  */
 function numberDifferences(section, otherSection, pair, position, pairs = []) {
   const differences = [];
+  const NUMBER_WORDS = {
+    zero: "0", one: "1", two: "2", three: "3", four: "4", five: "5",
+    six: "6", seven: "7", eight: "8", nine: "9", ten: "10",
+    once: "1", twice: "2",
+    deux: "2", trois: "3", quatre: "4", cinq: "5", sept: "7",
+    huit: "8", neuf: "9", dix: "10",
+  };
+  const numberPattern =
+    /\d[\d,]*(?:\.\d+)?|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|once|twice|deux|trois|quatre|cinq|sept|huit|neuf|dix)\b/gi;
   const numberTokens = (text) =>
-    (String(text || "").match(/\d[\d,]*(?:\.\d+)?/g) || []).map((token) =>
-      token.replace(/,/g, "")
+    (String(text || "").toLowerCase().match(numberPattern) || []).map(
+      (token) => NUMBER_WORDS[token] || token.replace(/,/g, "")
     );
-  const blockText = (block) =>
-    blockOwnText(block) || block.textContent || "";
+  const blockText = (block) => blockOwnText(block) || block.textContent || "";
+  const countTokens = (tokens) => {
+    const counts = new Map();
+    for (const token of tokens) counts.set(token, (counts.get(token) || 0) + 1);
+    return counts;
+  };
+  const tokenDiff = (currentCounts, otherCounts) => {
+    const currentOnly = [];
+    const otherOnly = [];
+    for (const [token, count] of currentCounts) {
+      const extra = count - (otherCounts.get(token) || 0);
+      for (let i = 0; i < extra; i += 1) currentOnly.push(token);
+    }
+    for (const [token, count] of otherCounts) {
+      const extra = count - (currentCounts.get(token) || 0);
+      for (let i = 0; i < extra; i += 1) otherOnly.push(token);
+    }
+    return { currentOnly, otherOnly };
+  };
+  const listValues = (values) => {
+    const shown = values.slice(0, 6);
+    if (values.length > 6) shown.push(`+${values.length - 6} more`);
+    return shown.join(", ") || "—";
+  };
 
   const currentOnly = [];
   const otherOnly = [];
+  const blockCurrentOnly = [];
+  const blockOtherOnly = [];
+  const tableDetails = [];
   const currentMarks = [];
   const otherMarks = [];
   let mismatched = 0;
@@ -5427,46 +5464,70 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
     const otherBlock = otherSection.blocks[entry.other];
     if (!currentBlock || !otherBlock) continue;
 
-    const currentCounts = new Map();
-    for (const token of numberTokens(blockText(currentBlock))) {
-      currentCounts.set(token, (currentCounts.get(token) || 0) + 1);
-    }
-    const otherCounts = new Map();
-    for (const token of numberTokens(blockText(otherBlock))) {
-      otherCounts.set(token, (otherCounts.get(token) || 0) + 1);
+    if (currentBlock.tagName === "TABLE" && otherBlock.tagName === "TABLE") {
+      const currentRows = [...currentBlock.rows];
+      const otherRows = [...otherBlock.rows];
+      const rowCount = Math.max(currentRows.length, otherRows.length);
+      for (let r = 0; r < rowCount; r += 1) {
+        const currentCells = currentRows[r] ? [...currentRows[r].cells] : [];
+        const otherCells = otherRows[r] ? [...otherRows[r].cells] : [];
+        const cellCount = Math.max(currentCells.length, otherCells.length);
+        const rowLabel = (
+          currentCells[0]?.textContent ||
+          otherCells[0]?.textContent ||
+          ""
+        )
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 45);
+        for (let c = 0; c < cellCount; c += 1) {
+          const diff = tokenDiff(
+            countTokens(numberTokens(currentCells[c]?.textContent || "")),
+            countTokens(numberTokens(otherCells[c]?.textContent || ""))
+          );
+          if (!diff.currentOnly.length && !diff.otherOnly.length) continue;
+          mismatched += 1;
+          currentOnly.push(...diff.currentOnly);
+          otherOnly.push(...diff.otherOnly);
+          if (currentCells[c]) currentMarks.push(currentCells[c]);
+          if (otherCells[c]) otherMarks.push(otherCells[c]);
+          tableDetails.push(
+            `${rowLabel || `Row ${r + 1}`}: EN ${listValues(diff.currentOnly)} vs FR ${listValues(diff.otherOnly)}`
+          );
+        }
+      }
+      continue;
     }
 
-    let differs = false;
-    for (const [token, count] of currentCounts) {
-      const extra = count - (otherCounts.get(token) || 0);
-      if (extra > 0) {
-        differs = true;
-        for (let i = 0; i < extra; i += 1) currentOnly.push(token);
-      }
-    }
-    for (const [token, count] of otherCounts) {
-      const extra = count - (currentCounts.get(token) || 0);
-      if (extra > 0) {
-        differs = true;
-        for (let i = 0; i < extra; i += 1) otherOnly.push(token);
-      }
-    }
-    if (differs) {
-      mismatched += 1;
-      currentMarks.push(currentBlock);
-      otherMarks.push(otherBlock);
-    }
+    const diff = tokenDiff(
+      countTokens(numberTokens(blockText(currentBlock))),
+      countTokens(numberTokens(blockText(otherBlock)))
+    );
+    if (!diff.currentOnly.length && !diff.otherOnly.length) continue;
+    mismatched += 1;
+    currentOnly.push(...diff.currentOnly);
+    otherOnly.push(...diff.otherOnly);
+    blockCurrentOnly.push(...diff.currentOnly);
+    blockOtherOnly.push(...diff.otherOnly);
+    currentMarks.push(currentBlock);
+    otherMarks.push(otherBlock);
   }
 
   if (!mismatched) return differences;
 
-  const listValues = (values) => {
-    const shown = values.slice(0, 6);
-    if (values.length > 6) shown.push(`+${values.length - 6} more`);
-    return shown.join(", ") || "—";
-  };
   const describeExtra = (count) =>
     `${count} extra number${count === 1 ? "" : "s"}`;
+  const detailParts = [];
+  if (tableDetails.length) {
+    const shown = tableDetails.slice(0, 3);
+    if (tableDetails.length > 3) shown.push(`+${tableDetails.length - 3} more cells`);
+    detailParts.push(shown.join("; "));
+  }
+  if (blockCurrentOnly.length || blockOtherOnly.length) {
+    detailParts.push(
+      `EN has ${listValues(blockCurrentOnly)}; FR has ${listValues(blockOtherOnly)}`
+    );
+  }
 
   differences.push({
     kind: "numbers",
@@ -5474,7 +5535,7 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
     label: `Numbers · ${sectionName(section, pair.current)}`,
     en: describeExtra(currentOnly.length),
     fr: describeExtra(otherOnly.length),
-    detail: `Numbers differ: EN has ${listValues(currentOnly)}; FR has ${listValues(otherOnly)}.`,
+    detail: `Numbers differ: ${detailParts.join("; ")}.`,
     currentSection: pair.current,
     otherSection: pair.other,
     alignPosition: position,
@@ -10181,10 +10242,23 @@ function compareDiffExcerpt(diff, side) {
 
   for (const node of marks.slice(0, 3)) {
     if (!node) continue;
-    const item =
-      node.closest?.("[data-gcpro-tag]") || node.closest?.("li") || node;
-    const raw =
-      item.tagName === "IMG" ? item.getAttribute("alt") || "" : item.textContent || "";
+    let raw;
+    if (node.tagName === "TD" || node.tagName === "TH") {
+      const cellText = (node.textContent || "").trim().replace(/\s+/g, " ");
+      const firstCell = node.closest("tr")?.cells?.[0];
+      const rowText =
+        firstCell && firstCell !== node
+          ? (firstCell.textContent || "").trim().replace(/\s+/g, " ")
+          : "";
+      raw = rowText ? `${rowText} — ${cellText}` : cellText;
+    } else {
+      const item =
+        node.closest?.("[data-gcpro-tag]") || node.closest?.("li") || node;
+      raw =
+        item.tagName === "IMG"
+          ? item.getAttribute("alt") || ""
+          : item.textContent || "";
+    }
     const text = raw.trim().replace(/\s+/g, " ");
     if (text && !texts.includes(text)) texts.push(text);
   }
