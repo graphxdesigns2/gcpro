@@ -4884,7 +4884,7 @@ button.gcpro-compare-diff-main {
 .gcpro-compare-anno::after {
   content: "";
   position: absolute;
-  left: 14px;
+  right: 14px;
   bottom: -5px;
   border: 5px solid transparent;
   border-top-color: #26374a;
