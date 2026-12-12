@@ -6941,26 +6941,86 @@ function sectionRootLists(section) {
 
 function pairRootLists(currentLists, otherLists) {
   const pairs = [];
-  const used = new Set();
+  const usedCurrent = new Set();
+  const usedOther = new Set();
 
-  for (const currentList of currentLists) {
+  // Chapter-numbered lists pair by their key first, whatever their order.
+  currentLists.forEach((currentList, currentIndex) => {
     const key = rootListKey(currentList);
-    let index = key
-      ? otherLists.findIndex(
-          (list, position) => !used.has(position) && rootListKey(list) === key
-        )
-      : -1;
-    if (index < 0) {
-      index = otherLists.findIndex((_, position) => !used.has(position));
-    }
-    if (index < 0) continue;
+    if (!key) return;
+    const index = otherLists.findIndex(
+      (list, position) =>
+        !usedOther.has(position) && rootListKey(list) === key
+    );
+    if (index < 0) return;
+    usedCurrent.add(currentIndex);
+    usedOther.add(index);
+    pairs.push([currentList, otherLists[index], currentIndex]);
+  });
 
-    used.add(index);
-    pairs.push([currentList, otherLists[index]]);
+  // The rest pair by content, best match first. Pairing purely by
+  // position shifts every later pairing when one page carries an extra
+  // list (a repeated inventory panel, say), which then reports dozens of
+  // entries as missing on the wrong side. Word overlap plus a
+  // similar-length bonus keeps the natural counterparts together, and
+  // position breaks ties.
+  const listWords = (list) => new Set(textTokens(list.textContent || ""));
+  const similarity = (currentList, otherList) => {
+    const currentWords = listWords(currentList);
+    const otherWords = listWords(otherList);
+    let shared = 0;
+    for (const word of currentWords) if (otherWords.has(word)) shared += 1;
+    const dice =
+      currentWords.size && otherWords.size
+        ? (2 * shared) / (currentWords.size + otherWords.size)
+        : 0;
+    const currentCount = childListItems(currentList).length;
+    const otherCount = childListItems(otherList).length;
+    const longest = Math.max(currentCount, otherCount);
+    const lengthScore = longest ? 1 - Math.abs(currentCount - otherCount) / longest : 1;
+    return dice + 0.3 * lengthScore;
+  };
+
+  const candidates = [];
+  currentLists.forEach((currentList, currentIndex) => {
+    if (usedCurrent.has(currentIndex)) return;
+    otherLists.forEach((otherList, otherIndex) => {
+      if (usedOther.has(otherIndex)) return;
+      candidates.push({
+        currentIndex,
+        otherIndex,
+        score: similarity(currentList, otherList),
+      });
+    });
+  });
+  candidates.sort(
+    (a, b) =>
+      b.score - a.score ||
+      Math.abs(a.currentIndex - a.otherIndex) -
+        Math.abs(b.currentIndex - b.otherIndex) ||
+      a.currentIndex - b.currentIndex ||
+      a.otherIndex - b.otherIndex
+  );
+  for (const candidate of candidates) {
+    if (
+      usedCurrent.has(candidate.currentIndex) ||
+      usedOther.has(candidate.otherIndex)
+    ) {
+      continue;
+    }
+    usedCurrent.add(candidate.currentIndex);
+    usedOther.add(candidate.otherIndex);
+    pairs.push([
+      currentLists[candidate.currentIndex],
+      otherLists[candidate.otherIndex],
+      candidate.currentIndex,
+    ]);
   }
 
+  pairs.sort((a, b) => a[2] - b[2]);
+
   return {
-    pairs,
+    pairs: pairs.map(([currentList, otherList]) => [currentList, otherList]),
     complete:
       pairs.length === currentLists.length && pairs.length === otherLists.length,
   };
