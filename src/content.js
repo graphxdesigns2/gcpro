@@ -5377,7 +5377,9 @@ function formattingDifferences(
     const enTotal = describeFormatCount(currentCount, kind);
     const frTotal = describeFormatCount(otherCount, kind);
     const describeExtra = (count) =>
-      `${count} extra ${count === 1 ? kind.one : kind.many}`;
+      count === 0
+        ? "matches"
+        : `${count} extra ${count === 1 ? kind.one : kind.many}`;
     const en = pinpointed ? describeExtra(currentExtra) : enTotal;
     const fr = pinpointed ? describeExtra(otherExtra) : frTotal;
     differences.push({
@@ -5386,11 +5388,16 @@ function formattingDifferences(
       label: `${kind.name} · ${sectionName(section, currentSection)}`,
       en,
       fr,
-      detail: `${kind.name} differs: ${enTotal} vs ${frTotal}${
+      detail: `${kind.name} formatting differs: English has ${enTotal}, French has ${frTotal}${
         mismatchedBlocks
           ? `, in ${mismatchedBlocks} paired block${mismatchedBlocks === 1 ? "" : "s"}`
           : ""
       }.`,
+      formatCurrentExtra: currentExtra,
+      formatOtherExtra: otherExtra,
+      formatName: kind.name,
+      formatOne: kind.one,
+      formatMany: kind.many,
       currentSection,
       otherSection,
       alignPosition: position,
@@ -5412,30 +5419,30 @@ function formattingDifferences(
 function numberDifferences(section, otherSection, pair, position, pairs = []) {
   const differences = [];
   const NUMBER_WORDS = {
-    zero: "0", one: "1", two: "2", three: "3", four: "4", five: "5",
+    zero: "0", two: "2", three: "3", four: "4", five: "5",
     six: "6", seven: "7", eight: "8", nine: "9", ten: "10",
-    // "once" is deliberately absent: in "Once you leave the site ..." it
-    // is the conjunction "when/if", not the number 1, and as a frequency
-    // its French counterpart is "une fois", which is not counted either.
-    // "twice" stays: it unambiguously means 2 times.
-    twice: "2",
+    // Bare "one" (like French un/une/l'un/l'une) is not counted: it is
+    // usually a pronoun or article, not a quantity ("a loved one", "one
+    // of the most effective ...", "l'un de ces symptômes" = "any of
+    // these symptoms"). The unambiguous frequency forms are counted:
+    // "once a week" (but not conjunction "Once you ..." — see the
+    // pattern guard), "une fois / 1 fois", "twice", and "both" (= the
+    // two, matching French "les deux").
+    both: "2", once: "1", twice: "2", "une fois": "1",
     deux: "2", trois: "3", quatre: "4", cinq: "5", sept: "7",
     huit: "8", neuf: "9", dix: "10",
-    // French un/une/l'un/l'une are left out entirely: they are usually the
-    // indefinite article or a partitive pronoun ("l'un de ces symptômes"
-    // = "any of these symptoms"), not a counted quantity. English "one"
-    // is likewise skipped in the pattern below when partitive ("one of
-    // the most effective ..."), so idiomatic phrasing on either side is
-    // not reported as a differing number.
   };
   const numberPattern =
-    /\d[\d,]*(?:\.\d+)?|\bone\b(?!\s+of\b)|\b(?:zero|two|three|four|five|six|seven|eight|nine|ten|twice|deux|trois|quatre|cinq|sept|huit|neuf|dix)\b/gi;
+    /\d[\d,]*(?:\.\d+)?|\bune\s+fois\b|\bonce\b(?!\s+(?:you|he|she|we|they|i|it|the|this|that|these|those)\b)|\b(?:zero|two|three|four|five|six|seven|eight|nine|ten|both|twice|deux|trois|quatre|cinq|sept|huit|neuf|dix)\b/gi;
   const numberTokens = (text) =>
     (String(text || "").toLowerCase().match(numberPattern) || []).map(
-      (token) => ({
-        value: NUMBER_WORDS[token] || token.replace(/,/g, ""),
-        surface: token,
-      })
+      (token) => {
+        const normalized = token.replace(/\s+/g, " ");
+        return {
+          value: NUMBER_WORDS[normalized] || normalized.replace(/,/g, ""),
+          surface: normalized,
+        };
+      }
     );
   const blockText = (block) => blockOwnText(block) || block.textContent || "";
   const countTokens = (tokens) => {
@@ -5480,6 +5487,20 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
   const listValues = (values) => formatValues(values).join(", ") || "none";
   const extraPhrase = (values) =>
     values.length ? `shows ${listValues(values)}` : "shows no number here";
+  const plainNumberText = (ownValues, otherValues) => {
+    const own = formatValues(ownValues);
+    const other = formatValues(otherValues);
+    if (own.length && other.length) {
+      return `Numbers don't match here: this page says ${own.join(", ")}; the other page says ${other.join(", ")}.`;
+    }
+    if (own.length) {
+      return `This page has a number here that the other page doesn't: ${own.join(", ")}.`;
+    }
+    if (other.length) {
+      return `The other page has a number here that this page doesn't: ${other.join(", ")}.`;
+    }
+    return "";
+  };
 
   const currentOnly = [];
   const otherOnly = [];
@@ -5488,6 +5509,8 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
   const tableDetails = [];
   const currentMarks = [];
   const otherMarks = [];
+  const currentMarkTexts = [];
+  const otherMarkTexts = [];
   let mismatched = 0;
 
   for (const entry of pairs || []) {
@@ -5521,8 +5544,18 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
           mismatched += 1;
           currentOnly.push(...diff.currentOnly);
           otherOnly.push(...diff.otherOnly);
-          if (currentCells[c]) currentMarks.push(currentCells[c]);
-          if (otherCells[c]) otherMarks.push(otherCells[c]);
+          if (currentCells[c]) {
+            currentMarks.push(currentCells[c]);
+            currentMarkTexts.push(
+              plainNumberText(diff.currentOnly, diff.otherOnly) || null
+            );
+          }
+          if (otherCells[c]) {
+            otherMarks.push(otherCells[c]);
+            otherMarkTexts.push(
+              plainNumberText(diff.otherOnly, diff.currentOnly) || null
+            );
+          }
           tableDetails.push(
             `${rowLabel || `Row ${r + 1}`}: EN ${extraPhrase(diff.currentOnly)}; FR ${extraPhrase(diff.otherOnly)}`
           );
@@ -5543,12 +5576,16 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
     blockOtherOnly.push(...diff.otherOnly);
     currentMarks.push(currentBlock);
     otherMarks.push(otherBlock);
+    currentMarkTexts.push(plainNumberText(diff.currentOnly, diff.otherOnly) || null);
+    otherMarkTexts.push(plainNumberText(diff.otherOnly, diff.currentOnly) || null);
   }
 
   if (!mismatched) return differences;
 
   const describeExtra = (count) =>
-    `${count} differing number${count === 1 ? "" : "s"}`;
+    count === 0
+      ? "matches"
+      : `${count} differing number${count === 1 ? "" : "s"}`;
   const detailParts = [];
   if (tableDetails.length) {
     const shown = tableDetails.slice(0, 3);
@@ -5556,9 +5593,17 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
     detailParts.push(shown.join("; "));
   }
   if (blockCurrentOnly.length || blockOtherOnly.length) {
-    detailParts.push(
-      `EN ${extraPhrase(blockCurrentOnly)}; FR ${extraPhrase(blockOtherOnly)}`
-    );
+    const currentValues = blockCurrentOnly.map((t) => t.value).sort().join(",");
+    const otherValues = blockOtherOnly.map((t) => t.value).sort().join(",");
+    if (currentValues && currentValues === otherValues) {
+      detailParts.push(
+        "the same numbers appear in different blocks on the two pages"
+      );
+    } else {
+      detailParts.push(
+        `EN ${extraPhrase(blockCurrentOnly)}; FR ${extraPhrase(blockOtherOnly)}`
+      );
+    }
   }
 
   differences.push({
@@ -5570,6 +5615,8 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
     detail: `Numbers differ: ${detailParts.join("; ")}.`,
     numberCurrentValues: formatValues(currentOnly),
     numberOtherValues: formatValues(otherOnly),
+    numberCurrentMarkTexts: currentMarkTexts,
+    numberOtherMarkTexts: otherMarkTexts,
     currentSection: pair.current,
     otherSection: pair.other,
     alignPosition: position,
@@ -12133,33 +12180,69 @@ function spotlightText(diff) {
   return text.length > 170 ? `${text.slice(0, 167)}…` : text;
 }
 
-/** Floating-label wording for one pane; numbers get this-page phrasing. */
-function annotationTextFor(diff, side) {
+/** Floating-label wording for one pane; numbers/formatting are per-block. */
+function annotationTextFor(diff, side, block, marks) {
+  const cap = (text) =>
+    text.length > 170 ? `${text.slice(0, 167)}…` : text;
+
+  if (diff.kind === "numbers") {
+    const markTexts =
+      side === "other" ? diff.numberOtherMarkTexts : diff.numberCurrentMarkTexts;
+    if (Array.isArray(markTexts) && block) {
+      const index = (marks || []).findIndex(
+        (mark) => mark === block || mark?.contains?.(block)
+      );
+      const text = index >= 0 ? markTexts[index] : "";
+      if (text) return cap(text);
+    }
+    if (
+      Array.isArray(diff.numberCurrentValues) ||
+      Array.isArray(diff.numberOtherValues)
+    ) {
+      const own =
+        side === "other"
+          ? diff.numberOtherValues || []
+          : diff.numberCurrentValues || [];
+      const other =
+        side === "other"
+          ? diff.numberCurrentValues || []
+          : diff.numberOtherValues || [];
+      let text;
+      if (own.length && other.length) {
+        text = `Numbers don't match here: this page says ${own.join(", ")}; the other page says ${other.join(", ")}.`;
+      } else if (own.length) {
+        text = `This page has a number here that the other page doesn't: ${own.join(", ")}.`;
+      } else if (other.length) {
+        text = `The other page has a number here that this page doesn't: ${other.join(", ")}.`;
+      } else {
+        return spotlightText(diff);
+      }
+      return cap(text);
+    }
+  }
+
   if (
-    diff.kind === "numbers" &&
-    (Array.isArray(diff.numberCurrentValues) ||
-      Array.isArray(diff.numberOtherValues))
+    diff.kind === "format" &&
+    (diff.formatCurrentExtra || diff.formatOtherExtra)
   ) {
     const own =
-      side === "other"
-        ? diff.numberOtherValues || []
-        : diff.numberCurrentValues || [];
+      side === "other" ? diff.formatOtherExtra || 0 : diff.formatCurrentExtra || 0;
     const other =
-      side === "other"
-        ? diff.numberCurrentValues || []
-        : diff.numberOtherValues || [];
+      side === "other" ? diff.formatCurrentExtra || 0 : diff.formatOtherExtra || 0;
+    const noun = (count) =>
+      count === 1 ? diff.formatOne || "" : diff.formatMany || diff.formatOne || "";
+    const name = diff.formatName || "Formatting";
     let text;
-    if (own.length && other.length) {
-      text = `Numbers don't match here: this page says ${own.join(", ")}; the other page says ${other.join(", ")}.`;
-    } else if (own.length) {
-      text = `This page has a number here that the other page doesn't: ${own.join(", ")}.`;
-    } else if (other.length) {
-      text = `The other page has a number here that this page doesn't: ${other.join(", ")}.`;
+    if (own && other) {
+      text = `${name} doesn't match here: this page has ${own} extra ${noun(own)} here; the other page has ${other} extra ${noun(other)}.`;
+    } else if (own) {
+      text = `${name} differs here: this page has ${own} extra ${noun(own)} here; the other page matches.`;
     } else {
-      return spotlightText(diff);
+      text = `${name} differs here: the other page has ${other} extra ${noun(other)} here; this page matches.`;
     }
-    return text.length > 170 ? `${text.slice(0, 167)}…` : text;
+    return cap(text);
   }
+
   return spotlightText(diff);
 }
 
@@ -12296,7 +12379,7 @@ function renderDiffAnnotations() {
       }
       if (!block) continue;
 
-      const text = annotationTextFor(diff, side);
+      const text = annotationTextFor(diff, side, block, marks);
       if (!text) continue;
       const el = createEl("div", "gcpro-compare-anno", text);
       scroller.append(el);
