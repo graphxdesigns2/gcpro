@@ -5434,7 +5434,7 @@ function formattingDifferences(
  * are compared cell by cell and the differing cells are marked, so a jump
  * lands on the cell instead of the whole table.
  */
-function numberDifferences(section, otherSection, pair, position, pairs = []) {
+function numberDifferences(section, otherSection, pair, position, pairs = [], currentLang, otherLang) {
   const differences = [];
   const NUMBER_WORDS = {
     zero: "0", two: "2", three: "3", four: "4", five: "5",
@@ -5456,7 +5456,11 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
   // ("December 6, ...") is punctuation, not part of the number. "une
   // fois" counts only as a frequency ("une fois par semaine"), not as
   // the conjunction in "une fois vacciné" (= "once vaccinated").
-  const numberPattern =
+  const numberPatternEn =
+    /\d{4}\s*-\s*\d{2,4}|\$?\d{1,3}(?:[ \u00a0\u202f,]\d{3})+(?:[.,]\d+)?[KMB]?|\$?\d+[.,]\d+[KMB]?|\$?\d+[KMB]?|\bonce\b(?!\s+(?:you|he|she|we|they|i|it|the|this|that|these|those)\b)|\b(?:zero|two|three|four|five|six|seven|eight|nine|ten|both|twice)\b/gi;
+  const numberPatternFr =
+    /\d{4}\s*-\s*\d{2,4}|\$?\d{1,3}(?:[ \u00a0\u202f,]\d{3})+(?:[.,]\d+)?[KMB]?|\$?\d+[.,]\d+[KMB]?|\$?\d+[KMB]?|\bune\s+fois\b(?=\s+(?:par|chaque|tous|toutes)\b)|\b(?:six|deux|trois|quatre|cinq|sept|huit|neuf|dix)\b/gi;
+  const numberPatternAny =
     /\d{4}\s*-\s*\d{2,4}|\$?\d{1,3}(?:[ \u00a0\u202f,]\d{3})+(?:[.,]\d+)?[KMB]?|\$?\d+[.,]\d+[KMB]?|\$?\d+[KMB]?|\bune\s+fois\b(?=\s+(?:par|chaque|tous|toutes)\b)|\bonce\b(?!\s+(?:you|he|she|we|they|i|it|the|this|that|these|those)\b)|\b(?:zero|two|three|four|five|six|seven|eight|nine|ten|both|twice|deux|trois|quatre|cinq|sept|huit|neuf|dix)\b/gi;
   const normalizeDigits = (token) => {
     let t = token.replace(/\s+/g, " ").trim();
@@ -5506,8 +5510,10 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
     }
     return base;
   };
-  const numberTokens = (text) =>
-    (String(text || "").toLowerCase().match(numberPattern) || []).map(
+  const numberTokens = (text, lang) => {
+    const pattern =
+      lang === "fr" ? numberPatternFr : lang === "en" ? numberPatternEn : numberPatternAny;
+    return (String(text || "").toLowerCase().match(pattern) || []).map(
       (token) => {
         const normalized = token.replace(/\s+/g, " ");
         return {
@@ -5516,6 +5522,7 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
         };
       }
     );
+  };
   const blockText = (block) => blockOwnText(block) || block.textContent || "";
   const countTokens = (tokens) => {
     const counts = new Map();
@@ -5635,7 +5642,7 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
           const currentText = currentCells[c]?.textContent || "";
           const otherText = otherCells[c]?.textContent || "";
           const diff = reconcileWordOne(
-            tokenDiff(numberTokens(currentText), numberTokens(otherText)),
+            tokenDiff(numberTokens(currentText, currentLang), numberTokens(otherText, otherLang)),
             currentText,
             otherText
           );
@@ -5666,7 +5673,7 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
     const currentText = blockText(currentBlock);
     const otherText = blockText(otherBlock);
     const diff = reconcileWordOne(
-      tokenDiff(numberTokens(currentText), numberTokens(otherText)),
+      tokenDiff(numberTokens(currentText, currentLang), numberTokens(otherText, otherLang)),
       currentText,
       otherText
     );
@@ -8789,7 +8796,7 @@ function compareProfiles(current, other) {
     // Numbers survive translation, so a differing number in a paired block
     // (74°C vs 71°, a wrong year or amount) is a content error a word-by-word
     // diff between languages cannot show.
-    differences.push(...numberDifferences(a, b, pair, position, pairs));
+    differences.push(...numberDifferences(a, b, pair, position, pairs, current.lang, other.lang));
 
     // Image alt text is invisible in the rendered page but is the text
     // assistive tech and search get; a missing alt on one side, or an
