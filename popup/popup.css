@@ -225,8 +225,8 @@ svg.icon {
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
+  background: var(--blue-soft);
+  color: var(--blue);
 }
 
 .hero-ic svg {
