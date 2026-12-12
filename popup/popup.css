@@ -206,22 +206,14 @@ svg.icon {
   overflow: hidden;
   padding: 9px 11px;
   border-radius: 10px;
-  background: var(--hero);
+  background-color: var(--hero);
+  /* Fine diagonal pinstripes give the flat navy some surface texture. */
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.06) 0 2px,
+    transparent 2px 9px
+  );
   color: var(--hero-text);
-}
-
-/* Maple leaf watermark centred in the open space between the text and
-   the button, bleeding off the top and bottom edges. */
-.hero-leaf {
-  position: absolute;
-  left: 57%;
-  top: 50%;
-  width: 64px;
-  height: 64px;
-  opacity: 0.2;
-  filter: brightness(0) invert(1);
-  transform: translate(-50%, -50%) rotate(-8deg);
-  pointer-events: none;
 }
 
 .hero-ic {
