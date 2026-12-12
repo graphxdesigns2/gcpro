@@ -5451,23 +5451,54 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
   // fois" counts only as a frequency ("une fois par semaine"), not as
   // the conjunction in "une fois vacciné" (= "once vaccinated").
   const numberPattern =
-    /\d{1,3}(?:[  \u202f]\d{3})+(?:[.,]\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+[.,]\d+|\d+|\bune\s+fois\b(?=\s+(?:par|chaque|tous|toutes)\b)|\bonce\b(?!\s+(?:you|he|she|we|they|i|it|the|this|that|these|those)\b)|\b(?:zero|two|three|four|five|six|seven|eight|nine|ten|both|twice|deux|trois|quatre|cinq|sept|huit|neuf|dix)\b/gi;
+    /\d{4}\s*-\s*\d{2,4}|\$?\d{1,3}(?:[ \u00a0\u202f,]\d{3})+(?:[.,]\d+)?[KMB]?|\$?\d+[.,]\d+[KMB]?|\$?\d+[KMB]?|\bune\s+fois\b(?=\s+(?:par|chaque|tous|toutes)\b)|\bonce\b(?!\s+(?:you|he|she|we|they|i|it|the|this|that|these|those)\b)|\b(?:zero|two|three|four|five|six|seven|eight|nine|ten|both|twice|deux|trois|quatre|cinq|sept|huit|neuf|dix)\b/gi;
   const normalizeDigits = (token) => {
-    const t = token.replace(/[\s \u202f]/g, "");
-    const lastComma = t.lastIndexOf(",");
-    const lastDot = t.lastIndexOf(".");
-    if (lastComma > -1 && lastDot > -1) {
-      const at = Math.max(lastComma, lastDot);
-      return t.slice(0, at).replace(/[.,]/g, "") + "." + t.slice(at + 1);
-    }
-    if (lastComma > -1) {
-      const parts = t.split(",");
-      if (parts.length === 2 && parts[1].length !== 3) {
-        return `${parts[0]}.${parts[1]}`;
+    let t = token.replace(/\s+/g, " ").trim();
+    const range = t.replace(/\s*-\s*/g, "-").match(/^(\d{4})-(\d{2,4})$/);
+    if (range) {
+      const start = Number(range[1]);
+      let end;
+      if (range[2].length === 2) {
+        const endTwo = Number(range[2]);
+        const century = Math.floor(start / 100) * 100;
+        end = century + endTwo + (endTwo < start % 100 ? 100 : 0);
+      } else {
+        end = Number(range[2]);
       }
-      return t.replace(/,/g, "");
+      return `${start}-${end}`;
     }
-    return t;
+    const currency = t.startsWith("$");
+    if (currency) t = t.slice(1);
+    let multiplier = 1;
+    const suffix = t.match(/([KMB])$/i);
+    if (suffix) {
+      t = t.slice(0, -1);
+      if (currency) {
+        multiplier = { k: 1e3, m: 1e6, b: 1e9 }[suffix[1].toLowerCase()] || 1;
+      }
+    }
+    const separators = [...t.matchAll(/[ ,.]/g)];
+    let base = t;
+    if (separators.length) {
+      const last = separators[separators.length - 1];
+      const at = last.index;
+      const allGroupsOfThree = separators.every((sep, index) => {
+        const from = sep.index + 1;
+        const to =
+          index + 1 < separators.length ? separators[index + 1].index : t.length;
+        return to - from === 3;
+      });
+      if (allGroupsOfThree) {
+        base = t.replace(/[ ,.]/g, "");
+      } else {
+        base = `${t.slice(0, at).replace(/[ ,.]/g, "")}.${t.slice(at + 1)}`;
+      }
+    }
+    if (multiplier !== 1) {
+      const scaled = parseFloat(base) * multiplier;
+      return String(scaled);
+    }
+    return base;
   };
   const numberTokens = (text) =>
     (String(text || "").toLowerCase().match(numberPattern) || []).map(
@@ -6983,7 +7014,7 @@ function blockOwnText(node) {
       child.tagName !== "UL" &&
       child.tagName !== "OL"
     ) {
-      text += child.textContent;
+      text += child.tagName === "BR" ? " " : child.textContent;
     }
   }
   return text.replace(/\s+/g, " ").trim();
@@ -7545,7 +7576,14 @@ function describeLinkExtras(currentBlock, otherBlock, currentName, otherName) {
 
   const names = (links) => {
     const shown = links.slice(0, 4).map((anchor) => {
-      const value = linkVisibleText(anchor) || linkContext(anchor);
+      const visible = linkVisibleText(anchor);
+      const meaningful = (s) => (s && /[\p{L}\p{N}]/u.test(s) ? s : "");
+      const href = anchor.getAttribute("href") || "";
+      const value =
+        meaningful(visible) ||
+        meaningful(linkContext(anchor)) ||
+        href.replace(/^https?:\/\//, "").slice(0, 60) ||
+        "(empty link text)";
       const short = value.length > 90 ? `${value.slice(0, 89)}…` : value;
       return `“${short}”`;
     });
