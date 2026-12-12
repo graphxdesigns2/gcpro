@@ -11498,6 +11498,15 @@ function placeCompareRulerMarkers() {
   compareDiffNavIndex = -1;
 
   refreshComparePanes();
+
+  // Open on the first difference already spotlighted, so the explanation
+  // banner and labels are visible without hunting for a ruler dot first.
+  if (!spotAutoShown && compareDiffNav.length) {
+    spotAutoShown = true;
+    const first = compareDiffNav[0].diff;
+    noteCompareDiffJump(first);
+    requestAnimationFrame(() => enterSpotlight(first));
+  }
 }
 
 function noteCompareDiffJump(diff) {
@@ -12076,6 +12085,9 @@ function jumpToDifference(diff) {
 let spotDiff = null;
 let spotLabels = [];
 let spotBannerEl = null;
+/* Whether the opening spotlight has been shown for this report yet, so an
+   explicit exit is not overridden when marker placement re-runs. */
+let spotAutoShown = false;
 
 function spotlightText(diff) {
   const sentence = (diff.detail || "").split(". ")[0]?.trim();
@@ -12201,6 +12213,8 @@ function enterSpotlight(diff) {
 }
 
 function renderCompareReport(current, other, url, result) {
+  exitSpotlight();
+  spotAutoShown = false;
   const { panes } = panelParts();
   compareAlignment = result.alignment || null;
   compareBlockPairs = result.blockPairs || new Map();
