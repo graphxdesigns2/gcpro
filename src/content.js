@@ -4461,6 +4461,13 @@ const FORMAT_KINDS = [
     selector: "code, kbd, samp",
   },
   {
+    key: "abbr",
+    name: "Abbreviation",
+    one: "abbreviation",
+    many: "abbreviations",
+    selector: "abbr",
+  },
+  {
     key: "quote",
     name: "Blockquote",
     one: "blockquote",
@@ -4536,7 +4543,14 @@ function sectionOfFormatNode(node, root) {
 }
 
 /** Inline formats that paint nothing when they hold no text or media. */
-const INLINE_FORMAT_KEYS = new Set(["bold", "italic", "underline", "strike", "code"]);
+const INLINE_FORMAT_KEYS = new Set([
+  "bold",
+  "italic",
+  "underline",
+  "strike",
+  "code",
+  "abbr",
+]);
 
 /**
  * An empty <u></u> or <strong></strong> is invisible, so counting it reports a
@@ -5382,6 +5396,166 @@ function formattingDifferences(
       alignPosition: position,
       currentMarks,
       otherMarks,
+    });
+  }
+
+  return differences;
+}
+
+/**
+ * Numbers that differ between paired blocks of a section, aggregated into
+ * one row per section. The marks are the blocks whose numbers part ways.
+ */
+function numberDifferences(section, otherSection, pair, position, pairs = []) {
+  const differences = [];
+  const numberTokens = (text) =>
+    (String(text || "").match(/\d[\d,]*(?:\.\d+)?/g) || []).map((token) =>
+      token.replace(/,/g, "")
+    );
+  const blockText = (block) =>
+    blockOwnText(block) || block.textContent || "";
+
+  const currentOnly = [];
+  const otherOnly = [];
+  const currentMarks = [];
+  const otherMarks = [];
+  let mismatched = 0;
+
+  for (const entry of pairs || []) {
+    if (entry.current == null || entry.other == null) continue;
+    const currentBlock = section.blocks[entry.current];
+    const otherBlock = otherSection.blocks[entry.other];
+    if (!currentBlock || !otherBlock) continue;
+
+    const currentCounts = new Map();
+    for (const token of numberTokens(blockText(currentBlock))) {
+      currentCounts.set(token, (currentCounts.get(token) || 0) + 1);
+    }
+    const otherCounts = new Map();
+    for (const token of numberTokens(blockText(otherBlock))) {
+      otherCounts.set(token, (otherCounts.get(token) || 0) + 1);
+    }
+
+    let differs = false;
+    for (const [token, count] of currentCounts) {
+      const extra = count - (otherCounts.get(token) || 0);
+      if (extra > 0) {
+        differs = true;
+        for (let i = 0; i < extra; i += 1) currentOnly.push(token);
+      }
+    }
+    for (const [token, count] of otherCounts) {
+      const extra = count - (currentCounts.get(token) || 0);
+      if (extra > 0) {
+        differs = true;
+        for (let i = 0; i < extra; i += 1) otherOnly.push(token);
+      }
+    }
+    if (differs) {
+      mismatched += 1;
+      currentMarks.push(currentBlock);
+      otherMarks.push(otherBlock);
+    }
+  }
+
+  if (!mismatched) return differences;
+
+  const listValues = (values) => {
+    const shown = values.slice(0, 6);
+    if (values.length > 6) shown.push(`+${values.length - 6} more`);
+    return shown.join(", ") || "—";
+  };
+  const describeExtra = (count) =>
+    `${count} extra number${count === 1 ? "" : "s"}`;
+
+  differences.push({
+    kind: "numbers",
+    group: "blocks",
+    label: `Numbers · ${sectionName(section, pair.current)}`,
+    en: describeExtra(currentOnly.length),
+    fr: describeExtra(otherOnly.length),
+    detail: `Numbers differ: EN has ${listValues(currentOnly)}; FR has ${listValues(otherOnly)}.`,
+    currentSection: pair.current,
+    otherSection: pair.other,
+    alignPosition: position,
+    currentMarks,
+    otherMarks,
+  });
+  return differences;
+}
+
+/**
+ * Image alt text that is missing on one side of a paired image block, or
+ * identical on both (probably untranslated). One row per kind per section.
+ */
+function imageAltDifferences(section, otherSection, pair, position, pairs = []) {
+  const differences = [];
+  const normalizeAlt = (node) =>
+    (node.getAttribute("alt") || "").replace(/\s+/g, " ").trim();
+
+  const missingCurrent = [];
+  const missingOther = [];
+  const identical = [];
+
+  for (const entry of pairs || []) {
+    if (entry.current == null || entry.other == null) continue;
+    const currentBlock = section.blocks[entry.current];
+    const otherBlock = otherSection.blocks[entry.other];
+    if (currentBlock?.tagName !== "IMG" || otherBlock?.tagName !== "IMG") continue;
+
+    const currentAlt = normalizeAlt(currentBlock);
+    const otherAlt = normalizeAlt(otherBlock);
+    if (!currentAlt && otherAlt) {
+      missingCurrent.push([currentBlock, otherBlock]);
+    } else if (currentAlt && !otherAlt) {
+      missingOther.push([currentBlock, otherBlock]);
+    } else if (currentAlt && currentAlt === otherAlt) {
+      identical.push([currentBlock, otherBlock]);
+    }
+  }
+
+  const describeImages = (count) =>
+    `${count} image${count === 1 ? "" : "s"}`;
+
+  if (missingCurrent.length || missingOther.length) {
+    differences.push({
+      kind: "imagealt",
+      group: "blocks",
+      label: `Image alt text · ${sectionName(section, pair.current)}`,
+      en: `${describeImages(missingCurrent.length)} missing alt`,
+      fr: `${describeImages(missingOther.length)} missing alt`,
+      detail: "Images without alt text on one page only.",
+      currentSection: pair.current,
+      otherSection: pair.other,
+      alignPosition: position,
+      currentMarks: [
+        ...new Set([
+          ...missingCurrent.map(([node]) => node),
+          ...missingOther.map(([node]) => node),
+        ]),
+      ],
+      otherMarks: [
+        ...new Set([
+          ...missingCurrent.map(([, node]) => node),
+          ...missingOther.map(([, node]) => node),
+        ]),
+      ],
+    });
+  }
+
+  if (identical.length) {
+    differences.push({
+      kind: "imagealt",
+      group: "blocks",
+      label: `Image alt text · ${sectionName(section, pair.current)}`,
+      en: describeImages(identical.length),
+      fr: describeImages(identical.length),
+      detail: "Alt text is identical on both pages (possibly untranslated).",
+      currentSection: pair.current,
+      otherSection: pair.other,
+      alignPosition: position,
+      currentMarks: identical.map(([node]) => node),
+      otherMarks: identical.map(([, node]) => node),
     });
   }
 
@@ -7103,6 +7277,152 @@ function linkCountDifferences(current, other, alignment) {
 }
 
 /**
+ * Link destinations that differ between paired blocks, and links that point
+ * at the other language's version. Canada.ca URLs compare with the /en/ or
+ * /fr/ segment folded away, so the same page in either language counts as
+ * the same destination; a French block linking to the /en/ copy is a
+ * language leak worth a reviewer's eye even when link counts match.
+ */
+function linkDestinationDifferences(current, other, alignment) {
+  const differences = [];
+  const currentName = langName(current.lang);
+  const otherName = langName(other.lang);
+
+  const parseHref = (node, base) => {
+    try {
+      return new URL(node.getAttribute("href") || "", base);
+    } catch {
+      return null;
+    }
+  };
+  const normalized = (url) => {
+    if (!url) return "";
+    if (/(^|\.)canada\.ca$/.test(url.hostname)) {
+      const path = url.pathname.replace(/^\/(en|fr)(?=\/)/, "");
+      return `${url.hostname.replace(/^www\./, "")}${path}${url.search}`;
+    }
+    return url.href;
+  };
+  const displayPath = (url) => {
+    if (!url) return "—";
+    const text = /(^|\.)canada\.ca$/.test(url.hostname)
+      ? url.pathname
+      : url.href;
+    return text.length > 60 ? `${text.slice(0, 57)}…` : text;
+  };
+  const linksIn = (block, base, lang) =>
+    [...block.querySelectorAll("a[href]")]
+      .filter(linkHasContent)
+      .map((node) => {
+        const url = parseHref(node, base);
+        const segments = url ? url.pathname.split("/").filter(Boolean) : [];
+        const leak = Boolean(
+          url &&
+            /(^|\.)canada\.ca$/.test(url.hostname) &&
+            (segments[0] === "en" || segments[0] === "fr") &&
+            segments[0] !== lang
+        );
+        return { node, url, norm: normalized(url), leak };
+      });
+  const onlyIn = (mine, theirs) => {
+    const counts = new Map();
+    for (const item of theirs) counts.set(item.norm, (counts.get(item.norm) || 0) + 1);
+    const extra = [];
+    for (const item of mine) {
+      const left = counts.get(item.norm) || 0;
+      if (left > 0) counts.set(item.norm, left - 1);
+      else extra.push(item);
+    }
+    return extra;
+  };
+  const listPaths = (items) => {
+    const seen = [...new Set(items.map((item) => displayPath(item.url)))];
+    const shown = seen.slice(0, 3);
+    if (seen.length > 3) shown.push(`+${seen.length - 3} more`);
+    return shown.join(", ") || "—";
+  };
+
+  for (let position = 0; position < alignment.length; position += 1) {
+    const pair = alignment[position];
+    if (pair.current == null || pair.other == null) continue;
+
+    const a = current.outline[pair.current];
+    const b = other.outline[pair.other];
+    if (blocksPairRoughly(a.counts, b.counts)) continue;
+
+    for (const blocks of alignBlocks(a.blocks, b.blocks)) {
+      if (blocks.current == null || blocks.other == null) continue;
+
+      const currentBlock = a.blocks[blocks.current];
+      const otherBlock = b.blocks[blocks.other];
+      const currentLinks = linksIn(currentBlock, current.url, current.lang);
+      const otherLinks = linksIn(otherBlock, other.url, other.lang);
+      const currentLeaks = currentLinks.filter((item) => item.leak);
+      const otherLeaks = otherLinks.filter((item) => item.leak);
+
+      if (currentLeaks.length || otherLeaks.length) {
+        const leakParts = [];
+        if (currentLeaks.length) {
+          leakParts.push(`${currentName}: ${listPaths(currentLeaks)}`);
+        }
+        if (otherLeaks.length) {
+          leakParts.push(`${otherName}: ${listPaths(otherLeaks)}`);
+        }
+        const who =
+          currentLeaks.length && otherLeaks.length
+            ? "Both pages link"
+            : currentLeaks.length
+              ? `${currentName} page links`
+              : `${otherName} page links`;
+        differences.push({
+          kind: "linkleak",
+          group: "links",
+          label: sectionName(a, pair.current),
+          en: describeLinks(currentLeaks.length),
+          fr: describeLinks(otherLeaks.length),
+          detail: `${who} to the other language's version — ${leakParts.join("; ")}.`,
+          currentSection: pair.current,
+          otherSection: pair.other,
+          alignPosition: position,
+          currentMarks: currentLeaks.length
+            ? currentLeaks.map((item) => item.node)
+            : [currentBlock],
+          otherMarks: otherLeaks.length
+            ? otherLeaks.map((item) => item.node)
+            : [otherBlock],
+        });
+      }
+
+      const currentDest = currentLinks.filter((item) => !item.leak);
+      const otherDest = otherLinks.filter((item) => !item.leak);
+      const onlyCurrent = onlyIn(currentDest, otherDest);
+      const onlyOther = onlyIn(otherDest, currentDest);
+      if (onlyCurrent.length || onlyOther.length) {
+        differences.push({
+          kind: "linkdest",
+          group: "links",
+          label: sectionName(a, pair.current),
+          en: describeLinks(onlyCurrent.length),
+          fr: describeLinks(onlyOther.length),
+          detail: `Link destinations differ: ${currentName} ${listPaths(onlyCurrent)} vs ${otherName} ${listPaths(onlyOther)}.`,
+          currentSection: pair.current,
+          otherSection: pair.other,
+          alignPosition: position,
+          currentMarks: onlyCurrent.length
+            ? onlyCurrent.map((item) => item.node)
+            : [currentBlock],
+          otherMarks: onlyOther.length
+            ? onlyOther.map((item) => item.node)
+            : [otherBlock],
+        });
+      }
+    }
+  }
+
+  return differences;
+}
+
+/**
  * Extra list entries that are links, already named by the list rows. A table of
  * contents is mostly a list of links, so the page-wide link total can point at
  * the entries that differ instead of only saying how many more there are.
@@ -7736,6 +8056,29 @@ function compareProfiles(current, other) {
       // blocks behind the heading row.
     }
 
+    // Section numbers survive translation, so a numbering slip (6.1.2 vs
+    // 6.1.3) is a real difference even when levels and order match.
+    const currentNumbers = headingNumbers(a.heading);
+    const otherNumbers = headingNumbers(b.heading);
+    const numbersDiffer =
+      currentNumbers.some((n) => !otherNumbers.includes(n)) ||
+      otherNumbers.some((n) => !currentNumbers.includes(n));
+    if (numbersDiffer) {
+      differences.push({
+        kind: "heading",
+        group: "headings",
+        label: sectionName(a || b, pair.current),
+        en: currentNumbers.join(", ") || "—",
+        fr: otherNumbers.join(", ") || "—",
+        detail: `Heading numbers differ: EN ${currentNumbers.join(", ") || "—"} vs FR ${otherNumbers.join(", ") || "—"}.`,
+        currentSection: pair.current,
+        otherSection: pair.other,
+        alignPosition: position,
+        currentMarks: a.headingNode ? [a.headingNode] : [],
+        otherMarks: b.headingNode ? [b.headingNode] : [],
+      });
+    }
+
     const merge = merges.get(position);
     if (merge) {
       // The other page holds this subsection's blocks at the end of its
@@ -7975,6 +8318,16 @@ function compareProfiles(current, other) {
         pairs
       )
     );
+
+    // Numbers survive translation, so a differing number in a paired block
+    // (74°C vs 71°, a wrong year or amount) is a content error a word-by-word
+    // diff between languages cannot show.
+    differences.push(...numberDifferences(a, b, pair, position, pairs));
+
+    // Image alt text is invisible in the rendered page but is the text
+    // assistive tech and search get; a missing alt on one side, or an
+    // identical alt on both, is worth a reviewer's eye.
+    differences.push(...imageAltDifferences(a, b, pair, position, pairs));
   });
 
   // A link total that differs is reported on the blocks that carry it, so the
@@ -7982,6 +8335,7 @@ function compareProfiles(current, other) {
   // outside the paired blocks.
   const linkRows = linkCountDifferences(current, other, alignment);
   differences.push(...linkRows);
+  differences.push(...linkDestinationDifferences(current, other, alignment));
 
   const linkDelta = other.links - current.links;
   const explained = linkRows.reduce((sum, row) => sum + row.delta, 0);
@@ -9345,6 +9699,23 @@ function diffRow(diff) {
   }
 
   item.append(main);
+
+  // Show what the difference sits in, so the row explains itself without a
+  // click; clicking still jumps to the marked blocks either way.
+  if (jumpable) {
+    const excerpt =
+      compareDiffExcerpt(diff, "current") || compareDiffExcerpt(diff, "other");
+    if (excerpt) {
+      item.append(
+        createEl(
+          "p",
+          "gcpro-compare-diff-snippet",
+          excerpt.length > 180 ? `${excerpt.slice(0, 177)}…` : excerpt
+        )
+      );
+    }
+  }
+
   if (diff.detail && (!jumpable || diff.showDetail)) {
     item.append(createEl("p", "gcpro-compare-diff-detail", diff.detail));
   }
@@ -9363,7 +9734,7 @@ const DIFF_GROUPS = [
   [
     "blocks",
     "Blocks",
-    "Sections with extra or missing paragraphs, lists, tables or images.",
+    "Sections with extra or missing paragraphs, lists, tables or images, differing numbers, or image alt text problems.",
   ],
   [
     "lists",
@@ -9381,7 +9752,7 @@ const DIFF_GROUPS = [
     "Bold, italic and other formatting counts, and lists nested differently.",
   ],
   ["tables", "Tables", "Tables with a different number of rows or columns."],
-  ["links", "Links", "Blocks where one page has more or fewer links; each extra link is named."],
+  ["links", "Links", "Blocks where one page has more or fewer links, links to different destinations, or links pointing at the other language's version."],
   [
     "totals",
     "Totals",
@@ -9750,8 +10121,11 @@ function compareDiffExcerpt(diff, side) {
 
   for (const node of marks.slice(0, 3)) {
     if (!node) continue;
-    const item = node.closest?.("li") || node;
-    const text = (item.textContent || "").trim().replace(/\s+/g, " ");
+    const item =
+      node.closest?.("[data-gcpro-tag]") || node.closest?.("li") || node;
+    const raw =
+      item.tagName === "IMG" ? item.getAttribute("alt") || "" : item.textContent || "";
+    const text = raw.trim().replace(/\s+/g, " ");
     if (text && !texts.includes(text)) texts.push(text);
   }
 
@@ -10077,6 +10451,27 @@ function renderDock(result) {
       rows: rest,
     });
   }
+
+  // Default view: every difference in page (reading) order, matching the
+  // Prev/Next diff walk, so a reviewer scans the page top to bottom in one
+  // pass instead of reassembling findings tab by tab.
+  const ordered = result.differences
+    .map((diff, index) => ({ diff, index }))
+    .sort(
+      (x, y) =>
+        (x.diff.alignPosition ?? Number.MAX_SAFE_INTEGER) -
+          (y.diff.alignPosition ?? Number.MAX_SAFE_INTEGER) ||
+        (DIFF_GROUP_RANK.get(x.diff.group) ?? 99) -
+          (DIFF_GROUP_RANK.get(y.diff.group) ?? 99) ||
+        x.index - y.index
+    )
+    .map((entry) => entry.diff);
+  groups.unshift({
+    key: "all",
+    label: "All issues",
+    description: "Every difference, in page order.",
+    rows: ordered,
+  });
 
   body.append(renderDiffTabs(groups));
 
