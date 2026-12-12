@@ -216,25 +216,6 @@ svg.icon {
   color: var(--hero-text);
 }
 
-.hero-ic {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--blue-soft);
-  color: var(--blue);
-}
-
-.hero-ic svg {
-  width: 17px;
-  height: 17px;
-  stroke-width: 2;
-}
-
 .hero-text {
   position: relative;
   z-index: 1;
