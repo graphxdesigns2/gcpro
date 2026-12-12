@@ -12421,16 +12421,16 @@ async function checkSavedPageOnVisit() {
 
 /**
  * “Live / preview sync” status chip: a small top-left box that always
- * shows whether this page is in sync between live and preview. The live
- * `jcr:content.json` carries `gcLastPublished`; the preview copy of the
- * same JSON carries the latest author edit time (`cq:lastModified`).
- * Green means preview holds nothing newer than live; amber (with a
- * button to the other environment) means preview is ahead. Labels are
- * host-aware: on the live host, “Live” / “Preview ahead”; on preview,
- * “In sync” / “Unpublished”. The true workflow state lives only on the
- * author server, so this is a proxy: preview only updates when someone
+ * shows whether this page is in sync between live and preview. Both
+ * versions' main-content blocks are compared (the same block diff the
+ * saved-pages feature uses): any added, removed or modified block on
+ * preview marks the page un-synced. Dates from `jcr:content.json` are
+ * the fallback when a page fetch fails, and they still supply the
+ * hover tooltip. The true workflow state lives only on the author
+ * server, so this is a proxy: preview only updates when someone
  * activates to preview, and author-only drafts never appear. When
- * either date cannot be read, no chip is shown rather than a wrong one.
+ * neither comparison can be made, no chip is shown rather than a
+ * wrong one.
  */
 let unpubEnabled = false;
 let unpubChipEl = null;
@@ -12522,19 +12522,12 @@ function removeUnpubChip() {
 function showUnpubChip(state) {
   removeUnpubChip();
 
-  const format = (stamp) =>
-    new Date(stamp).toLocaleString(undefined, {
-      dateStyle: "medium",
-      timeStyle: "short",
-    });
   const chip = createEl(
     "div",
     `gcpro-unpub ${state.ahead ? "is-ahead" : "is-synced"}`
   );
   chip.setAttribute("role", "status");
-  chip.title = state.ahead
-    ? `Preview last edited ${format(state.previewModified)} — after the live page was published ${format(state.livePublished)}.`
-    : `Preview matches the live page (live published ${format(state.livePublished)}, preview last edited ${format(state.previewModified)}).`;
+  chip.title = state.detail;
 
   const dot = createEl("span", "gcpro-unpub-dot");
   dot.setAttribute("aria-hidden", "true");
@@ -12567,6 +12560,72 @@ function showUnpubChip(state) {
   unpubChipEl = chip;
 }
 
+/**
+ * Fetch a full page's HTML, preferring the background script (which
+ * carries AEM session cookies to the preview host). A definitive
+ * background failure (HTTP error, timeout) is trusted; a direct fetch
+ * is the fallback when the background is unavailable.
+ */
+async function fetchPageHtml(url) {
+  try {
+    const response = await browser.runtime.sendMessage({
+      type: "gcpro:fetch-html",
+      url,
+    });
+    if (response?.ok) return response.html || null;
+    if (response && response.ok === false && response.error !== "unsupported-url") {
+      return null;
+    }
+  } catch {
+    // Background unavailable (e.g. test harness): fall through.
+  }
+  try {
+    const controller =
+      typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 10000) : null;
+    try {
+      const response = await fetch(url, {
+        credentials: "include",
+        cache: "no-store",
+        signal: controller?.signal,
+      });
+      return response.ok ? await response.text() : null;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  } catch {
+    return null;
+  }
+}
+
+/** Comparable main-content blocks of a parsed document (tag + text). */
+function blocksFromDoc(doc) {
+  const root = contentRoot(doc);
+  const outline = collectOutline(root);
+  const blocks = [];
+  const push = (tag, text) => {
+    const cleaned = (text || "").replace(/\s+/g, " ").trim();
+    if (!cleaned && tag !== "img") return;
+    blocks.push({ t: tag, text: cleaned });
+  };
+
+  for (const section of outline) {
+    const headingNode = section.headingNode;
+    if (headingNode && !headingNode.closest(".pagedetails")) {
+      push(`h${Math.max(1, section.level)}`, section.heading);
+    }
+    for (const block of section.blocks) {
+      if (block.closest?.(".pagedetails")) continue;
+      const text =
+        block.tagName === "IMG"
+          ? block.getAttribute("alt") || ""
+          : blockOwnText(block) || block.textContent || "";
+      push(block.tagName.toLowerCase(), text);
+    }
+  }
+  return blocks;
+}
+
 function checkUnpublishedChanges() {
   if (unpubInFlight) return unpubInFlight;
 
@@ -12576,41 +12635,81 @@ function checkUnpublishedChanges() {
       if (/\.json($|\?)/.test(location.pathname)) return;
 
       const path = location.pathname.replace(/\.html$/i, "");
-      const liveUrl = new URL(`${path}/jcr:content.json`, location.href);
-      liveUrl.protocol = "https:";
-      liveUrl.hostname = "www.canada.ca";
-      const previewUrl = new URL(`${path}/jcr:content.json`, location.href);
-      previewUrl.protocol = "https:";
-      previewUrl.hostname = ENV_PREVIEW_HOST;
+      // On Canada hosts the live copy always lives on www.canada.ca; off
+      // them (local test pages) the current host is the live copy.
+      const onCanadaHosts =
+        isEnvPreviewHost(location.hostname) ||
+        /(^|\.)canada\.ca$/.test(location.hostname);
+      const liveHost = onCanadaHosts ? "www.canada.ca" : location.hostname;
+      const liveJsonUrl = new URL(`${path}/jcr:content.json`, location.href);
+      liveJsonUrl.protocol = "https:";
+      liveJsonUrl.hostname = liveHost;
+      const previewJsonUrl = new URL(`${path}/jcr:content.json`, location.href);
+      previewJsonUrl.protocol = "https:";
+      previewJsonUrl.hostname = ENV_PREVIEW_HOST;
+      const livePageUrl = new URL(location.href);
+      livePageUrl.protocol = "https:";
+      livePageUrl.hostname = liveHost;
+      const previewPageUrl = new URL(location.href);
+      previewPageUrl.protocol = "https:";
+      previewPageUrl.hostname = ENV_PREVIEW_HOST;
 
-      const [live, preview] = await Promise.all([
-        fetchAemJson(liveUrl.href),
-        fetchAemJson(previewUrl.href),
+      const [liveHtml, previewHtml, live, preview] = await Promise.all([
+        fetchPageHtml(livePageUrl.href),
+        fetchPageHtml(previewPageUrl.href),
+        fetchAemJson(liveJsonUrl.href),
+        fetchAemJson(previewJsonUrl.href),
       ]);
       if (!unpubEnabled) return;
-      if (!live || !preview) {
-        removeUnpubChip();
-        return;
-      }
 
       const livePublished =
-        parseAemDate(live.gcLastPublished) || parseAemDate(live["cq:lastModified"]);
-      const previewModified = parseAemDate(preview["cq:lastModified"]);
-      if (!Number.isFinite(livePublished) || !Number.isFinite(previewModified)) {
+        parseAemDate(live?.gcLastPublished) || parseAemDate(live?.["cq:lastModified"]);
+      const previewModified = parseAemDate(preview?.["cq:lastModified"]);
+      const format = (stamp) =>
+        new Date(stamp).toLocaleString(undefined, {
+          dateStyle: "medium",
+          timeStyle: "short",
+        });
+      const dateDetail =
+        Number.isFinite(livePublished) && Number.isFinite(previewModified)
+          ? `Live published ${format(livePublished)}; preview last edited ${format(previewModified)}.`
+          : "";
+
+      let ahead = null;
+      let detail = "";
+      if (liveHtml && previewHtml) {
+        const parser = new DOMParser();
+        const liveBlocks = blocksFromDoc(
+          parser.parseFromString(liveHtml, "text/html")
+        );
+        const previewBlocks = blocksFromDoc(
+          parser.parseFromString(previewHtml, "text/html")
+        );
+        const diff = diffSavedBlocks(liveBlocks, previewBlocks);
+        const total =
+          diff.added.length + diff.removed.length + diff.modified.length;
+        ahead = total > 0;
+        detail = ahead
+          ? `Preview differs from live: ${diff.added.length} added, ${diff.removed.length} removed, ${diff.modified.length} modified. ${dateDetail}`
+          : `Preview content matches live. ${dateDetail}`;
+      } else if (Number.isFinite(livePublished) && Number.isFinite(previewModified)) {
+        // Page fetches failed: fall back to the date comparison.
+        ahead = previewModified > livePublished;
+        detail = ahead
+          ? `Preview last edited ${format(previewModified)} — after the live page was published ${format(livePublished)}.`
+          : `Preview matches the live page (live published ${format(livePublished)}, preview last edited ${format(previewModified)}).`;
+      }
+      if (ahead === null) {
         removeUnpubChip();
         return;
       }
 
       const isPreview = isEnvPreviewHost(location.hostname);
-      const otherUrl = new URL(location.href);
-      otherUrl.protocol = "https:";
-      otherUrl.hostname = isPreview ? "www.canada.ca" : ENV_PREVIEW_HOST;
       showUnpubChip({
-        ahead: previewModified > livePublished,
-        previewModified,
-        livePublished,
+        ahead,
+        detail: detail.trim(),
         isPreview,
-        otherHref: otherUrl.href,
+        otherHref: isPreview ? livePageUrl.href : previewPageUrl.href,
       });
     } catch {
       // Best-effort: no chip beats a wrong chip.

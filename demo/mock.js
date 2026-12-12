@@ -70,11 +70,15 @@
     });
   }
 
-  /** The demo only fetches same-origin sample pages. */
+  /** The demo only fetches same-origin sample pages (plus the simulated
+      preview host the sync example intercepts). */
   async function fetchHtml(raw) {
     try {
       const url = new URL(String(raw), location.href);
-      if (url.origin !== location.origin) {
+      if (
+        url.origin !== location.origin &&
+        url.hostname !== "canada-preview.adobecqms.net"
+      ) {
         return { ok: false, error: "unsupported-url" };
       }
       const response = await fetch(url.href, { cache: "no-store" });

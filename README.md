@@ -123,17 +123,17 @@ or changed at the last visit — and the toolbar badge counts the changed ones.
 Checks run only when you revisit a page; nothing is polled in the background.
 
 **Live / preview sync.** A status chip at the top-left of live and preview
-pages shows whether the two are in sync, by comparing the preview copy's
-last edit time against the live page's publish time (both from
-`jcr:content.json`, the same source Page health uses for the content
-provider): green **Live** (or **In sync** on preview) when they match,
-amber **Preview ahead** (or **Unpublished edits** on preview) with a button to
-the other environment when preview was edited after publish. Hovering
-shows both dates. If either date cannot be read, no chip is shown rather
-than a wrong one. This is a proxy for the author-server workflow state,
-which the live site cannot see: preview only updates when someone
-activates to preview, so edits that exist only on the author server do not
-appear. Off by default.
+pages shows whether the two are in sync: green **Live** (or **In sync** on
+preview) when preview content matches live, amber **Preview ahead** (or
+**Unpublished edits** on preview) with a button to the other environment
+when any main-content block differs between the two versions. Hovering
+shows the change counts and both modified dates. The comparison uses the
+same block diff as saved pages; if a page fetch fails, it falls back to
+comparing the modified dates from `jcr:content.json`, and if neither
+works no chip is shown rather than a wrong one. This is a proxy for the
+author-server workflow state, which the live site cannot see: preview
+only updates when someone activates to preview, so edits that exist only
+on the author server do not appear. Off by default.
 
 **Compare EN / FR.** Shows the page and its other language version side by side,
 with a dock at the bottom listing what differs: dates, the section outline, block

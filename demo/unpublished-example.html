@@ -5,10 +5,10 @@
 <title>Example page for testing live / preview sync</title>
 <link rel="stylesheet" href="../src/content.css" />
 <script>
-  // Test shim: answer jcr:content.json fetches with canned AEM dates.
-  // Live says published Jul 28 14:41 GMT-0400. Preview says edited
-  // Jul 29 09:15 (newer, so the badge appears) unless ?preview=older,
-  // in which case preview says Jul 27 (older, so no badge).
+  // Test shim: answer jcr:content.json fetches with canned AEM dates, and
+  // preview page HTML with a mutated copy of this page (one paragraph
+  // reworded, one added) unless ?preview=older, which serves it unchanged.
+  // Live says published Jul 28 14:41 GMT-0400; preview says edited Jul 29.
   const origFetch = window.fetch.bind(window);
   window.fetch = (input, init) => {
     const raw =
@@ -23,10 +23,34 @@
     } catch {
       return origFetch(input, init);
     }
+    const previewOlder =
+      new URLSearchParams(location.search).get("preview") === "older";
+    if (
+      url.pathname === location.pathname &&
+      url.hostname === "canada-preview.adobecqms.net"
+    ) {
+      const realUrl = new URL(url.pathname + url.search, location.origin);
+      return origFetch(realUrl.href).then(async (res) => {
+        let text = await res.text();
+        if (!previewOlder) {
+          text = text
+            .replace(
+              "Rinse fresh vegetables and fruit under cool running water just before eating, even if you plan to peel them afterwards, and clean cutting boards after raw meat.",
+              "Rinse fresh vegetables and fruit under cool running water just before eating, even if you plan to peel them afterwards, and wash cutting boards after raw meat."
+            )
+            .replace(
+              "</main>",
+              "<p>Preview-only paragraph added by the simulated editor.</p></main>"
+            );
+        }
+        return new Response(text, {
+          status: 200,
+          headers: { "Content-Type": "text/html" },
+        });
+      });
+    }
     if (url.pathname.endsWith("/jcr:content.json")) {
       const isPreview = url.hostname === "canada-preview.adobecqms.net";
-      const previewOlder =
-        new URLSearchParams(location.search).get("preview") === "older";
       const body =
         isPreview && !previewOlder
           ? { "cq:lastModified": "Tue Jul 29 2025 09:15:00 GMT-0400" }
@@ -78,14 +102,14 @@
   <section class="instructions" aria-labelledby="howTitle">
     <h2 id="howTitle">How to test the Live / preview sync chip</h2>
     <ol>
-      <li>Click <strong>Turn on</strong> — the preview copy pretends to have been edited
-        <em>after</em> the live page was published, so a chip appears at the top-left:
+      <li>Click <strong>Turn on</strong> — the preview copy pretends to have different
+        content (one paragraph reworded, one added), so a chip appears at the top-left:
         amber dot, “Preview ahead”, with a <strong>Preview</strong> button.</li>
       <li>Hover the chip for both dates. The button opens the preview URL in a new tab.</li>
       <li>Click <strong>Turn off</strong> — the chip disappears.</li>
       <li>For the negative case, reload this page with <code>?preview=older</code> added to
         the address, turn it on again, and confirm a green “Live” chip appears instead
-        (preview is older than the publish date, so the two are in sync).</li>
+        (preview content is identical, so the two are in sync).</li>
     </ol>
     <button type="button" class="tbtn" id="enableBtn">Turn on</button>
     <button type="button" class="tbtn secondary" id="disableBtn">Turn off</button>

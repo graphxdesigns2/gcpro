@@ -410,7 +410,7 @@ const FEATURE_COPY = {
   pageHealth:
     "Grades the page across metadata, structure, accessibility and content checks, then shows the result as a percentage badge. Open it for a checklist grouped by area; clicking an item jumps to the matching element on the page and highlights it.",
   unpublishedChanges:
-    "Shows a status chip at the top-left of live and preview pages: green when preview matches the published page, amber when preview has edits that are not live yet (hover for both dates). It compares the preview and live modified dates from jcr:content.json. Preview only updates when someone activates to preview, so edits that exist only on the author server do not appear.",
+    "Shows a status chip at the top-left of live and preview pages: green when the preview content matches the live page, amber when any content differs between preview and live (hover for change counts and dates). It compares the main content of both versions. Preview only updates when someone activates to preview, so edits that exist only on the author server do not appear.",
 };
 
 const tourStart = document.getElementById("tourStart");
