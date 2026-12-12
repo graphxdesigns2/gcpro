@@ -9066,6 +9066,7 @@ function setCompareTagMode(mode) {
   // Turning the gutter on or off changes the page width, so re-measure now
   // rather than waiting for the resize observer.
   for (const place of compareTagPlacers) place();
+  layoutAnnotations();
   rememberCompareViewSettings();
   updateCompareViewButton();
 }
@@ -12670,7 +12671,7 @@ function placeAnnotationPopover(entry) {
   const labelW = el.offsetWidth;
   const labelH = el.offsetHeight;
   if (!labelW || !labelH) return;
-  let x = brect.left - srect.left + scroller.scrollLeft + 4;
+  let x = brect.right - srect.left + scroller.scrollLeft - labelW - 4;
   x = Math.max(
     scroller.scrollLeft + 4,
     Math.min(x, scroller.scrollLeft + scroller.clientWidth - labelW - 4)
@@ -12715,7 +12716,7 @@ function positionAnnotationButtons() {
     const brect = block.getBoundingClientRect();
     const srect = scroller.getBoundingClientRect();
     const size = 22;
-    let x = brect.left - srect.left + scroller.scrollLeft + 4;
+    let x = brect.right - srect.left + scroller.scrollLeft - size - 4;
     x = Math.max(
       scroller.scrollLeft + 4,
       Math.min(x, scroller.scrollLeft + scroller.clientWidth - size - 4)
