@@ -4866,8 +4866,9 @@ button.gcpro-compare-diff-main {
 }
 
 .gcpro-compare-anno {
+  display: none;
   position: absolute;
-  z-index: 30;
+  z-index: 32;
   max-width: 250px;
   padding: 5px 8px;
   border-radius: 6px;
@@ -4895,6 +4896,45 @@ button.gcpro-compare-diff-main {
   top: -5px;
   border-top: 0;
   border-bottom: 5px solid #26374a;
+}
+
+.gcpro-compare-anno.is-open,
+.gcpro-compare-labels-always .gcpro-compare-anno {
+  display: block;
+}
+
+.gcpro-compare-anno-btn {
+  position: absolute;
+  z-index: 31;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 50%;
+  background-color: #26374a;
+  color: #ffffff;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 10px -4px rgba(15, 23, 42, 0.55);
+}
+
+.gcpro-compare-anno-btn:hover,
+.gcpro-compare-anno-btn:focus-visible {
+  background-color: #38526d;
+  outline: 2px solid rgba(56, 82, 109, 0.45);
+  outline-offset: 1px;
+}
+
+.gcpro-compare-anno-btn[aria-expanded="true"] {
+  background-color: #0f766e;
+}
+
+.gcpro-compare-labels-always .gcpro-compare-anno-btn {
+  display: none;
 }
 
 .gcpro-compare-dock-actions {

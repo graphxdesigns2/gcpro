@@ -4304,6 +4304,12 @@ let compareSyncMode = "position";
  * copy (the Highlight switch in the header).
  */
 let compareHighlightEnabled = true;
+/**
+ * Whether difference explanations float beside their blocks at all times
+ * (true) or sit behind a small info button on each marked block (false,
+ * the default, so the text stays readable).
+ */
+let compareLabelsAlways = false;
 let compareViewMenuOpen = false;
 let compareViewSettingsReady = null;
 let compareDifferences = [];
@@ -8966,6 +8972,19 @@ function ensureComparePanel() {
       "highlightMode",
       (value) => setCompareHighlightEnabled(value === "on"),
       true
+    ),
+    viewRow(
+      "Explanations",
+      "How difference notes appear on the page",
+      [
+        ["off", "Info icons", "Show a small info button on each difference; hover, focus or click it for the explanation"],
+        ["on", "Always show", "Always show the explanation text next to each difference"],
+      ],
+      compareLabelsAlways ? "on" : "off",
+      "gcpro-compare-view-labels-btn",
+      "labelsMode",
+      (value) => setCompareLabelsAlways(value === "on"),
+      true
     )
   );
 
@@ -9102,7 +9121,28 @@ function setCompareHighlightEnabled(enabled) {
   updateCompareViewButton();
 }
 
-/** The View button's tooltip: the three choices in plain words. */
+function setCompareLabelsAlways(enabled) {
+  compareLabelsAlways = Boolean(enabled);
+  const panel = ensureComparePanel();
+  panel.classList.toggle(
+    "gcpro-compare-labels-always",
+    compareLabelsAlways
+  );
+
+  for (const button of panel.querySelectorAll(".gcpro-compare-view-labels-btn")) {
+    button.setAttribute(
+      "aria-pressed",
+      String((button.dataset.labelsMode === "on") === compareLabelsAlways)
+    );
+  }
+
+  if (!compareLabelsAlways) closeOpenAnnotations();
+  layoutAnnotations();
+  rememberCompareViewSettings();
+  updateCompareViewButton();
+}
+
+/** The View button's tooltip: the choices in plain words. */
 function updateCompareViewButton() {
   const button = comparePanel?.querySelector(".gcpro-compare-view-btn");
   if (!button) return;
@@ -9117,7 +9157,7 @@ function updateCompareViewButton() {
   }[compareSyncMode];
   button.title = `Viewing options — labels: ${tags} · scrolling: ${sync} · highlight: ${
     compareHighlightEnabled ? "show" : "hide"
-  }`;
+  } · explanations: ${compareLabelsAlways ? "always show" : "info icons"}`;
 }
 
 function refreshCompareViewButtons() {
@@ -9141,6 +9181,12 @@ function refreshCompareViewButtons() {
       String((button.dataset.highlightMode === "on") === compareHighlightEnabled)
     );
   }
+  for (const button of comparePanel.querySelectorAll(".gcpro-compare-view-labels-btn")) {
+    button.setAttribute(
+      "aria-pressed",
+      String((button.dataset.labelsMode === "on") === compareLabelsAlways)
+    );
+  }
   updateCompareViewButton();
 }
 
@@ -9151,6 +9197,7 @@ function rememberCompareViewSettings() {
       compareTags: compareTagMode,
       compareSync: compareSyncMode,
       compareHighlight: compareHighlightEnabled,
+      compareLabelsAlways,
     });
     if (pending?.catch) pending.catch(() => {});
   } catch {
@@ -9169,6 +9216,7 @@ function loadCompareViewSettings() {
         compareTags: "outline",
         compareSync: "position",
         compareHighlight: true,
+        compareLabelsAlways: false,
       });
       if (COMPARE_TAG_MODES.some(([value]) => value === stored.compareTags)) {
         compareTagMode = stored.compareTags;
@@ -9179,12 +9227,19 @@ function loadCompareViewSettings() {
       if (typeof stored.compareHighlight === "boolean") {
         compareHighlightEnabled = stored.compareHighlight;
       }
+      if (typeof stored.compareLabelsAlways === "boolean") {
+        compareLabelsAlways = stored.compareLabelsAlways;
+      }
     } catch {
       // Fall back to the defaults above.
     }
 
     if (comparePanel) {
       comparePanel.dataset.tags = compareTagMode;
+      comparePanel.classList.toggle(
+        "gcpro-compare-labels-always",
+        compareLabelsAlways
+      );
       refreshCompareViewButtons();
     }
   })();
@@ -12429,6 +12484,7 @@ function jumpToDifference(diff) {
  */
 let spotDiff = null;
 let spotLabels = [];
+let annoIdCounter = 0;
 /* Whether the opening spotlight has been shown for this report yet, so an
    explicit exit is not overridden when marker placement re-runs. */
 let spotAutoShown = false;
@@ -12556,8 +12612,157 @@ function positionSpotLabels() {
   }
 }
 
+/** Close every open explanation popover. Returns whether any was open. */
+function closeOpenAnnotations() {
+  let closed = false;
+  for (const entry of spotLabels) {
+    if (!entry.el.classList.contains("is-open")) continue;
+    entry.pinned = false;
+    entry.tempOpen = false;
+    entry.el.classList.remove("is-open");
+    entry.btn?.setAttribute("aria-expanded", "false");
+    closed = true;
+  }
+  return closed;
+}
+
+function onAnnotationKeydown(event) {
+  if (event.key !== "Escape" || compareLabelsAlways) return;
+  if (closeOpenAnnotations()) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+}
+
+function openAnnotation(entry) {
+  if (compareLabelsAlways) return;
+  entry.tempOpen = true;
+  entry.el.classList.add("is-open");
+  entry.btn.setAttribute("aria-expanded", "true");
+  placeAnnotationPopover(entry);
+}
+
+function closeAnnotationTemp(entry) {
+  entry.tempOpen = false;
+  if (entry.pinned || compareLabelsAlways) return;
+  entry.el.classList.remove("is-open");
+  entry.btn.setAttribute("aria-expanded", "false");
+}
+
+function toggleAnnotationPin(entry) {
+  entry.pinned = !entry.pinned;
+  if (entry.pinned) {
+    entry.el.classList.add("is-open");
+    entry.btn.setAttribute("aria-expanded", "true");
+    placeAnnotationPopover(entry);
+  } else {
+    entry.el.classList.remove("is-open");
+    entry.btn.setAttribute("aria-expanded", "false");
+  }
+}
+
+/** Place one popover above its block (below at the pane top), clearing others. */
+function placeAnnotationPopover(entry) {
+  const { el, block, scroller } = entry;
+  if (!block.isConnected || !el.isConnected) return;
+  const brect = block.getBoundingClientRect();
+  const srect = scroller.getBoundingClientRect();
+  const labelW = el.offsetWidth;
+  const labelH = el.offsetHeight;
+  if (!labelW || !labelH) return;
+  let x = brect.left - srect.left + scroller.scrollLeft + 4;
+  x = Math.max(
+    scroller.scrollLeft + 4,
+    Math.min(x, scroller.scrollLeft + scroller.clientWidth - labelW - 4)
+  );
+  const blockTop = brect.top - srect.top + scroller.scrollTop;
+  let y = blockTop - labelH - 8;
+  if (y < scroller.scrollTop + 4) y = blockTop + brect.height + 8;
+
+  let moved = true;
+  while (moved) {
+    moved = false;
+    for (const other of spotLabels) {
+      if (other === entry || other.scroller !== scroller) continue;
+      if (!other.el.classList.contains("is-open")) continue;
+      const ox = parseFloat(other.el.style.left) || 0;
+      const oy = parseFloat(other.el.style.top) || 0;
+      const ow = other.el.offsetWidth;
+      const oh = other.el.offsetHeight;
+      if (!ow || !oh) continue;
+      if (
+        x < ox + ow + 4 &&
+        ox < x + labelW + 4 &&
+        y < oy + oh + 4 &&
+        oy < y + labelH + 4
+      ) {
+        y = oy + oh + 4;
+        moved = true;
+      }
+    }
+  }
+  el.classList.toggle("is-below", y > blockTop);
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+}
+
+/** Pin each info button inside its block's top-left corner, stacked if crowded. */
+function positionAnnotationButtons() {
+  const placed = [];
+  for (const entry of spotLabels) {
+    const { btn, block, scroller } = entry;
+    if (!btn || !block.isConnected) continue;
+    const brect = block.getBoundingClientRect();
+    const srect = scroller.getBoundingClientRect();
+    const size = 22;
+    let x = brect.left - srect.left + scroller.scrollLeft + 4;
+    x = Math.max(
+      scroller.scrollLeft + 4,
+      Math.min(x, scroller.scrollLeft + scroller.clientWidth - size - 4)
+    );
+    const blockTop = brect.top - srect.top + scroller.scrollTop;
+    let y = blockTop - size - 6;
+    if (y < scroller.scrollTop + 4) y = blockTop + brect.height + 6;
+    placed.push({ entry, x, y, size });
+  }
+
+  placed.sort((a, b) => a.y - b.y || a.x - b.x);
+  const rectsByScroller = new Map();
+  for (const item of placed) {
+    const rects = rectsByScroller.get(item.entry.scroller) || [];
+    let moved = true;
+    while (moved) {
+      moved = false;
+      for (const rect of rects) {
+        if (
+          item.x < rect.x + rect.width + 2 &&
+          rect.x < item.x + item.size + 2 &&
+          item.y < rect.y + rect.height + 2 &&
+          rect.y < item.y + item.size + 2
+        ) {
+          item.y = rect.y + rect.height + 2;
+          moved = true;
+        }
+      }
+    }
+    rects.push({ x: item.x, y: item.y, width: item.size, height: item.size });
+    rectsByScroller.set(item.entry.scroller, rects);
+    item.entry.btn.style.left = `${item.x}px`;
+    item.entry.btn.style.top = `${item.y}px`;
+  }
+}
+
+function layoutAnnotations() {
+  if (compareLabelsAlways) positionSpotLabels();
+  else positionAnnotationButtons();
+}
+
 function onSpotKeydown(event) {
   if (event.key === "Escape") {
+    if (!compareLabelsAlways && closeOpenAnnotations()) {
+      event.preventDefault();
+      return;
+    }
     event.preventDefault();
     exitSpotlight();
   }
@@ -12578,9 +12783,13 @@ function exitSpotlight() {
 
 /** Remove every floating difference label and the resize repositioning. */
 function clearDiffAnnotations() {
-  for (const { el } of spotLabels) el.remove();
+  for (const { el, btn } of spotLabels) {
+    el.remove();
+    btn?.remove();
+  }
   spotLabels = [];
-  window.removeEventListener("resize", positionSpotLabels);
+  window.removeEventListener("resize", layoutAnnotations);
+  document.removeEventListener("keydown", onAnnotationKeydown, true);
 }
 
 function isCompareMissingNote(node) {
@@ -12601,6 +12810,10 @@ function isCompareMissingNote(node) {
 function renderDiffAnnotations() {
   clearDiffAnnotations();
   if (!comparePanel) return;
+  comparePanel.classList.toggle(
+    "gcpro-compare-labels-always",
+    compareLabelsAlways
+  );
 
   const scrollers = [...comparePanel.querySelectorAll(".gcpro-compare-scroll")];
   for (const diff of compareDifferences) {
@@ -12641,13 +12854,27 @@ function renderDiffAnnotations() {
       const text = annotationTextFor(diff, side, block, marks);
       if (!text) continue;
       const el = createEl("div", "gcpro-compare-anno", text);
-      scroller.append(el);
-      spotLabels.push({ el, block, scroller });
+      el.id = `gcpro-anno-${++annoIdCounter}`;
+      el.setAttribute("role", "note");
+      const btn = createEl("button", "gcpro-compare-anno-btn", "i");
+      btn.type = "button";
+      btn.setAttribute("aria-label", `About this difference: ${text}`);
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-controls", el.id);
+      const entry = { el, btn, block, scroller, pinned: false, tempOpen: false };
+      btn.addEventListener("mouseenter", () => openAnnotation(entry));
+      btn.addEventListener("mouseleave", () => closeAnnotationTemp(entry));
+      btn.addEventListener("focus", () => openAnnotation(entry));
+      btn.addEventListener("blur", () => closeAnnotationTemp(entry));
+      btn.addEventListener("click", () => toggleAnnotationPin(entry));
+      scroller.append(btn, el);
+      spotLabels.push(entry);
     }
   }
 
-  window.addEventListener("resize", positionSpotLabels);
-  positionSpotLabels();
+  window.addEventListener("resize", layoutAnnotations);
+  document.addEventListener("keydown", onAnnotationKeydown, true);
+  layoutAnnotations();
 }
 
 function enterSpotlight(diff) {
@@ -12688,7 +12915,7 @@ function enterSpotlight(diff) {
   }
 
   document.addEventListener("keydown", onSpotKeydown, true);
-  positionSpotLabels();
+  layoutAnnotations();
 }
 
 function renderCompareReport(current, other, url, result) {
