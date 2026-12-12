@@ -12085,6 +12085,7 @@ function jumpToDifference(diff) {
 let spotDiff = null;
 let spotLabels = [];
 let spotBannerEl = null;
+let spotShowEl = null;
 /* Whether the opening spotlight has been shown for this report yet, so an
    explicit exit is not overridden when marker placement re-runs. */
 let spotAutoShown = false;
@@ -12117,6 +12118,21 @@ function positionSpotLabels() {
   }
 }
 
+/** Hide just the message surfaces (banner + floating labels), keeping the
+    spotlight outlines/washes; the Show pill brings them back. */
+function hideSpotMessages() {
+  if (!spotBannerEl) return;
+  spotBannerEl.classList.add("is-hidden");
+  comparePanel?.classList.add("gcpro-compare-msgs-hidden");
+  if (spotShowEl) spotShowEl.hidden = false;
+}
+
+function showSpotMessages() {
+  spotBannerEl?.classList.remove("is-hidden");
+  comparePanel?.classList.remove("gcpro-compare-msgs-hidden");
+  if (spotShowEl) spotShowEl.hidden = true;
+}
+
 function onSpotKeydown(event) {
   if (event.key === "Escape") {
     event.preventDefault();
@@ -12134,6 +12150,8 @@ function exitSpotlight() {
   spotLabels = [];
   spotBannerEl?.remove();
   spotBannerEl = null;
+  spotShowEl?.remove();
+  spotShowEl = null;
   comparePanel.classList.remove("gcpro-compare-spotlighting");
   comparePanel
     .querySelectorAll(".gcpro-compare-spotlit")
@@ -12153,13 +12171,25 @@ function enterSpotlight(diff) {
 
   const banner = createEl("div", "gcpro-compare-spot-banner");
   banner.append(createEl("span", "gcpro-compare-spot-text", text));
+  const hideBtn = createEl("button", "gcpro-compare-spot-hide", "Hide");
+  hideBtn.type = "button";
+  hideBtn.setAttribute("aria-label", "Hide message");
+  hideBtn.addEventListener("click", hideSpotMessages);
   const closeBtn = createEl("button", "gcpro-compare-spot-close", "×");
   closeBtn.type = "button";
   closeBtn.setAttribute("aria-label", "Exit focus");
   closeBtn.addEventListener("click", exitSpotlight);
-  banner.append(closeBtn);
+  banner.append(hideBtn, closeBtn);
   panel.append(banner);
   spotBannerEl = banner;
+
+  const showBtn = createEl("button", "gcpro-compare-spot-show", "Show message");
+  showBtn.type = "button";
+  showBtn.setAttribute("aria-label", "Show message");
+  showBtn.hidden = true;
+  showBtn.addEventListener("click", showSpotMessages);
+  panel.append(showBtn);
+  spotShowEl = showBtn;
 
   const scrollers = [...panel.querySelectorAll(".gcpro-compare-scroll")];
   for (const scroller of scrollers) {

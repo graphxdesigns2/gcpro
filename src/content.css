@@ -4918,6 +4918,53 @@ button.gcpro-compare-diff-main {
   cursor: pointer;
 }
 
+.gcpro-compare-spot-hide {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 6px;
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gcpro-compare-spot-hide:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.gcpro-compare-spot-banner.is-hidden {
+  display: none;
+}
+
+.gcpro-compare-msgs-hidden .gcpro-compare-anno {
+  display: none;
+}
+
+.gcpro-compare-spot-show {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  background-color: #26374a;
+  color: #ffffff;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.55);
+}
+
+.gcpro-compare-spot-show[hidden] {
+  display: none;
+}
+
 .gcpro-compare-dock-actions {
   display: flex;
   flex-wrap: wrap;
