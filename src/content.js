@@ -8908,6 +8908,7 @@ function trapCompareFocus(event, panel) {
 function closeComparePanel() {
   if (!comparePanel) return;
 
+  exitSpotlight();
   compareToken += 1;
   comparePanel.remove();
   comparePanel = null;
@@ -11964,6 +11965,9 @@ function wirePaneTags(panel) {
 }
 
 function jumpToDifference(diff) {
+  const wasSpotSame = spotDiff === diff;
+  if (wasSpotSame) exitSpotlight();
+
   const { panel } = panelParts();
   const scrollers = [...panel.querySelectorAll(".gcpro-compare-scroll")];
   const documentTop = window.scrollY;
@@ -12055,6 +12059,145 @@ function jumpToDifference(diff) {
     }
   }
   flashNodes(flashes);
+
+  if (!wasSpotSame) {
+    requestAnimationFrame(() => enterSpotlight(diff));
+  }
+}
+
+/**
+ * Spotlight mode for one difference: both panes dim except the blocks the
+ * difference marks, a plain-sentence label floats above each marked block,
+ * and a banner states the difference. Entered from any jump (dock row,
+ * ruler dot, Prev/Next); Esc, the banner close button, or re-clicking the
+ * same row exits. A color wash alone does not tell a first-time reader
+ * what is wrong — the label does.
+ */
+let spotDiff = null;
+let spotLabels = [];
+let spotBannerEl = null;
+
+function spotlightText(diff) {
+  const sentence = (diff.detail || "").split(". ")[0]?.trim();
+  const text = sentence && sentence.length > 12 ? sentence : diff.label || "";
+  return text.length > 170 ? `${text.slice(0, 167)}…` : text;
+}
+
+function positionSpotLabels() {
+  for (const { el, block, scroller } of spotLabels) {
+    if (!block.isConnected) continue;
+    const brect = block.getBoundingClientRect();
+    const srect = scroller.getBoundingClientRect();
+    const labelW = el.offsetWidth;
+    const labelH = el.offsetHeight;
+    if (!labelW || !labelH) continue;
+    let x = brect.left - srect.left + scroller.scrollLeft + 4;
+    x = Math.max(
+      scroller.scrollLeft + 4,
+      Math.min(x, scroller.scrollLeft + scroller.clientWidth - labelW - 4)
+    );
+    let y = brect.top - srect.top + scroller.scrollTop - labelH - 8;
+    const below = y < scroller.scrollTop + 4;
+    if (below) y = brect.top - srect.top + scroller.scrollTop + brect.height + 8;
+    el.classList.toggle("is-below", below);
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+  }
+}
+
+function onSpotKeydown(event) {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    exitSpotlight();
+  }
+}
+
+function exitSpotlight() {
+  if (!comparePanel) {
+    spotDiff = null;
+    return;
+  }
+  spotDiff = null;
+  for (const { el } of spotLabels) el.remove();
+  spotLabels = [];
+  spotBannerEl?.remove();
+  spotBannerEl = null;
+  comparePanel.classList.remove("gcpro-compare-spotlighting");
+  comparePanel
+    .querySelectorAll(".gcpro-compare-spotlit")
+    .forEach((node) => node.classList.remove("gcpro-compare-spotlit"));
+  document.removeEventListener("keydown", onSpotKeydown, true);
+  window.removeEventListener("resize", positionSpotLabels);
+}
+
+function enterSpotlight(diff) {
+  exitSpotlight();
+  if (!comparePanel) return;
+  spotDiff = diff;
+
+  const panel = comparePanel;
+  panel.classList.add("gcpro-compare-spotlighting");
+  const text = spotlightText(diff);
+
+  const banner = createEl("div", "gcpro-compare-spot-banner");
+  banner.append(createEl("span", "gcpro-compare-spot-text", text));
+  const closeBtn = createEl("button", "gcpro-compare-spot-close", "×");
+  closeBtn.type = "button";
+  closeBtn.setAttribute("aria-label", "Exit focus");
+  closeBtn.addEventListener("click", exitSpotlight);
+  banner.append(closeBtn);
+  panel.append(banner);
+  spotBannerEl = banner;
+
+  const scrollers = [...panel.querySelectorAll(".gcpro-compare-scroll")];
+  for (const scroller of scrollers) {
+    const side =
+      scroller.closest(".gcpro-compare-pane")?.dataset.side === "other"
+        ? "other"
+        : "current";
+    const marks = (side === "other" ? diff.otherMarks : diff.currentMarks) || [];
+    const jumps = (side === "other" ? diff.jumpOther : diff.jumpCurrent) || [];
+    const nodes = [
+      ...marks,
+      ...jumps.map((entry) => (entry && entry.node ? entry.node : entry)),
+    ].filter((node) => node && scroller.contains(node));
+
+    const seen = new Set();
+    const labeled = [];
+    for (const node of nodes) {
+      node.classList.add("gcpro-compare-spotlit");
+      const block = node.closest?.("[data-gcpro-tag]") || node;
+      block.classList.add("gcpro-compare-spotlit");
+      if (!seen.has(block)) {
+        seen.add(block);
+        labeled.push(block);
+      }
+    }
+    if (!nodes.length && diff.kind === "section") {
+      const section = side === "other" ? diff.otherSection : diff.currentSection;
+      if (section != null) {
+        for (const block of scroller.querySelectorAll(`[data-gcpro-sec="${section}"]`)) {
+          block.classList.add("gcpro-compare-spotlit");
+          if (!seen.has(block)) {
+            seen.add(block);
+            labeled.push(block);
+          }
+        }
+      }
+    }
+
+    // One label per pane, on the first marked block: the banner carries the
+    // explanation and the washes show the full extent without clutter.
+    for (const block of labeled.slice(0, 1)) {
+      const el = createEl("div", "gcpro-compare-anno", text);
+      scroller.append(el);
+      spotLabels.push({ el, block, scroller });
+    }
+  }
+
+  document.addEventListener("keydown", onSpotKeydown, true);
+  window.addEventListener("resize", positionSpotLabels);
+  positionSpotLabels();
 }
 
 function renderCompareReport(current, other, url, result) {
