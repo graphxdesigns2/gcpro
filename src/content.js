@@ -5417,37 +5417,63 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
     once: "1", twice: "2",
     deux: "2", trois: "3", quatre: "4", cinq: "5", sept: "7",
     huit: "8", neuf: "9", dix: "10",
+    // Idiomatic French "l'un/l'une des ..." is the counterpart of English
+    // "one of the ..."; bare un/une is left out because it is also the
+    // ordinary indefinite article.
+    "l'un": "1", "l'une": "1", "l’un": "1", "l’une": "1",
   };
   const numberPattern =
-    /\d[\d,]*(?:\.\d+)?|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|once|twice|deux|trois|quatre|cinq|sept|huit|neuf|dix)\b/gi;
+    /\d[\d,]*(?:\.\d+)?|l['’]une?\b|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|once|twice|deux|trois|quatre|cinq|sept|huit|neuf|dix)\b/gi;
   const numberTokens = (text) =>
     (String(text || "").toLowerCase().match(numberPattern) || []).map(
-      (token) => NUMBER_WORDS[token] || token.replace(/,/g, "")
+      (token) => ({
+        value: NUMBER_WORDS[token] || token.replace(/,/g, ""),
+        surface: token,
+      })
     );
   const blockText = (block) => blockOwnText(block) || block.textContent || "";
   const countTokens = (tokens) => {
     const counts = new Map();
-    for (const token of tokens) counts.set(token, (counts.get(token) || 0) + 1);
+    for (const token of tokens) {
+      counts.set(token.value, (counts.get(token.value) || 0) + 1);
+    }
     return counts;
   };
-  const tokenDiff = (currentCounts, otherCounts) => {
-    const currentOnly = [];
-    const otherOnly = [];
-    for (const [token, count] of currentCounts) {
-      const extra = count - (otherCounts.get(token) || 0);
-      for (let i = 0; i < extra; i += 1) currentOnly.push(token);
-    }
-    for (const [token, count] of otherCounts) {
-      const extra = count - (currentCounts.get(token) || 0);
-      for (let i = 0; i < extra; i += 1) otherOnly.push(token);
-    }
-    return { currentOnly, otherOnly };
+  const tokenDiff = (currentTokens, otherTokens) => {
+    const currentCounts = countTokens(currentTokens);
+    const otherCounts = countTokens(otherTokens);
+    const extras = (tokens, againstCounts) => {
+      const seen = new Map();
+      const result = [];
+      for (const token of tokens) {
+        const occurrence = (seen.get(token.value) || 0) + 1;
+        seen.set(token.value, occurrence);
+        if (occurrence > (againstCounts.get(token.value) || 0)) {
+          result.push(token);
+        }
+      }
+      return result;
+    };
+    return {
+      currentOnly: extras(currentTokens, otherCounts),
+      otherOnly: extras(otherTokens, currentCounts),
+    };
   };
-  const listValues = (values) => {
-    const shown = values.slice(0, 6);
+  const formatValue = (token) => {
+    const value = typeof token === "string" ? token : token.value;
+    const surface = typeof token === "string" ? token : token.surface;
+    return surface && surface !== value
+      ? `${value} (“${surface}”)`
+      : `“${value}”`;
+  };
+  const formatValues = (values) => {
+    const shown = values.slice(0, 6).map(formatValue);
     if (values.length > 6) shown.push(`+${values.length - 6} more`);
-    return shown.join(", ") || "—";
+    return shown;
   };
+  const listValues = (values) => formatValues(values).join(", ") || "none";
+  const extraPhrase = (values) =>
+    values.length ? `extra numbers: ${listValues(values)}` : "no extra numbers";
 
   const currentOnly = [];
   const otherOnly = [];
@@ -5482,8 +5508,8 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
           .slice(0, 45);
         for (let c = 0; c < cellCount; c += 1) {
           const diff = tokenDiff(
-            countTokens(numberTokens(currentCells[c]?.textContent || "")),
-            countTokens(numberTokens(otherCells[c]?.textContent || ""))
+            numberTokens(currentCells[c]?.textContent || ""),
+            numberTokens(otherCells[c]?.textContent || "")
           );
           if (!diff.currentOnly.length && !diff.otherOnly.length) continue;
           mismatched += 1;
@@ -5492,7 +5518,7 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
           if (currentCells[c]) currentMarks.push(currentCells[c]);
           if (otherCells[c]) otherMarks.push(otherCells[c]);
           tableDetails.push(
-            `${rowLabel || `Row ${r + 1}`}: EN ${listValues(diff.currentOnly)} vs FR ${listValues(diff.otherOnly)}`
+            `${rowLabel || `Row ${r + 1}`}: EN has ${extraPhrase(diff.currentOnly)}; FR has ${extraPhrase(diff.otherOnly)}`
           );
         }
       }
@@ -5500,8 +5526,8 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
     }
 
     const diff = tokenDiff(
-      countTokens(numberTokens(blockText(currentBlock))),
-      countTokens(numberTokens(blockText(otherBlock)))
+      numberTokens(blockText(currentBlock)),
+      numberTokens(blockText(otherBlock))
     );
     if (!diff.currentOnly.length && !diff.otherOnly.length) continue;
     mismatched += 1;
@@ -5525,7 +5551,7 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
   }
   if (blockCurrentOnly.length || blockOtherOnly.length) {
     detailParts.push(
-      `EN has ${listValues(blockCurrentOnly)}; FR has ${listValues(blockOtherOnly)}`
+      `EN has ${extraPhrase(blockCurrentOnly)}; FR has ${extraPhrase(blockOtherOnly)}`
     );
   }
 
@@ -5536,6 +5562,8 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
     en: describeExtra(currentOnly.length),
     fr: describeExtra(otherOnly.length),
     detail: `Numbers differ: ${detailParts.join("; ")}.`,
+    numberCurrentValues: formatValues(currentOnly),
+    numberOtherValues: formatValues(otherOnly),
     currentSection: pair.current,
     otherSection: pair.other,
     alignPosition: position,
@@ -12099,6 +12127,31 @@ function spotlightText(diff) {
   return text.length > 170 ? `${text.slice(0, 167)}…` : text;
 }
 
+/** Floating-label wording for one pane; numbers get this-page phrasing. */
+function annotationTextFor(diff, side) {
+  if (
+    diff.kind === "numbers" &&
+    (Array.isArray(diff.numberCurrentValues) ||
+      Array.isArray(diff.numberOtherValues))
+  ) {
+    const own =
+      side === "other"
+        ? diff.numberOtherValues || []
+        : diff.numberCurrentValues || [];
+    const other =
+      side === "other"
+        ? diff.numberCurrentValues || []
+        : diff.numberOtherValues || [];
+    const phrase = (values, label) =>
+      values.length
+        ? `${label} has extra numbers: ${values.join(", ")}`
+        : `${label} has no extra numbers`;
+    const text = `Numbers differ: ${phrase(own, "This page")}; ${phrase(other, "the other page")}.`;
+    return text.length > 170 ? `${text.slice(0, 167)}…` : text;
+  }
+  return spotlightText(diff);
+}
+
 function positionSpotLabels() {
   const placed = [];
   for (const entry of spotLabels) {
@@ -12198,8 +12251,6 @@ function renderDiffAnnotations() {
 
   const scrollers = [...comparePanel.querySelectorAll(".gcpro-compare-scroll")];
   for (const diff of compareDifferences) {
-    const text = spotlightText(diff);
-    if (!text) continue;
     const allMarks = [...(diff.currentMarks || []), ...(diff.otherMarks || [])];
     // A list entry that exists on only one page already has a filler note
     // on the page lacking it; a floating box on either side just repeats
@@ -12234,6 +12285,8 @@ function renderDiffAnnotations() {
       }
       if (!block) continue;
 
+      const text = annotationTextFor(diff, side);
+      if (!text) continue;
       const el = createEl("div", "gcpro-compare-anno", text);
       scroller.append(el);
       spotLabels.push({ el, block, scroller });
