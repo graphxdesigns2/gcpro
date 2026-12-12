@@ -6782,12 +6782,13 @@ function childListItems(list) {
 }
 
 /**
- * Align list items for the missing-item diff. The generic block aligner
- * pairs by position when translated texts share no tokens, and its
- * traceback leaves the *later* items unmatched on ties — so a missing
- * middle item gets reported at the end of the list. Here pairs are scored
- * by token overlap plus character-trigram similarity (cognates such as
- * fatigue/fatigue or muscle/musculaires anchor the alignment), and the
+ * Align list items for the missing-item diff. Items carrying a
+ * language-invariant anchor — a fragment id or a single reference code
+ * such as 1A — that occurs once on each side are paired first, and only
+ * the stretches between those seeds are aligned by the DP below, so a
+ * cascade cannot run past a known counterpart. The DP itself pairs by
+ * token overlap plus character-trigram similarity (cognates such as
+ * fatigue/fatigue or muscle/musculaires anchor the alignment), and its
  * traceback prefers pairing over gapping, so gaps land where the items
  * really part ways.
  */
@@ -6828,54 +6829,144 @@ function alignListItems(currentItems, otherItems) {
       dice(currentFeatures[i].trigrams, otherFeatures[j].trigrams)
     );
 
-  const width = columns + 1;
-  const at = (i, j) => i * width + j;
-  const scores = new Float64Array((rows + 1) * width);
-  for (let i = 1; i <= rows; i += 1) {
-    for (let j = 1; j <= columns; j += 1) {
-      const pair = scores[at(i - 1, j - 1)] + 0.5 + similarity(i - 1, j - 1);
-      scores[at(i, j)] = Math.max(pair, scores[at(i - 1, j)], scores[at(i, j - 1)]);
+  const alignRange = (currentStart, currentEnd, otherStart, otherEnd) => {
+    const rangeRows = currentEnd - currentStart;
+    const rangeColumns = otherEnd - otherStart;
+    const pairs = [];
+    if (!rangeRows || !rangeColumns) {
+      for (let i = currentStart; i < currentEnd; i += 1) {
+        pairs.push({ current: i, other: null });
+      }
+      for (let j = otherStart; j < otherEnd; j += 1) {
+        pairs.push({ current: null, other: j });
+      }
+      return pairs;
     }
+
+    const width = rangeColumns + 1;
+    const at = (i, j) => i * width + j;
+    const scores = new Float64Array((rangeRows + 1) * width);
+    for (let i = 1; i <= rangeRows; i += 1) {
+      for (let j = 1; j <= rangeColumns; j += 1) {
+        const pair =
+          scores[at(i - 1, j - 1)] +
+          0.5 +
+          similarity(currentStart + i - 1, otherStart + j - 1);
+        scores[at(i, j)] = Math.max(pair, scores[at(i - 1, j)], scores[at(i, j - 1)]);
+      }
+    }
+
+    const epsilon = 1e-9;
+    let i = rangeRows;
+    let j = rangeColumns;
+    const tied = (value, best) => Math.abs(value - best) < epsilon;
+    while (i > 0 || j > 0) {
+      const diag =
+        i > 0 && j > 0
+          ? scores[at(i - 1, j - 1)] +
+            0.5 +
+            similarity(currentStart + i - 1, otherStart + j - 1)
+          : -Infinity;
+      const skipOther = j > 0 ? scores[at(i, j - 1)] : -Infinity;
+      const skipCurrent = i > 0 ? scores[at(i - 1, j)] : -Infinity;
+      const best = Math.max(diag, skipOther, skipCurrent);
+
+      // On a tie in the trailing run (no closing anchor beyond this
+      // point), the extra items are the trailing ones: gap them first.
+      // Between anchors, ties keep pairing diagonally so a mid-list gap
+      // falls where the anchors force it.
+      const atEdge = i === rangeRows || j === rangeColumns;
+      if (atEdge && rangeColumns > rangeRows && tied(skipOther, best)) {
+        j -= 1;
+        pairs.push({ current: null, other: otherStart + j });
+      } else if (atEdge && rangeRows > rangeColumns && tied(skipCurrent, best)) {
+        i -= 1;
+        pairs.push({ current: currentStart + i, other: null });
+      } else if (tied(diag, best)) {
+        i -= 1;
+        j -= 1;
+        pairs.push({ current: currentStart + i, other: otherStart + j });
+      } else if (tied(skipOther, best)) {
+        j -= 1;
+        pairs.push({ current: null, other: otherStart + j });
+      } else {
+        i -= 1;
+        pairs.push({ current: currentStart + i, other: null });
+      }
+    }
+    return pairs.reverse();
+  };
+
+  // Unique anchors seed the alignment: a fragment id (or a lone
+  // reference code) occurring once on each side is the same entry in
+  // both languages. Seeds must keep reading order — the longest
+  // increasing chain wins — and the DP fills only between seeds.
+  const anchorKeyOf = (node) => {
+    const fragment = blockAnchorKey(node);
+    if (fragment) return `frag:${fragment}`;
+    const codes = referenceCodes(blockOwnText(node));
+    return codes.length === 1 ? `code:${codes[0]}` : "";
+  };
+  const keyCounts = (keys) => {
+    const counts = new Map();
+    for (const key of keys) {
+      if (key) counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    return counts;
+  };
+  const currentKeys = currentItems.map(anchorKeyOf);
+  const otherKeys = otherItems.map(anchorKeyOf);
+  const currentCounts = keyCounts(currentKeys);
+  const otherCounts = keyCounts(otherKeys);
+  const otherIndexByKey = new Map();
+  otherKeys.forEach((key, otherIndex) => {
+    if (key && otherCounts.get(key) === 1) otherIndexByKey.set(key, otherIndex);
+  });
+  const candidates = [];
+  currentKeys.forEach((key, currentIndex) => {
+    if (key && currentCounts.get(key) === 1 && otherIndexByKey.has(key)) {
+      candidates.push({ current: currentIndex, other: otherIndexByKey.get(key) });
+    }
+  });
+
+  const seeds = [];
+  if (candidates.length) {
+    const lengths = candidates.map(() => 1);
+    const previous = candidates.map(() => -1);
+    let best = 0;
+    for (let i = 0; i < candidates.length; i += 1) {
+      for (let k = 0; k < i; k += 1) {
+        if (
+          candidates[k].other < candidates[i].other &&
+          lengths[k] + 1 > lengths[i]
+        ) {
+          lengths[i] = lengths[k] + 1;
+          previous[i] = k;
+        }
+      }
+      if (lengths[i] > lengths[best]) best = i;
+    }
+    for (let cursor = best; cursor !== -1; cursor = previous[cursor]) {
+      seeds.push(candidates[cursor]);
+    }
+    seeds.reverse();
   }
+
+  if (!seeds.length) return alignRange(0, rows, 0, columns);
 
   const pairs = [];
-  const epsilon = 1e-9;
-  let i = rows;
-  let j = columns;
-  const tied = (value, best) => Math.abs(value - best) < epsilon;
-  while (i > 0 || j > 0) {
-    const diag =
-      i > 0 && j > 0
-        ? scores[at(i - 1, j - 1)] + 0.5 + similarity(i - 1, j - 1)
-        : -Infinity;
-    const skipOther = j > 0 ? scores[at(i, j - 1)] : -Infinity;
-    const skipCurrent = i > 0 ? scores[at(i - 1, j)] : -Infinity;
-    const best = Math.max(diag, skipOther, skipCurrent);
-
-    // On a tie in the trailing run (no closing anchor beyond this point),
-    // the extra items are the trailing ones: gap them first. Between
-    // anchors, ties keep pairing diagonally so a mid-list gap falls where
-    // the anchors force it.
-    const atEdge = i === rows || j === columns;
-    if (atEdge && columns > rows && tied(skipOther, best)) {
-      j -= 1;
-      pairs.push({ current: null, other: j });
-    } else if (atEdge && rows > columns && tied(skipCurrent, best)) {
-      i -= 1;
-      pairs.push({ current: i, other: null });
-    } else if (tied(diag, best)) {
-      i -= 1;
-      j -= 1;
-      pairs.push({ current: i, other: j });
-    } else if (tied(skipOther, best)) {
-      j -= 1;
-      pairs.push({ current: null, other: j });
-    } else {
-      i -= 1;
-      pairs.push({ current: i, other: null });
-    }
+  let currentCursor = 0;
+  let otherCursor = 0;
+  for (const seed of seeds) {
+    pairs.push(
+      ...alignRange(currentCursor, seed.current, otherCursor, seed.other)
+    );
+    pairs.push({ current: seed.current, other: seed.other });
+    currentCursor = seed.current + 1;
+    otherCursor = seed.other + 1;
   }
-  return pairs.reverse();
+  pairs.push(...alignRange(currentCursor, rows, otherCursor, columns));
+  return pairs;
 }
 
 /**
