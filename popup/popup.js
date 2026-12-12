@@ -413,6 +413,95 @@ const FEATURE_COPY = {
     "Shows a status chip at the top-left of live and preview pages: green when preview matches the published page, amber when preview has edits that are not live yet (hover for both dates). It compares the preview and live modified dates from jcr:content.json. Preview only updates when someone activates to preview, so edits that exist only on the author server do not appear.",
 };
 
+let infoTipEl = null;
+let infoPinnedFor = null;
+
+function hideInfoTip() {
+  if (infoTipEl) infoTipEl.hidden = true;
+  infoPinnedFor = null;
+}
+
+function showInfoTip(btn) {
+  if (!infoTipEl || !btn?.dataset?.tip) return;
+  infoTipEl.textContent = btn.dataset.tip;
+  infoTipEl.hidden = false;
+  const rect = btn.getBoundingClientRect();
+  const tipWidth = infoTipEl.offsetWidth;
+  const tipHeight = infoTipEl.offsetHeight;
+  const left = Math.max(
+    8,
+    Math.min(
+      rect.left + rect.width / 2 - tipWidth / 2,
+      window.innerWidth - tipWidth - 8
+    )
+  );
+  infoTipEl.style.left = `${left}px`;
+  infoTipEl.style.top =
+    rect.top > tipHeight + 16
+      ? `${rect.top - tipHeight - 8}px`
+      : `${rect.bottom + 8}px`;
+}
+
+/**
+ * Circled-i buttons beside each enhancement switch. Hovering, focusing or
+ * clicking one shows the feature's tour description in a floating tip;
+ * clicking inside the row label must not flip the switch itself.
+ */
+function initInfoButtons() {
+  infoTipEl = document.createElement("div");
+  infoTipEl.className = "info-tip";
+  infoTipEl.setAttribute("role", "tooltip");
+  infoTipEl.hidden = true;
+  document.body.append(infoTipEl);
+
+  for (const row of document.querySelectorAll(".list .row")) {
+    const input = row.querySelector("input");
+    const tip = FEATURE_COPY[input?.id];
+    if (!tip) continue;
+
+    const name = (row.querySelector(".name")?.textContent || "")
+      .replace(/\s*BETA\s*$/i, "")
+      .trim();
+    const btn = document.createElement("span");
+    btn.className = "info-btn";
+    btn.tabIndex = 0;
+    btn.setAttribute("role", "button");
+    btn.dataset.tip = tip;
+    btn.setAttribute("aria-label", `About ${name}: ${tip}`);
+    btn.textContent = "i";
+    row.insertBefore(btn, input);
+
+    btn.addEventListener("mouseenter", () => showInfoTip(btn));
+    btn.addEventListener("focus", () => showInfoTip(btn));
+    btn.addEventListener("mouseleave", () => {
+      if (infoPinnedFor !== btn) hideInfoTip();
+    });
+    btn.addEventListener("blur", () => {
+      if (infoPinnedFor !== btn) hideInfoTip();
+    });
+    btn.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (infoPinnedFor === btn) hideInfoTip();
+      else {
+        infoPinnedFor = btn;
+        showInfoTip(btn);
+      }
+    });
+    btn.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        btn.click();
+      } else if (event.key === "Escape") {
+        hideInfoTip();
+      }
+    });
+  }
+
+  window.addEventListener("resize", hideInfoTip);
+  window.addEventListener("scroll", hideInfoTip, { capture: true, passive: true });
+}
+
 const tourStart = document.getElementById("tourStart");
 const tourScrim = document.getElementById("tourScrim");
 const tourShade = document.getElementById("tourShade");
@@ -729,6 +818,7 @@ compareButton?.addEventListener("click", async () => {
 });
 
 showVersion();
+initInfoButtons();
 load();
 refreshSaveButton();
 renderSavedPages();
