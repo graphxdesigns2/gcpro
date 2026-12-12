@@ -68,13 +68,14 @@
 
       <section class="hero" aria-labelledby="heroTitle">
         <img class="hero-leaf" src="../icons/icon.svg" alt="" aria-hidden="true" />
-        <span class="tag hero-tag" title="Beta: works, but may still change">Beta</span>
-        <p class="eyebrow">Bilingual view</p>
-        <h2 id="heroTitle">Compare EN / FR</h2>
-        <p>Open the page you’re on and its other language version side by side.</p>
+        <span class="ic hero-ic"><svg class="icon" aria-hidden="true"><use href="#i-compare" /></svg></span>
+        <div class="hero-text">
+          <h2 id="heroTitle">Compare EN / FR<span class="tag hero-tag" title="Beta: works, but may still change">Beta</span></h2>
+          <p>Bilingual view, side by side</p>
+        </div>
         <button type="button" class="hero-btn" id="compare">
           <svg class="icon" aria-hidden="true"><use href="#i-compare" /></svg>
-          Compare pages
+          Compare
           <span class="chev" aria-hidden="true">&rsaquo;</span>
         </button>
         <p class="compare-error" id="compareError" role="status" hidden>

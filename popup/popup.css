@@ -199,60 +199,83 @@ svg.icon {
 
 .hero {
   position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
   overflow: hidden;
-  padding: 12px 15px 11px;
-  border-radius: 14px;
+  padding: 9px 11px;
+  border-radius: 10px;
   background: var(--hero);
   color: var(--hero-text);
 }
 
+/* Maple leaf watermark centred in the open space between the text and
+   the button, bleeding off the top and bottom edges. */
 .hero-leaf {
   position: absolute;
-  right: -16px;
-  bottom: -22px;
-  width: 132px;
-  height: 132px;
-  opacity: 0.14;
+  left: 57%;
+  top: 50%;
+  width: 64px;
+  height: 64px;
+  opacity: 0.2;
   filter: brightness(0) invert(1);
-  transform: rotate(-8deg);
+  transform: translate(-50%, -50%) rotate(-8deg);
   pointer-events: none;
 }
 
-.eyebrow {
-  margin: 0 0 4px;
-  color: var(--hero-muted);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+.hero-ic {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #dbeafe;
+}
+
+.hero-ic svg {
+  width: 15px;
+  height: 15px;
+}
+
+.hero-text {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
 }
 
 .hero h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: 12.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
 .hero p {
-  margin: 3px 0 9px;
+  margin: 1px 0 0;
   max-width: 100%;
   color: var(--hero-muted);
-  font-size: 11px;
+  font-size: 10.5px;
   line-height: 1.35;
-  text-wrap: balance;
 }
 
-/* Card-level Beta tag, out of the eyebrow's reading line. */
+/* Beta tag rides inline beside the title, tinted for the dark hero. */
 .hero-tag {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  z-index: 1;
+  margin-left: 5px;
+  vertical-align: 1px;
+  background: rgba(255, 249, 232, 0.15);
+  color: #ffd76e;
+  border-color: rgba(255, 215, 110, 0.4);
 }
 
 .hero-btn {
   position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -294,7 +317,8 @@ svg.icon {
 }
 
 .hero .compare-error {
-  margin: 8px 0 0;
+  flex-basis: 100%;
+  margin: 6px 0 0;
   max-width: none;
   color: var(--hero-error);
   font-size: 10.5px;
