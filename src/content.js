@@ -5414,7 +5414,11 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
   const NUMBER_WORDS = {
     zero: "0", one: "1", two: "2", three: "3", four: "4", five: "5",
     six: "6", seven: "7", eight: "8", nine: "9", ten: "10",
-    once: "1", twice: "2",
+    // "once" is deliberately absent: in "Once you leave the site ..." it
+    // is the conjunction "when/if", not the number 1, and as a frequency
+    // its French counterpart is "une fois", which is not counted either.
+    // "twice" stays: it unambiguously means 2 times.
+    twice: "2",
     deux: "2", trois: "3", quatre: "4", cinq: "5", sept: "7",
     huit: "8", neuf: "9", dix: "10",
     // French un/une/l'un/l'une are left out entirely: they are usually the
@@ -5425,7 +5429,7 @@ function numberDifferences(section, otherSection, pair, position, pairs = []) {
     // not reported as a differing number.
   };
   const numberPattern =
-    /\d[\d,]*(?:\.\d+)?|\bone\b(?!\s+of\b)|\b(?:zero|two|three|four|five|six|seven|eight|nine|ten|once|twice|deux|trois|quatre|cinq|sept|huit|neuf|dix)\b/gi;
+    /\d[\d,]*(?:\.\d+)?|\bone\b(?!\s+of\b)|\b(?:zero|two|three|four|five|six|seven|eight|nine|ten|twice|deux|trois|quatre|cinq|sept|huit|neuf|dix)\b/gi;
   const numberTokens = (text) =>
     (String(text || "").toLowerCase().match(numberPattern) || []).map(
       (token) => ({
