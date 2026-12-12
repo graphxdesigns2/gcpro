@@ -297,7 +297,8 @@ jumps to it. A repeated number is reported as a second reference, with the
 section where the repeat sits; a marker that only moved between sections is not
 reported. Link totals are compared too, but a link address cannot be: the two
 pages point at translated destinations (`/en/...` against `/fr/...`), so only
-the count of links in each paired block is language-invariant. When the totals differ, the dock reports one
+the count of links in each paired block is language-invariant, plus a check
+for links that point at the other language's version. When the totals differ, the dock reports one
 row per paired block whose count differs and marks that block in both copies;
 the plain total stays as a fallback row only for links that sit outside those
 blocks, so a translation that merely moves a link does not fill the dock.

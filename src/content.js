@@ -7277,13 +7277,15 @@ function linkCountDifferences(current, other, alignment) {
 }
 
 /**
- * Link destinations that differ between paired blocks, and links that point
- * at the other language's version. Canada.ca URLs compare with the /en/ or
- * /fr/ segment folded away, so the same page in either language counts as
- * the same destination; a French block linking to the /en/ copy is a
- * language leak worth a reviewer's eye even when link counts match.
+ * Links that point at the other language's version. A link *address* cannot
+ * be compared between the pages — Canada.ca destinations are translated
+ * (/en/public-health/... against /fr/sante-publique/...), so comparing
+ * paths would flag every link. What can be checked is the language
+ * segment: a French block linking to an /en/ URL (or the reverse) is a
+ * leak worth a reviewer's eye. One row per section, all leaking links
+ * marked.
  */
-function linkDestinationDifferences(current, other, alignment) {
+function linkLeakDifferences(current, other, alignment) {
   const differences = [];
   const currentName = langName(current.lang);
   const otherName = langName(other.lang);
@@ -7295,14 +7297,6 @@ function linkDestinationDifferences(current, other, alignment) {
       return null;
     }
   };
-  const normalized = (url) => {
-    if (!url) return "";
-    if (/(^|\.)canada\.ca$/.test(url.hostname)) {
-      const path = url.pathname.replace(/^\/(en|fr)(?=\/)/, "");
-      return `${url.hostname.replace(/^www\./, "")}${path}${url.search}`;
-    }
-    return url.href;
-  };
   const displayPath = (url) => {
     if (!url) return "—";
     const text = /(^|\.)canada\.ca$/.test(url.hostname)
@@ -7310,31 +7304,17 @@ function linkDestinationDifferences(current, other, alignment) {
       : url.href;
     return text.length > 60 ? `${text.slice(0, 57)}…` : text;
   };
-  const linksIn = (block, base, lang) =>
+  const leaksIn = (block, base, lang) =>
     [...block.querySelectorAll("a[href]")]
       .filter(linkHasContent)
-      .map((node) => {
-        const url = parseHref(node, base);
-        const segments = url ? url.pathname.split("/").filter(Boolean) : [];
-        const leak = Boolean(
-          url &&
-            /(^|\.)canada\.ca$/.test(url.hostname) &&
-            (segments[0] === "en" || segments[0] === "fr") &&
-            segments[0] !== lang
-        );
-        return { node, url, norm: normalized(url), leak };
+      .map((node) => ({ node, url: parseHref(node, base) }))
+      .filter((item) => {
+        if (!item.url || !/(^|\.)canada\.ca$/.test(item.url.hostname)) {
+          return false;
+        }
+        const [first] = item.url.pathname.split("/").filter(Boolean);
+        return (first === "en" || first === "fr") && first !== lang;
       });
-  const onlyIn = (mine, theirs) => {
-    const counts = new Map();
-    for (const item of theirs) counts.set(item.norm, (counts.get(item.norm) || 0) + 1);
-    const extra = [];
-    for (const item of mine) {
-      const left = counts.get(item.norm) || 0;
-      if (left > 0) counts.set(item.norm, left - 1);
-      else extra.push(item);
-    }
-    return extra;
-  };
   const listPaths = (items) => {
     const seen = [...new Set(items.map((item) => displayPath(item.url)))];
     const shown = seen.slice(0, 3);
@@ -7350,72 +7330,55 @@ function linkDestinationDifferences(current, other, alignment) {
     const b = other.outline[pair.other];
     if (blocksPairRoughly(a.counts, b.counts)) continue;
 
+    const currentLeaks = [];
+    const otherLeaks = [];
+    const currentMarks = [];
+    const otherMarks = [];
+
     for (const blocks of alignBlocks(a.blocks, b.blocks)) {
       if (blocks.current == null || blocks.other == null) continue;
 
       const currentBlock = a.blocks[blocks.current];
       const otherBlock = b.blocks[blocks.other];
-      const currentLinks = linksIn(currentBlock, current.url, current.lang);
-      const otherLinks = linksIn(otherBlock, other.url, other.lang);
-      const currentLeaks = currentLinks.filter((item) => item.leak);
-      const otherLeaks = otherLinks.filter((item) => item.leak);
-
-      if (currentLeaks.length || otherLeaks.length) {
-        const leakParts = [];
-        if (currentLeaks.length) {
-          leakParts.push(`${currentName}: ${listPaths(currentLeaks)}`);
-        }
-        if (otherLeaks.length) {
-          leakParts.push(`${otherName}: ${listPaths(otherLeaks)}`);
-        }
-        const who =
-          currentLeaks.length && otherLeaks.length
-            ? "Both pages link"
-            : currentLeaks.length
-              ? `${currentName} page links`
-              : `${otherName} page links`;
-        differences.push({
-          kind: "linkleak",
-          group: "links",
-          label: sectionName(a, pair.current),
-          en: describeLinks(currentLeaks.length),
-          fr: describeLinks(otherLeaks.length),
-          detail: `${who} to the other language's version — ${leakParts.join("; ")}.`,
-          currentSection: pair.current,
-          otherSection: pair.other,
-          alignPosition: position,
-          currentMarks: currentLeaks.length
-            ? currentLeaks.map((item) => item.node)
-            : [currentBlock],
-          otherMarks: otherLeaks.length
-            ? otherLeaks.map((item) => item.node)
-            : [otherBlock],
-        });
+      const cur = leaksIn(currentBlock, current.url, current.lang);
+      const oth = leaksIn(otherBlock, other.url, other.lang);
+      if (cur.length) {
+        currentLeaks.push(...cur);
+        otherMarks.push(otherBlock);
       }
-
-      const currentDest = currentLinks.filter((item) => !item.leak);
-      const otherDest = otherLinks.filter((item) => !item.leak);
-      const onlyCurrent = onlyIn(currentDest, otherDest);
-      const onlyOther = onlyIn(otherDest, currentDest);
-      if (onlyCurrent.length || onlyOther.length) {
-        differences.push({
-          kind: "linkdest",
-          group: "links",
-          label: sectionName(a, pair.current),
-          en: describeLinks(onlyCurrent.length),
-          fr: describeLinks(onlyOther.length),
-          detail: `Link destinations differ: ${currentName} ${listPaths(onlyCurrent)} vs ${otherName} ${listPaths(onlyOther)}.`,
-          currentSection: pair.current,
-          otherSection: pair.other,
-          alignPosition: position,
-          currentMarks: onlyCurrent.length
-            ? onlyCurrent.map((item) => item.node)
-            : [currentBlock],
-          otherMarks: onlyOther.length
-            ? onlyOther.map((item) => item.node)
-            : [otherBlock],
-        });
+      if (oth.length) {
+        otherLeaks.push(...oth);
+        currentMarks.push(currentBlock);
       }
+    }
+
+    if (currentLeaks.length || otherLeaks.length) {
+      const leakParts = [];
+      if (currentLeaks.length) {
+        leakParts.push(`${currentName}: ${listPaths(currentLeaks)}`);
+      }
+      if (otherLeaks.length) {
+        leakParts.push(`${otherName}: ${listPaths(otherLeaks)}`);
+      }
+      const who =
+        currentLeaks.length && otherLeaks.length
+          ? "Both pages link"
+          : currentLeaks.length
+            ? `${currentName} page links`
+            : `${otherName} page links`;
+      differences.push({
+        kind: "linkleak",
+        group: "links",
+        label: sectionName(a, pair.current),
+        en: describeLinks(currentLeaks.length),
+        fr: describeLinks(otherLeaks.length),
+        detail: `${who} to the other language's version — ${leakParts.join("; ")}.`,
+        currentSection: pair.current,
+        otherSection: pair.other,
+        alignPosition: position,
+        currentMarks: [...new Set([...currentLeaks.map((item) => item.node), ...currentMarks])],
+        otherMarks: [...new Set([...otherLeaks.map((item) => item.node), ...otherMarks])],
+      });
     }
   }
 
@@ -8335,7 +8298,7 @@ function compareProfiles(current, other) {
   // outside the paired blocks.
   const linkRows = linkCountDifferences(current, other, alignment);
   differences.push(...linkRows);
-  differences.push(...linkDestinationDifferences(current, other, alignment));
+  differences.push(...linkLeakDifferences(current, other, alignment));
 
   const linkDelta = other.links - current.links;
   const explained = linkRows.reduce((sum, row) => sum + row.delta, 0);
@@ -9752,7 +9715,7 @@ const DIFF_GROUPS = [
     "Bold, italic and other formatting counts, and lists nested differently.",
   ],
   ["tables", "Tables", "Tables with a different number of rows or columns."],
-  ["links", "Links", "Blocks where one page has more or fewer links, links to different destinations, or links pointing at the other language's version."],
+  ["links", "Links", "Blocks where one page has more or fewer links, or links that point at the other language's version; each extra link is named."],
   [
     "totals",
     "Totals",
