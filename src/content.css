@@ -4379,19 +4379,31 @@ html body .gcpro-compare-scroll [data-gcpro-diff="other"] {
 /* A filler note on the page that lacks a one-sided entry. It keeps the group's
    hue but uses a dashed outline instead of the solid block wash. */
 html body .gcpro-compare-scroll .gcpro-compare-missing[data-gcpro-diff] {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   margin: 6px 0;
-  padding: 5px 8px;
+  padding: 7px 10px;
   border: 1px dashed var(--gcpro-diff-accent, #94a3b8);
-  border-radius: 3px;
+  border-radius: 4px;
   background-color: var(--gcpro-diff-wash, #f8fafc);
   box-shadow: none;
   color: #44515f;
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: break-word;
 }
 
 html body .gcpro-compare-scroll li.gcpro-compare-missing[data-gcpro-diff] {
   list-style: none;
+}
+
+/* Consecutive missing entries read as one run, not separate floating boxes. */
+html body
+  .gcpro-compare-scroll
+  .gcpro-compare-missing[data-gcpro-diff]
+  + .gcpro-compare-missing[data-gcpro-diff] {
+  margin-top: 2px;
 }
 
 /* The label sits on the group's stronger tint with dark text, so it stays
@@ -4399,16 +4411,16 @@ html body .gcpro-compare-scroll li.gcpro-compare-missing[data-gcpro-diff] {
 html body .gcpro-compare-scroll
   .gcpro-compare-missing[data-gcpro-diff]::before {
   content: "Missing";
-  display: inline-block;
-  margin-right: 6px;
-  padding: 1px 6px;
+  flex: none;
+  margin-top: 1px;
+  padding: 2px 7px;
   border: 1px solid var(--gcpro-diff-accent, #94a3b8);
   border-radius: 3px;
   background-color: var(--gcpro-diff-inline, #e2e8f0);
   color: #1a2530;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.35;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
