@@ -4848,12 +4848,6 @@ button.gcpro-compare-diff-main {
 
 /* Spotlight mode: panes dim except the blocks one difference marks, with
    a floating sentence label over each and a banner stating the issue. */
-.gcpro-compare-spotlighting
-  .gcpro-compare-scroll
-  :is([data-gcpro-tag], .gcpro-compare-missing):not(.gcpro-compare-spotlit) {
-  opacity: 0.32;
-}
-
 .gcpro-compare-spotlit {
   outline: 2px solid rgba(38, 74, 103, 0.65);
   outline-offset: 1px;
