@@ -12442,27 +12442,28 @@ function parseAemDate(value) {
   if (Number.isFinite(parsed)) return parsed;
 
   // Fallback for the AEM format ("Mon Jul 28 2025 14:41:18 GMT-0400") on
-  // engines whose Date.parse rejects it.
+  // engines whose Date.parse rejects it. Groups: weekday, month name,
+  // day, year, hour, minute, second, offset sign/hours/minutes.
   const match = value.match(
-    /(\w{3})\s+(\d{1,2})\s+(\d{4})\s+(\d{2}):(\d{2}):(\d{2})\s+GMT([+-])(\d{2})(\d{2})/
+    /(\w{3})\s+(\w{3})\s+(\d{1,2})\s+(\d{4})\s+(\d{2}):(\d{2}):(\d{2})\s+GMT([+-])(\d{2})(\d{2})/
   );
   if (!match) return NaN;
   const months = {
     Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5,
     Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11,
   };
-  const month = months[match[1]];
+  const month = months[match[2]];
   if (month == null) return NaN;
   const offsetMinutes =
-    (match[7] === "-" ? -1 : 1) * (Number(match[8]) * 60 + Number(match[9]));
+    (match[8] === "-" ? -1 : 1) * (Number(match[9]) * 60 + Number(match[10]));
   return (
     Date.UTC(
-      Number(match[3]),
-      month,
-      Number(match[2]),
       Number(match[4]),
+      month,
+      Number(match[3]),
       Number(match[5]),
-      Number(match[6])
+      Number(match[6]),
+      Number(match[7])
     ) -
     offsetMinutes * 60000
   );
