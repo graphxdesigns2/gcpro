@@ -204,16 +204,30 @@ svg.icon {
   align-items: center;
   gap: 10px;
   overflow: hidden;
-  padding: 9px 11px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  background-color: var(--hero);
-  /* Fine diagonal pinstripes give the flat navy some surface texture. */
-  background-image: repeating-linear-gradient(
-    45deg,
-    rgba(255, 255, 255, 0.06) 0 2px,
-    transparent 2px 9px
-  );
-  color: var(--hero-text);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.hero-ic {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.hero-ic svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2;
 }
 
 .hero-text {
@@ -233,18 +247,15 @@ svg.icon {
 .hero p {
   margin: 1px 0 0;
   max-width: 100%;
-  color: var(--hero-muted);
+  color: var(--muted);
   font-size: 10.5px;
   line-height: 1.35;
 }
 
-/* Beta tag rides inline beside the title, tinted for the dark hero. */
+/* Beta tag rides inline beside the title. */
 .hero-tag {
   margin-left: 5px;
   vertical-align: 1px;
-  background: rgba(255, 249, 232, 0.15);
-  color: #ffd76e;
-  border-color: rgba(255, 215, 110, 0.4);
 }
 
 .hero-btn {
@@ -294,7 +305,7 @@ svg.icon {
   flex-basis: 100%;
   margin: 6px 0 0;
   max-width: none;
-  color: var(--hero-error);
+  color: var(--warn-text);
   font-size: 10.5px;
   font-weight: 600;
 }
