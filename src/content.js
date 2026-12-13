@@ -2517,11 +2517,11 @@ function healthLabels() {
       otherLangOk: (code) => `Links to the ${code} version.`,
       otherLangMissing: "No link to the other language version.",
       headingStyle: "Heading and title style",
-      headingStyleNone: "No ALL-CAPS or trailing punctuation.",
+      headingStyleNone: "No title case, ALL CAPS or trailing punctuation.",
       headingStyleSome: (n) =>
         `${n} title or heading${n === 1 ? "" : "s"} ${
           n === 1 ? "uses" : "use"
-        } ALL CAPS or ${n === 1 ? "ends" : "end"} with punctuation.`,
+        } title case, ALL CAPS or ${n === 1 ? "ends" : "end"} with punctuation.`,
       linkQuality: "Link text quality",
       linkQualityNone: "Link text is descriptive and distinct.",
       linkQualitySome: (count, raw, repeated) => {
@@ -2921,12 +2921,54 @@ function healthNewTabLinks(scope) {
   );
 }
 
+const HEALTH_TITLE_STOPWORDS = new Set([
+  "a", "an", "the", "and", "or", "of", "for", "to", "in", "on", "at", "by",
+  "with", "from", "as", "is", "are", "i",
+  "le", "la", "les", "de", "des", "du", "et", "à", "au", "aux", "en", "sur",
+  "pour", "par", "dans", "est", "sont", "un", "une",
+]);
+const HEALTH_PROPER_NOUNS = new Set([
+  "canada", "canadian", "english", "french", "indigenous", "inuit",
+  "métis", "metis",
+  "monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
+  "sunday", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi",
+  "dimanche",
+  "january", "february", "march", "april", "may", "june", "july", "august",
+  "september", "october", "november", "december", "janvier", "février",
+  "fevrier", "mars", "avril", "mai", "juin", "juillet", "août", "aout",
+  "septembre", "octobre", "novembre", "décembre", "decembre",
+]);
+
+/**
+ * Title case where the style guide wants sentence case: nearly every
+ * content word capitalized. Stopwords, proper nouns, acronyms and words
+ * with digits do not count either way, and short headings are left alone
+ * because names like "Public Health Agency of Canada" are proper nouns.
+ */
+function healthIsTitleCase(text) {
+  let content = 0;
+  let capitalized = 0;
+  for (const raw of String(text).split(/\s+/)) {
+    const word = raw.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+    if (!word || /\d/.test(word)) continue;
+    const lower = word.toLowerCase();
+    if (HEALTH_TITLE_STOPWORDS.has(lower) || HEALTH_PROPER_NOUNS.has(lower)) {
+      continue;
+    }
+    if (word === word.toUpperCase() && /[\p{Lu}]/u.test(word)) continue;
+    content += 1;
+    if (/^[\p{Lu}][\p{Ll}'’.-]*$/u.test(word)) capitalized += 1;
+  }
+  return content >= 5 && capitalized >= 4 && capitalized / content >= 0.8;
+}
+
 /**
  * A heading or title that breaks the Canada.ca style guide in a way a regex
- * can see: it ends with sentence punctuation, or the whole string shouts in
- * ALL CAPS. A trailing colon is left alone because Canada.ca uses label
- * headings such as "From:"; a campaign slogan may also end in "!". Acronyms
- * such as EI or PDF are not treated as shouting.
+ * can see: it ends with sentence punctuation, the whole string shouts in
+ * ALL CAPS, or it is set in title case instead of sentence case. A trailing
+ * colon is left alone because Canada.ca uses label headings such as
+ * "From:"; a campaign slogan may also end in "!". Acronyms such as EI or
+ * PDF are not treated as shouting.
  */
 function healthStyleProblem(text) {
   const value = String(text).replace(/\s+/g, " ").trim();
@@ -2941,6 +2983,8 @@ function healthStyleProblem(text) {
   ) {
     return "caps";
   }
+
+  if (healthIsTitleCase(value)) return "titlecase";
 
   return null;
 }
