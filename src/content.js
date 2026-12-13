@@ -14080,6 +14080,69 @@ let unpubEnabled = false;
 let unpubChipEl = null;
 let unpubInFlight = null;
 
+/**
+ * Per-tab sync cache. Fetching both copies of the page on every visit is
+ * the expensive part of the check (two full HTML downloads); the AEM
+ * JSON is cheap and always answers with the authoritative edit stamps.
+ * So a visit re-fetches only the JSON and reuses cached HTML when both
+ * stamps still match. Content scripts reload on every navigation, so the
+ * cache has to live in sessionStorage to survive back-and-forth visits;
+ * it is tab-scoped and optional — any failure just falls back to fetching.
+ */
+const UNPUB_CACHE_PREFIX = "gcpro-sync:";
+const UNPUB_CACHE_LIMIT = 6;
+const UNPUB_CACHE_MAX_CHARS = 2_000_000;
+
+function readUnpubCache(path) {
+  try {
+    const raw = sessionStorage.getItem(UNPUB_CACHE_PREFIX + path);
+    if (!raw) return null;
+    const entry = JSON.parse(raw);
+    if (
+      entry?.v !== 1 ||
+      typeof entry.liveHtml !== "string" ||
+      typeof entry.previewHtml !== "string" ||
+      !Number.isFinite(entry.liveStamp) ||
+      !Number.isFinite(entry.previewStamp)
+    ) {
+      return null;
+    }
+    return entry;
+  } catch {
+    return null;
+  }
+}
+
+function writeUnpubCache(path, entry) {
+  try {
+    if (entry.liveHtml.length + entry.previewHtml.length > UNPUB_CACHE_MAX_CHARS) {
+      return;
+    }
+    const entries = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const key = sessionStorage.key(i);
+      if (!key?.startsWith(UNPUB_CACHE_PREFIX)) continue;
+      let at = 0;
+      try {
+        at = Number(JSON.parse(sessionStorage.getItem(key))?.at) || 0;
+      } catch {
+        // Unreadable entries are the oldest: drop them first.
+      }
+      entries.push({ key, at });
+    }
+    entries.sort((a, b) => a.at - b.at);
+    while (entries.length >= UNPUB_CACHE_LIMIT) {
+      sessionStorage.removeItem(entries.shift().key);
+    }
+    sessionStorage.setItem(
+      UNPUB_CACHE_PREFIX + path,
+      JSON.stringify({ v: 1, at: Date.now(), ...entry })
+    );
+  } catch {
+    // Storage may be unavailable or full; the cache is optional.
+  }
+}
+
 function parseAemDate(value) {
   if (typeof value !== "string" || !value.trim()) return NaN;
   const parsed = Date.parse(value);
@@ -14292,17 +14355,68 @@ function checkUnpublishedChanges() {
       previewPageUrl.protocol = "https:";
       previewPageUrl.hostname = ENV_PREVIEW_HOST;
 
-      const [liveHtml, previewHtml, live, preview] = await Promise.all([
-        fetchPageHtml(livePageUrl.href),
-        fetchPageHtml(previewPageUrl.href),
-        fetchAemJson(liveJsonUrl.href),
-        fetchAemJson(previewJsonUrl.href),
-      ]);
+      const cached = readUnpubCache(path);
+      let liveHtml = null;
+      let previewHtml = null;
+      let live = null;
+      let preview = null;
+      let jsonFetched = false;
+
+      if (cached) {
+        // Validate the cached copy with the cheap JSON before trusting it.
+        [live, preview] = await Promise.all([
+          fetchAemJson(liveJsonUrl.href),
+          fetchAemJson(previewJsonUrl.href),
+        ]);
+        jsonFetched = true;
+        if (!unpubEnabled) return;
+        const liveStamp =
+          parseAemDate(live?.gcLastPublished) ||
+          parseAemDate(live?.["cq:lastModified"]);
+        const previewStamp = parseAemDate(preview?.["cq:lastModified"]);
+        if (
+          Number.isFinite(liveStamp) &&
+          Number.isFinite(previewStamp) &&
+          liveStamp === cached.liveStamp &&
+          previewStamp === cached.previewStamp
+        ) {
+          liveHtml = cached.liveHtml;
+          previewHtml = cached.previewHtml;
+        }
+      }
+
+      if (liveHtml == null || previewHtml == null) {
+        const [lh, ph, lj, pj] = await Promise.all([
+          fetchPageHtml(livePageUrl.href),
+          fetchPageHtml(previewPageUrl.href),
+          jsonFetched ? live : fetchAemJson(liveJsonUrl.href),
+          jsonFetched ? preview : fetchAemJson(previewJsonUrl.href),
+        ]);
+        liveHtml = lh;
+        previewHtml = ph;
+        live = lj;
+        preview = pj;
+      }
       if (!unpubEnabled) return;
 
       const livePublished =
         parseAemDate(live?.gcLastPublished) || parseAemDate(live?.["cq:lastModified"]);
       const previewModified = parseAemDate(preview?.["cq:lastModified"]);
+      if (
+        liveHtml &&
+        previewHtml &&
+        Number.isFinite(livePublished) &&
+        Number.isFinite(previewModified)
+      ) {
+        // Store the stamps with the HTML so the next visit can tell whether
+        // this copy is still current without downloading both pages again.
+        writeUnpubCache(path, {
+          liveHtml,
+          previewHtml,
+          liveStamp: livePublished,
+          previewStamp: previewModified,
+        });
+      }
       const format = (stamp) =>
         new Date(stamp).toLocaleString(undefined, {
           dateStyle: "medium",

@@ -69,6 +69,8 @@ export async function waitFor(check, { timeoutMs = 5000, intervalMs = 20 } = {})
  *  - html: full page HTML (see pageHtml)
  *  - url: page URL (host drives live/preview decisions)
  *  - settings: initial storage settings (applied before the script runs)
+ *  - seedSession: sessionStorage entries to restore before the script runs
+ *    (a revisit in the same tab)
  *  - fetchHtml(url) / fetchJson(url): background fetch responders; return
  *    the html string / parsed JSON, or null to fail the fetch.
  */
@@ -76,6 +78,7 @@ export async function loadPage({
   html,
   url = "https://www.canada.ca/en/test/page.html",
   settings = {},
+  seedSession = {},
   fetchHtml = null,
   fetchJson = null,
 } = {}) {
@@ -186,6 +189,14 @@ export async function loadPage({
     },
   };
 
+  for (const [key, value] of Object.entries(seedSession)) {
+    try {
+      window.sessionStorage.setItem(key, value);
+    } catch {
+      // Seeding is best-effort, like the cache itself.
+    }
+  }
+
   window.eval(contentSrc);
 
   return {
@@ -193,6 +204,15 @@ export async function loadPage({
     document,
     dom,
     settings: store,
+    /** Snapshot sessionStorage, e.g. to replay a revisit in the same tab. */
+    sessionEntries() {
+      const entries = {};
+      for (let i = 0; i < window.sessionStorage.length; i++) {
+        const key = window.sessionStorage.key(i);
+        entries[key] = window.sessionStorage.getItem(key);
+      }
+      return entries;
+    },
     /** Change a setting the way the popup would (storage write + event). */
     async setSetting(key, value) {
       await window.browser.storage.local.set({ [key]: value });

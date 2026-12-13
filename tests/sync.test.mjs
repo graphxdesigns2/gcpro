@@ -74,3 +74,124 @@ test("no chip is shown when neither content nor dates can be compared", async ()
     page.close();
   }
 });
+
+/* --- per-tab cache ------------------------------------------------- */
+
+const CACHE_PREFIX = "gcpro-sync:";
+
+/** Like loadSync, but counts the background fetches it serves. */
+async function openSync({
+  preview,
+  previewLater = true,
+  seedSession = {},
+  failHtml = false,
+  failJson = false,
+}) {
+  const counts = { html: 0, json: 0 };
+  const page = await loadPage({
+    html: liveHtml,
+    url: "https://www.canada.ca/en/test/page.html",
+    settings: { unpublishedChanges: true },
+    seedSession,
+    fetchHtml: async (url) => {
+      counts.html++;
+      return failHtml ? null : url.includes("canada-preview") ? preview : liveHtml;
+    },
+    fetchJson: async (url) => {
+      counts.json++;
+      return failJson ? null : dates(previewLater)(url);
+    },
+  });
+  const chip = await waitFor(() => page.document.querySelector(".gcpro-unpub"));
+  return { page, counts, chip };
+}
+
+test("a revisit with unchanged stamps reuses cached HTML", async () => {
+  const first = await openSync({ preview: previewHtml });
+  let session;
+  try {
+    await waitFor(() => (first.chip.textContent.includes("Out of sync") ? true : null));
+    session = first.page.sessionEntries();
+  } finally {
+    first.page.close();
+  }
+  assert.ok(
+    Object.keys(session).some((key) => key.startsWith(CACHE_PREFIX)),
+    "first visit writes the cache"
+  );
+
+  const second = await openSync({ preview: previewHtml, seedSession: session });
+  try {
+    await waitFor(() => (second.chip.textContent.includes("Out of sync") ? true : null));
+    assert.equal(second.counts.html, 0, "no page HTML is downloaded again");
+    assert.equal(second.counts.json, 2, "both stamps are re-checked");
+  } finally {
+    second.page.close();
+  }
+});
+
+test("a preview edit invalidates the cached copy", async () => {
+  const first = await openSync({ preview: previewHtml, previewLater: false });
+  let session;
+  try {
+    await waitFor(() => (first.chip.textContent.includes("Out of sync") ? true : null));
+    session = first.page.sessionEntries();
+  } finally {
+    first.page.close();
+  }
+
+  // Preview is edited, then re-activated with content that now matches live.
+  const second = await openSync({
+    preview: liveHtml,
+    previewLater: true,
+    seedSession: session,
+  });
+  try {
+    await waitFor(() => (second.chip.textContent.includes("In sync") ? true : null));
+    assert.equal(second.counts.html, 2, "stale HTML is fetched again");
+    assert.doesNotMatch(second.chip.textContent, /Out of sync/);
+  } finally {
+    second.page.close();
+  }
+});
+
+test("a failed JSON lookup never trusts the cache", async () => {
+  const first = await openSync({ preview: previewHtml });
+  let session;
+  try {
+    await waitFor(() => (first.chip.textContent.includes("Out of sync") ? true : null));
+    session = first.page.sessionEntries();
+  } finally {
+    first.page.close();
+  }
+
+  // The cached copy says Out of sync; fresh pages match, but no stamp can
+  // confirm the cache is current, so the pages must be fetched again.
+  const second = await openSync({
+    preview: liveHtml,
+    seedSession: session,
+    failJson: true,
+  });
+  try {
+    await waitFor(() => (second.chip.textContent.includes("In sync") ? true : null));
+    assert.equal(second.counts.html, 2);
+    assert.doesNotMatch(second.chip.textContent, /Out of sync/);
+  } finally {
+    second.page.close();
+  }
+});
+
+test("a failed page fetch writes no cache entry", async () => {
+  const page = await openSync({
+    preview: liveHtml,
+    previewLater: false,
+    failHtml: true,
+  });
+  try {
+    await waitFor(() => (page.chip.textContent.includes("In sync") ? true : null));
+    const keys = Object.keys(page.page.sessionEntries());
+    assert.ok(!keys.some((key) => key.startsWith(CACHE_PREFIX)));
+  } finally {
+    page.page.close();
+  }
+});

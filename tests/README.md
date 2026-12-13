@@ -13,7 +13,10 @@ npm test
 - **Page Health** (`health.test.mjs`): table blank-cell detection,
   title-case vs sentence-case headings, acronym spelling-out.
 - **Live / preview sync** (`sync.test.mjs`): chip states for differing and
-  matching preview content, and no chip when nothing can be compared.
+  matching preview content, no chip when nothing can be compared, and the
+  per-tab cache: a revisit with unchanged AEM stamps reuses cached HTML,
+  an edited preview or a failed JSON lookup forces a fresh download, and
+  a failed page fetch writes nothing.
 - **Compare EN/FR** (`compare.test.mjs`): a numbers-only difference is
   reported; agreeing numbers report no differences.
 
