@@ -2794,6 +2794,21 @@ function healthTableModels(scope) {
       if (headerCells.some((cell) => !healthText(cell))) {
         kinds.add("empty header cells");
       }
+      // Style guide 5.3: a blank data cell gives a screen-reader user no
+      // value and no explanation ("no data", "0" and "n/a" are fine). Only
+      // data tables count — one with header cells, as in the caption check —
+      // and a cell holding an image, control or link is not blank even when
+      // it has no text.
+      const blankDataCells = headerCells.length
+        ? dataCells.filter(
+            (cell) =>
+              !healthText(cell) &&
+              !cell.querySelector(
+                "img, input, select, textarea, button, a[href], svg, video, audio, iframe"
+              )
+          )
+        : [];
+      if (blankDataCells.length) kinds.add("blank data cells");
       if (table.querySelectorAll("table").length) kinds.add("a table nested in a cell");
       if (table.hasAttribute("summary")) kinds.add("the obsolete summary attribute");
 
@@ -2838,6 +2853,7 @@ function healthTableModels(scope) {
         cellsByRow,
         headerCells,
         dataCells,
+        blankDataCells,
         allCells,
         headerRowCount,
         complex,
