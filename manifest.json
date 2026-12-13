@@ -42,6 +42,8 @@
         "*://canada-preview.adobecqms.net/*"
       ],
       "js": [
+        "src/features/health-checks.js",
+        "src/features/page-health.js",
         "src/features/date-at-top.js",
         "src/features/back-to-top.js",
         "src/features/anchor-links.js",

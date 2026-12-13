@@ -125,3 +125,30 @@ test("acronyms spelled out at first use pass", async () => {
   `);
   assert.equal(rows["Acronyms spelled out"].status, "Pass");
 });
+
+test("the page health checklist keeps all 25 checks", async () => {
+  const page = await loadPage({
+    html: pageHtml({
+      body: `
+        <h1>Sentence case main heading here</h1>
+        <p>Body text follows the heading.</p>
+      `,
+    }),
+    settings: { pageHealth: true },
+  });
+  const { document } = page;
+  try {
+    const toggle = await waitFor(() => document.querySelector(".gcpro-health-toggle"));
+    toggle.click();
+    await waitFor(() => document.querySelector(".gcpro-health-name"));
+
+    assert.match(
+      document.querySelector(".gcpro-health-summary").textContent,
+      /of 25 checks passed/
+    );
+    assert.equal(document.querySelectorAll(".gcpro-health-name").length, 25);
+  } finally {
+    page.close();
+  }
+});
+

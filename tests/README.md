@@ -13,7 +13,8 @@ npm test
 ## Coverage
 
 - **Page Health** (`health.test.mjs`): table blank-cell detection,
-  title-case vs sentence-case headings, acronym spelling-out.
+  title-case vs sentence-case headings, acronym spelling-out, and the
+  checklist keeping all 25 checks.
 - **Live / preview sync** (`sync.test.mjs`): chip states for differing and
   matching preview content, no chip when nothing can be compared, and the
   per-tab cache: a revisit with unchanged AEM stamps reuses cached HTML,
