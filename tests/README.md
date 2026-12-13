@@ -19,6 +19,12 @@ npm test
   a failed page fetch writes nothing.
 - **Compare EN/FR** (`compare.test.mjs`): a numbers-only difference is
   reported; agreeing numbers report no differences.
+- **Release verification** (`release.test.mjs`): the public
+  `updates.json`/`.xpi` checks accept a correct release and reject the
+  known silent-failure shapes: mismatched hash, the old
+  `sha512=<base64>` form, unsigned or wrong-version archives, a
+  non-HTTPS link, and a link on a different host. Also covers waiting for
+  Pages to publish.
 
 ## Limits
 

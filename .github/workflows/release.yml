@@ -1,8 +1,10 @@
 name: Release
 
-# Push a tag like v0.5.0: lint, sign with AMO (unlisted), upload the signed
-# .xpi to the GitHub Release, and commit docs/updates.json back to main so
-# GitHub Pages serves the update manifest Firefox polls.
+# Push a tag like v0.5.0: run the tests, lint, sign with AMO (unlisted),
+# publish the signed .xpi and update manifest to GitHub Pages, then verify
+# the published update from the public site before archiving it on the
+# GitHub Release. A version that Firefox cannot install fails the workflow.
+
 on:
   push:
     tags:
@@ -19,10 +21,15 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # jsdom 31 (test suite) requires Node ^22.22.2 || ^24.15.0.
+          node-version: 22
           cache: npm
 
       - run: npm ci
+
+      # A tag must never publish code that fails the fixture suite.
+      - name: Run the test suite
+        run: npm test
 
       - name: Sign and write the update manifest
         run: node scripts/release.mjs --version "${GITHUB_REF_NAME#v}"
@@ -30,12 +37,7 @@ jobs:
           AMO_API_KEY: ${{ secrets.AMO_API_KEY }}
           AMO_API_SECRET: ${{ secrets.AMO_API_SECRET }}
 
-      - name: Upload the signed .xpi to the GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: web-ext-artifacts/*.xpi
-
-      - name: Publish updates.json
+      - name: Publish the signed .xpi and updates.json
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -46,3 +48,13 @@ jobs:
             git commit -m "Record update manifest for ${GITHUB_REF_NAME}"
             git push origin HEAD:main
           fi
+
+      # Re-download both files from the public site, exactly as Firefox
+      # would, and fail if the version, hash, signature, or link is wrong.
+      - name: Verify the published update
+        run: node scripts/verify-release.mjs --version "${GITHUB_REF_NAME#v}"
+
+      - name: Upload the signed .xpi to the GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: web-ext-artifacts/*.xpi

@@ -502,20 +502,30 @@ To release:
    `--version X.Y.Z`) bumps the version in `manifest.json` and `package.json`.
 2. Commit both files, tag the commit `vX.Y.Z` with the same version, and push
    the branch and tag.
-3. `.github/workflows/release.yml` lints, signs the unlisted build, uploads
-   the signed `.xpi` to the GitHub Release for the tag as an archive, and
-   commits the `.xpi` (under `docs/releases/`) and updated
+3. `.github/workflows/release.yml` runs the test suite, lints, signs the
+   unlisted build, and commits the `.xpi` (under `docs/releases/`) and updated
    `docs/updates.json` back to `main` for Pages to serve. The
    `update_link` points at the Pages copy, on the same host as
    `updates.json`, because some work networks let Firefox poll the
    manifest yet block the GitHub Release download host, which fails the
    update silently after the check succeeds.
+4. After publishing, the workflow re-downloads `updates.json` and the
+   `.xpi` from the public site and checks the version, SHA-512 hash, link
+   host, signature and embedded manifest. A release Firefox could not
+   install fails the workflow instead of looking successful. Only then is
+   the signed file attached to the GitHub Release as an archive.
 
-`scripts/release.mjs` can also do the whole release locally (with the AMO keys
-in your environment): it bumps, lints, signs, hashes the `.xpi` (SHA-512),
-copies it to `docs/releases/`, and writes `docs/updates.json`. `--dry-run` prints the plan without changing
-anything and `--skip-sign` stops after an unsigned build. Never reuse a
-version number with different contents: AMO refuses to sign it again and
-Firefox will not update to it. Note that a plain `npm run lint` reports
-`MANIFEST_UPDATE_URL` as an error; that rule is for AMO-hosted listings, and
-the release script's lint step ignores that one code for self-hosted builds.
+The release script now refuses to publish unless exactly one signed
+`.xpi` for the target version is present, and that file's own manifest
+matches the version and add-on id. To check a published release by hand,
+run `npm run verify:release -- --version X.Y.Z --once` (drop `--once` to
+wait for Pages to catch up). `scripts/release.mjs` can still do the whole
+release locally with the AMO keys in your environment: it bumps, lints,
+signs, verifies, hashes the `.xpi` (SHA-512), copies it to
+`docs/releases/`, and writes `docs/updates.json`. `--dry-run` prints the
+plan without changing anything and `--skip-sign` stops after an unsigned
+build. Never reuse a version number with different contents: AMO refuses
+to sign it again and Firefox will not update to it. Note that a plain
+`npm run lint` reports `MANIFEST_UPDATE_URL` as an error; that rule is for
+AMO-hosted listings, and the release script's lint step ignores that one
+code for self-hosted builds.

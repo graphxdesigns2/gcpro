@@ -29,6 +29,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { inspectXpi } from "./verify-release.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pkgPath = path.join(root, "package.json");
@@ -172,7 +173,6 @@ if (hasFlag("--bump-only")) {
 
 lintRelease();
 
-let signedFile = null;
 if (skipSign) {
   runWebExt(["build", "--source-dir", ".", "--overwrite-dest"]);
   console.log("Signed nothing (--skip-sign); unsigned build left in web-ext-artifacts/.");
@@ -191,20 +191,29 @@ runWebExt([
   channel,
 ]);
 
-const xpis = readdirSync(artifactsDir)
-  .filter((name) => name.endsWith(".xpi"))
-  .map((name) => ({
-    name,
-    path: path.join(artifactsDir, name),
-    mtime: statSync(path.join(artifactsDir, name)).mtimeMs,
-  }))
+const candidates = readdirSync(artifactsDir)
+  .filter((name) => name.endsWith(`-${version}.xpi`))
+  .map((name) => {
+    const filePath = path.join(artifactsDir, name);
+    return { name, path: filePath, mtime: statSync(filePath).mtimeMs };
+  })
   .sort((a, b) => b.mtime - a.mtime);
-signedFile = xpis.find((entry) => entry.name.includes(version)) || xpis[0];
-if (!signedFile) throw new Error(`No signed .xpi found in ${artifactsDir}.`);
+if (candidates.length !== 1) {
+  // Never fall back to "the newest .xpi": a stale build would be signed
+  // under a version it does not contain, and nobody would notice.
+  const found = candidates.map((entry) => entry.name).join(", ") || "none";
+  throw new Error(
+    `Expected exactly one signed .xpi for ${version} in ${artifactsDir}; ` +
+      `found ${candidates.length} (${found}).`
+  );
+}
+const signedFile = candidates[0];
+const signedBytes = readFileSync(signedFile.path);
+// The file's own manifest must agree with the release before it is hashed.
+inspectXpi(signedBytes, { version, extensionId });
+console.log(`Signed build checked: ${signedFile.name} has ${version} and ${extensionId}.`);
 
-const hash = createHash("sha512")
-  .update(readFileSync(signedFile.path))
-  .digest("hex");
+const hash = createHash("sha512").update(signedBytes).digest("hex");
 const updateFileName = `gcpro-${version}.xpi`;
 mkdirSync(pagesReleasesDir, { recursive: true });
 copyFileSync(signedFile.path, path.join(pagesReleasesDir, updateFileName));
