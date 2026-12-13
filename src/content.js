@@ -2389,6 +2389,10 @@ const HEALTH_RULES = {
     label: "Style guide 7.2.2 (Canada.ca)",
     href: "https://design.canada.ca/style-guide/#wp7-2-2",
   },
+  acronyms: {
+    label: "Style guide 4.4 (Canada.ca)",
+    href: "https://design.canada.ca/style-guide/#wp4-4",
+  },
   newTab: {
     label: "WCAG technique G201",
     href: "https://www.w3.org/WAI/WCAG21/Techniques/general/G201",
@@ -2526,10 +2530,14 @@ function healthLabels() {
         if (repeated) parts.push(`${repeated} repeated for different pages`);
         return `${count} link${count === 1 ? "" : "s"}: ${parts.join(", ")}.`;
       },
-      pdfLabel: "PDF links labelled",
-      pdfLabelNone: "Every PDF link says it is a PDF.",
+      pdfLabel: "File links labelled",
+      pdfLabelNone: "Every PDF or Office file link says its format or size.",
       pdfLabelSome: (n) =>
-        `${n} PDF link${n === 1 ? "" : "s"} without a format or size.`,
+        `${n} file link${n === 1 ? "" : "s"} without a format or size.`,
+      acronyms: "Acronyms spelled out",
+      acronymsNone: "Every acronym is spelled out at first use.",
+      acronymsSome: (n, list) =>
+        `${n} acronym${n === 1 ? "" : "s"} used before being spelled out: ${list}.`,
       newTab: "New-tab links warned",
       newTabNone: "Every new-tab link warns the reader.",
       newTabSome: (n) =>
@@ -2868,7 +2876,17 @@ function healthOtherLanguage() {
   return fallback;
 }
 
-function healthPdfLinks(scope) {
+function healthFileLinks(scope) {
+  const formats = [
+    { pattern: /\.pdf$/i, words: /\bpdf\b/i },
+    { pattern: /\.docx?$/i, words: /\b(?:docx?|word)\b/i },
+    { pattern: /\.xlsx?$/i, words: /\b(?:xlsx?|excel)\b/i },
+    { pattern: /\.pptx?$/i, words: /\b(?:pptx?|powerpoint)\b/i },
+    {
+      pattern: /\.(?:odt|ods|odp)$/i,
+      words: /\b(?:od[tp]|ods|odf|openoffice|libreoffice)\b/i,
+    },
+  ];
   return [...scope.querySelectorAll("a[href]")].filter((anchor) => {
     if (healthIsOwn(anchor)) return false;
 
@@ -2878,13 +2896,15 @@ function healthPdfLinks(scope) {
     } catch {
       return false;
     }
-    if (!/\.pdf$/i.test(url.pathname)) return false;
+    const format = formats.find(({ pattern }) => pattern.test(url.pathname));
+    if (!format) return false;
 
     const name = `${healthText(anchor)} ${
       anchor.getAttribute("aria-label") || ""
     } ${anchor.getAttribute("title") || ""}`.toLowerCase();
     return (
-      !/\bpdf\b/.test(name) && !/\d+(\.\d+)?\s*(kb|mb|ko|mo)\b/i.test(name)
+      !format.words.test(name) &&
+      !/\d+(\.\d+)?\s*(kb|mb|gb|ko|mo|go)\b/i.test(name)
     );
   });
 }
@@ -2937,6 +2957,120 @@ function healthHeadingStyleIssues(scope) {
     if (healthStyleProblem(text)) issues.push({ element: heading, text });
   }
 
+  return issues;
+}
+
+/**
+ * Acronyms used in body text before being spelled out, per Style Guide 4.4
+ * (long form first, abbreviation in parentheses). Headings and tables are
+ * left out — titles routinely use short forms and tables abbreviate for
+ * space — as are one-off mentions and a few ubiquitous names. A first use
+ * counts as introduced when the acronym sits in parentheses or is followed
+ * by a parenthetical expansion.
+ */
+function healthAcronymIssues(scope) {
+  const allow = new Set(["COVID", "US", "OK", "ID"]);
+  const segments = [];
+  const styles = new Map();
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+
+  let inReferences = false;
+  let referencesLevel = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.nodeValue || "";
+    if (!text.trim()) continue;
+    const parent = node.parentElement;
+    if (!parent || healthIsOwn(parent)) continue;
+    const heading = parent.closest("h1, h2, h3, h4, h5, h6");
+    if (heading) {
+      const level = Number(heading.tagName[1]);
+      if (/references?|footnotes?/i.test(healthText(heading))) {
+        inReferences = true;
+        referencesLevel = level;
+      } else if (level <= referencesLevel) {
+        inReferences = false;
+        referencesLevel = 0;
+      }
+      continue;
+    }
+    if (inReferences) continue;
+    if (parent.closest("table, script, style, noscript, [hidden]")) {
+      continue;
+    }
+    let style = styles.get(parent);
+    if (!style) {
+      style = getComputedStyle(parent);
+      styles.set(parent, style);
+    }
+    if (style.display === "none" || style.visibility === "hidden") continue;
+    segments.push({ text, element: parent });
+  }
+  if (!segments.length) return [];
+
+  let joined = "";
+  const spans = [];
+  for (const segment of segments) {
+    const start = joined.length;
+    joined += (joined ? " " : "") + segment.text.replace(/\s+/g, " ");
+    spans.push({ start, end: joined.length, element: segment.element });
+  }
+
+  const found = new Map();
+  const tokenPattern = /(?<![A-Za-z0-9])[A-Z][A-Z0-9]{1,9}(?![A-Za-z0-9])/g;
+  let match;
+  while ((match = tokenPattern.exec(joined)) !== null) {
+    const token = match[0];
+    if (allow.has(token)) continue;
+    // Two-letter tokens are mostly initials and fragments; EI and TB are
+    // the common two-letter acronyms worth spelling out on these pages.
+    if (
+      token.replace(/[^A-Z]/g, "").length < 3 &&
+      token !== "EI" &&
+      token !== "TB"
+    ) {
+      continue;
+    }
+    const record = found.get(token) || {
+      count: 0,
+      firstIndex: match.index,
+      element: null,
+    };
+    record.count += 1;
+    if (record.count === 1) {
+      const span =
+        spans.find(
+          (entry) => match.index >= entry.start && match.index < entry.end
+        ) || spans[spans.length - 1];
+      record.element = span?.element || null;
+    }
+    found.set(token, record);
+  }
+
+  const issues = [];
+  for (const [token, record] of found) {
+    if (record.count < 2 || !record.element) continue;
+    const window = joined.slice(
+      Math.max(0, record.firstIndex - 180),
+      record.firstIndex + token.length + 90
+    );
+    const inParens = new RegExp(
+      `\\([^()]*\\b${token}\\b[^()]*\\)`
+    ).test(window);
+    const after = joined.slice(
+      record.firstIndex + token.length,
+      record.firstIndex + token.length + 90
+    );
+    const expansion = /^\s*\(([^()]*)\)/.exec(after);
+    const introduced =
+      inParens ||
+      (expansion &&
+        expansion[1].trim().length >= 12 &&
+        /\s/.test(expansion[1].trim()));
+    if (!introduced) {
+      issues.push({ token, element: record.element, index: record.firstIndex });
+    }
+  }
+  issues.sort((a, b) => a.index - b.index);
   return issues;
 }
 
@@ -3499,6 +3633,27 @@ function collectHealthChecks() {
     styleIssues.map((issue) => issue.element).filter(Boolean)
   );
 
+  const acronyms = healthAcronymIssues(scope);
+  add(
+    "acronyms",
+    "content",
+    acronyms.length ? "warn" : "pass",
+    c.acronyms,
+    acronyms.length
+      ? c.acronymsSome(
+          acronyms.length,
+          acronyms
+            .slice(0, 4)
+            .map((issue) => issue.token)
+            .join(", ") +
+            (acronyms.length > 4 ? ` and ${acronyms.length - 4} more` : "")
+        )
+      : c.acronymsNone,
+    acronyms[0]?.element || null,
+    "",
+    acronyms.map((issue) => issue.element).filter(Boolean)
+  );
+
   const linkText = healthLinkTextIssues(scope);
   add(
     "linkQuality",
@@ -3513,7 +3668,7 @@ function collectHealthChecks() {
     linkText.links
   );
 
-  const pdfs = healthPdfLinks(scope);
+  const pdfs = healthFileLinks(scope);
   add(
     "pdfLabel",
     "content",
