@@ -3076,7 +3076,7 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
    shadowed like the Page health and link checker badges. It is the lowest
    badge in the corner: while it is shown, the back-to-top button stacks
    above it (see the .gcpro-top offset under Back to top). The status
-   colour is the small square marker (green in sync, amber preview ahead),
+   colour is the small round marker (green in sync, amber preview ahead),
    which pulses with a soft expanding ring unless reduced motion is on;
    the label is sentence case like the other badge labels. Light in light
    mode, a dark surface in dark mode. */
@@ -3093,7 +3093,7 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
   border-radius: 8px;
   background-color: #ffffff;
   color: #1a2530;
-  font: 600 13px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif;
+  font: 600 14px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif;
   box-shadow:
     0 6px 18px -8px rgba(16, 32, 48, 0.35),
     0 1px 2px rgba(16, 32, 48, 0.08);
@@ -3101,11 +3101,11 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
 
 .gcpro-unpub-dot {
   flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
   background-color: #16a34a;
-  animation: gcpro-unpub-pulse 2.2s ease-out infinite;
+  animation: gcpro-unpub-pulse 2.6s ease-in-out infinite;
 }
 
 .gcpro-unpub.is-ahead .gcpro-unpub-dot {
@@ -3115,30 +3115,38 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
 
 @keyframes gcpro-unpub-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.45);
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.4);
     opacity: 1;
   }
-  70% {
-    box-shadow: 0 0 0 7px rgba(22, 163, 74, 0);
-    opacity: 0.75;
+  45% {
+    box-shadow: 0 0 0 6px rgba(22, 163, 74, 0.1);
+    opacity: 0.78;
+  }
+  80% {
+    box-shadow: 0 0 0 10px rgba(22, 163, 74, 0);
+    opacity: 1;
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0);
+    box-shadow: 0 0 0 10px rgba(22, 163, 74, 0);
     opacity: 1;
   }
 }
 
 @keyframes gcpro-unpub-pulse-ahead {
   0% {
-    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.45);
+    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.4);
     opacity: 1;
   }
-  70% {
-    box-shadow: 0 0 0 7px rgba(217, 119, 6, 0);
-    opacity: 0.75;
+  45% {
+    box-shadow: 0 0 0 6px rgba(217, 119, 6, 0.1);
+    opacity: 0.78;
+  }
+  80% {
+    box-shadow: 0 0 0 10px rgba(217, 119, 6, 0);
+    opacity: 1;
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0);
+    box-shadow: 0 0 0 10px rgba(217, 119, 6, 0);
     opacity: 1;
   }
 }
@@ -3152,7 +3160,7 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
 
 .gcpro-unpub-text {
   min-width: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -3160,7 +3168,7 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
 .gcpro-unpub .gcpro-saved-pill-btn {
   padding: 3px 8px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* The changes panel: added, removed and modified blocks since saving. */
