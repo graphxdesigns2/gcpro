@@ -3099,61 +3099,65 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
     0 1px 2px rgba(16, 32, 48, 0.08);
 }
 
+/* The ripple runs on a pseudo-element using only transform and opacity,
+   which the compositor animates at display refresh rate. Resizing a
+   box-shadow (the previous version) repaints every frame and looked
+   choppy. The marker colour is carried by `color`/`currentColor` so the
+   synced, ahead and dark states share one set of keyframes. */
 .gcpro-unpub-dot {
+  position: relative;
   flex: none;
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background-color: #16a34a;
-  animation: gcpro-unpub-pulse 2.6s ease-in-out infinite;
+  color: #16a34a;
+  background-color: currentColor;
+  animation: gcpro-unpub-blink 2.6s ease-in-out infinite;
+}
+
+.gcpro-unpub-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-color: currentColor;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: gcpro-unpub-ripple 2.6s ease-out infinite;
 }
 
 .gcpro-unpub.is-ahead .gcpro-unpub-dot {
-  background-color: #d97706;
-  animation-name: gcpro-unpub-pulse-ahead;
+  color: #d97706;
 }
 
-@keyframes gcpro-unpub-pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.4);
+@keyframes gcpro-unpub-blink {
+  0%,
+  100% {
     opacity: 1;
   }
   45% {
-    box-shadow: 0 0 0 6px rgba(22, 163, 74, 0.1);
     opacity: 0.78;
-  }
-  80% {
-    box-shadow: 0 0 0 10px rgba(22, 163, 74, 0);
-    opacity: 1;
-  }
-  100% {
-    box-shadow: 0 0 0 10px rgba(22, 163, 74, 0);
-    opacity: 1;
   }
 }
 
-@keyframes gcpro-unpub-pulse-ahead {
+@keyframes gcpro-unpub-ripple {
   0% {
-    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.4);
-    opacity: 1;
-  }
-  45% {
-    box-shadow: 0 0 0 6px rgba(217, 119, 6, 0.1);
-    opacity: 0.78;
+    transform: scale(1);
+    opacity: 0.45;
   }
   80% {
-    box-shadow: 0 0 0 10px rgba(217, 119, 6, 0);
-    opacity: 1;
+    transform: scale(2.8);
+    opacity: 0;
   }
   100% {
-    box-shadow: 0 0 0 10px rgba(217, 119, 6, 0);
-    opacity: 1;
+    transform: scale(2.8);
+    opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gcpro-unpub.is-ahead .gcpro-unpub-dot,
-  .gcpro-unpub-dot {
+  .gcpro-unpub-dot,
+  .gcpro-unpub-dot::after {
     animation: none;
   }
 }
@@ -3454,11 +3458,11 @@ html.gcpro-dark .gcpro-unpub {
 }
 
 html.gcpro-dark .gcpro-unpub-dot {
-  background-color: #22c55e;
+  color: #22c55e;
 }
 
 html.gcpro-dark .gcpro-unpub.is-ahead .gcpro-unpub-dot {
-  background-color: #f59e0b;
+  color: #f59e0b;
 }
 
 html.gcpro-dark .gcpro-saved-pill-btn {
