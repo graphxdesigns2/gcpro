@@ -45,6 +45,8 @@
         "src/features/date-at-top.js",
         "src/features/back-to-top.js",
         "src/features/anchor-links.js",
+        "src/features/saved-pages.js",
+        "src/features/unpublished-changes.js",
         "src/content.js"
       ],
       "css": ["src/content.css"],

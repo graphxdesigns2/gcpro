@@ -39,6 +39,7 @@ export function pageHtml({
   description = "A short description for testing.",
   keywords = "testing, headings",
   creator = "Test Department",
+  modified = "",
 } = {}) {
   return `<!DOCTYPE html>
 <html lang="${lang}">
@@ -48,6 +49,7 @@ export function pageHtml({
 <meta name="description" content="${description}" />
 <meta name="keywords" content="${keywords}" />
 <meta name="dcterms.creator" content="${creator}" />
+${modified ? `<meta name="dcterms.modified" content="${modified}" />` : ""}
 </head>
 <body>
 <main>
@@ -79,6 +81,8 @@ export async function waitFor(check, { timeoutMs = 5000, intervalMs = 20 } = {})
  *    (a revisit in the same tab)
  *  - fetchHtml(url) / fetchJson(url): background fetch responders; return
  *    the html string / parsed JSON, or null to fail the fetch.
+ *  - failStorageSet: how many storage.local.set calls to reject with a quota
+ *    error before accepting writes, to exercise the saved-pages retry.
  */
 export async function loadPage({
   html,
@@ -87,6 +91,7 @@ export async function loadPage({
   seedSession = {},
   fetchHtml = null,
   fetchJson = null,
+  failStorageSet = 0,
 } = {}) {
   const dom = new JSDOM(html, {
     url,
@@ -127,6 +132,7 @@ export async function loadPage({
 
   const store = { ...DEFAULT_SETTINGS, ...settings };
   const changeListeners = [];
+  const writes = [];
   let messageListener = null;
 
   const emit = (changes) => {
@@ -170,11 +176,16 @@ export async function loadPage({
       local: {
         get: async (defaults) => ({ ...(defaults || {}), ...store }),
         set: async (values) => {
+          if (failStorageSet > 0) {
+            failStorageSet -= 1;
+            throw new Error("QUOTA_BYTES quota exceeded");
+          }
           const changes = {};
           for (const [key, value] of Object.entries(values || {})) {
             changes[key] = { oldValue: store[key], newValue: value };
             store[key] = value;
           }
+          writes.push(changes);
           emit(changes);
         },
       },
@@ -219,6 +230,8 @@ export async function loadPage({
     document,
     dom,
     settings: store,
+    /** Each successful storage.local.set payload, in order. */
+    writes,
     /** Snapshot sessionStorage, e.g. to replay a revisit in the same tab. */
     sessionEntries() {
       const entries = {};

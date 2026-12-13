@@ -21,6 +21,12 @@ npm test
   a failed page fetch writes nothing.
 - **Compare EN/FR** (`compare.test.mjs`): a numbers-only difference is
   reported; agreeing numbers report no differences.
+- **Saved pages** (`saved-pages.test.mjs`): saving stores a fingerprint and
+  saving again removes it, an unchanged revisit records the check without a
+  pill, a changed page raises the pill and the diff panel reports added,
+  removed and modified blocks (including blocks added at the end), a
+  date-only republish says the content is unchanged, and the 50-page limit
+  and quota-retry fallback drop the oldest entries.
 - **Extracted features** (`features.test.mjs`): date-modified relocation and
   restore, the back-to-top button in the page language, and anchor copy
   buttons skipping nav, landmarks and repeated ids.
