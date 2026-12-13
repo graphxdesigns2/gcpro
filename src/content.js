@@ -2432,7 +2432,7 @@ function healthLabels() {
     checks: {
       title: "Page title",
       titleMissing: "The page has no title.",
-      titleTooLong: (n) => `The title is ${n} characters; aim for 70 or fewer.`,
+      titleTooLong: (n) => `The title is ${n} characters; aim for 60 or fewer.`,
       titleOk: (value) => value,
       description: "Meta description",
       descriptionMissing:
@@ -3130,14 +3130,18 @@ function collectHealthChecks() {
 
   /* Metadata */
   const title = (document.title || "").trim();
+  // AEM appends " - Canada.ca" automatically; the Canada.ca metadata
+  // guidance limit (60 characters, including spaces) applies to the
+  // authored title, so measure without that suffix.
+  const authoredTitle = title.replace(/\s*-\s*Canada\.ca$/i, "").trim();
   add(
     "title",
     "metadata",
-    title ? (title.length > 70 ? "warn" : "pass") : "fail",
+    title ? (authoredTitle.length > 60 ? "warn" : "pass") : "fail",
     c.title,
     title
-      ? title.length > 70
-        ? c.titleTooLong(title.length)
+      ? authoredTitle.length > 60
+        ? c.titleTooLong(authoredTitle.length)
         : c.titleOk(healthShort(title))
       : c.titleMissing,
     null,
