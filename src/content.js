@@ -14064,7 +14064,7 @@ async function checkSavedPageOnVisit() {
 /* --------------------------------------------------- unpublished changes */
 
 /**
- * “Live / preview sync” status chip: a small top-left box that always
+ * “Live / preview sync” status chip: a small bottom-right plate that always
  * shows whether this page is in sync between live and preview. Both
  * versions' main-content blocks are compared (the same block diff the
  * saved-pages feature uses): any added, removed or modified block on

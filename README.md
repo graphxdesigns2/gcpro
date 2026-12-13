@@ -122,7 +122,7 @@ saved pages with their last-known status — unchanged, republished unchanged,
 or changed at the last visit — and the toolbar badge counts the changed ones.
 Checks run only when you revisit a page; nothing is polled in the background.
 
-**Live / preview sync.** A status chip at the top-left of live and preview
+**Live / preview sync.** A status chip at the bottom-right of live and preview
 pages shows whether the two are in sync: green **In sync** on both hosts
 when preview content matches live, amber **Preview ahead** on live, or
 **Unpublished edits** on preview (with a **Live** button to the published
