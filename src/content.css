@@ -3076,7 +3076,7 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
    shadowed like the Page health and link checker badges. It is the lowest
    badge in the corner: while it is shown, the back-to-top button stacks
    above it (see the .gcpro-top offset under Back to top). The status
-   colour is the small round marker (green in sync, amber preview ahead),
+   colour is the small round marker (green in sync, amber out of sync),
    which pulses with a soft expanding ring unless reduced motion is on;
    the label is sentence case like the other badge labels. Light in light
    mode, a dark surface in dark mode. */
