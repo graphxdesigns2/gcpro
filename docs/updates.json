@@ -3,9 +3,9 @@
     "@gcpro-canada.ca": {
       "updates": [
         {
-          "version": "0.4.8",
-          "update_link": "https://graphxdesigns2.github.io/gcpro/releases/gcpro-0.4.8.xpi",
-          "update_hash": "sha512:0eadd5e5699e9254616ae808bdd3c99edf24126ad57c26f6c8d350ebe270fda513987397f6933777cd5704391f679b5861e616901bcfe97f73677df07d581a98"
+          "version": "0.4.9",
+          "update_link": "https://graphxdesigns2.github.io/gcpro/releases/gcpro-0.4.9.xpi",
+          "update_hash": "sha512:4ee3fc1899725ee3474af80e2e5153e11c7a2c24feeeaec5fdfcd1ba33ca04aa00cc285d7338ee17eaf0eaadccb388606abdb43c959af74620908616f335e9a9"
         }
       ]
     }
