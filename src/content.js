@@ -2448,6 +2448,8 @@ function healthLabels() {
       keywordsMissing:
         "No meta keywords. Add a few terms that describe the page.",
       keywordsOk: (value) => value,
+      keywordsTooLong: (n) =>
+        `${n} characters; AEM allows 400 or fewer.`,
       provider: "Content provider",
       providerMissing:
         "No content provider. Add the organisation that publishes the page (dcterms.creator).",
@@ -2675,7 +2677,9 @@ function healthGenericLinks(scope) {
     if (healthIsOwn(anchor)) return false;
     const aria = (anchor.getAttribute("aria-label") || "").trim();
     if (aria && !HEALTH_GENERIC_LINK.test(aria)) return false;
-    return HEALTH_GENERIC_LINK.test(healthText(anchor));
+    return HEALTH_GENERIC_LINK.test(
+      healthText(anchor).replace(/[.!?]+$/, "")
+    );
   });
 }
 
@@ -3069,7 +3073,7 @@ function healthContrastIssues(scope) {
   const checked = new Set();
   const issues = [];
   const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
-  let remaining = 800;
+  let remaining = 5000;
 
   for (let node = walker.nextNode(); node && remaining > 0; node = walker.nextNode()) {
     if (!(node.nodeValue || "").trim()) continue;
@@ -3184,9 +3188,13 @@ function collectHealthChecks() {
   add(
     "keywords",
     "metadata",
-    keywords ? "pass" : "warn",
+    keywords && keywords.length <= 400 ? "pass" : "warn",
     c.keywords,
-    keywords ? c.keywordsOk(keywords) : c.keywordsMissing
+    !keywords
+      ? c.keywordsMissing
+      : keywords.length > 400
+        ? c.keywordsTooLong(keywords.length)
+        : c.keywordsOk(keywords)
   );
 
   // The author-settings branch names the publisher precisely; the published
@@ -3234,9 +3242,25 @@ function collectHealthChecks() {
   );
 
   /* Structure */
-  const headings = [...scope.querySelectorAll("h1")].filter(
+  const allHeadings = [...scope.querySelectorAll("h1")].filter(
     (heading) => !healthIsOwn(heading)
   );
+  // Templates can emit a visually hidden duplicate H1 (wb-inv); the style
+  // guide's one-H1 rule is about the page's visible title, and the
+  // duplicate-id check still reports the shared id. Count visible H1s,
+  // falling back to all of them when none is visible.
+  const visibleHeadings = allHeadings.filter((heading) => {
+    if (
+      heading.classList.contains("wb-inv") ||
+      heading.hidden ||
+      heading.getAttribute("aria-hidden") === "true"
+    ) {
+      return false;
+    }
+    const style = getComputedStyle(heading);
+    return style.display !== "none" && style.visibility !== "hidden";
+  });
+  const headings = visibleHeadings.length ? visibleHeadings : allHeadings;
   add(
     "h1",
     "structure",
