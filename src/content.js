@@ -14175,25 +14175,20 @@ function showUnpubChip(state) {
 
   const dot = createEl("span", "gcpro-unpub-dot");
   dot.setAttribute("aria-hidden", "true");
-  const label = state.isPreview
-    ? state.ahead
+  const label = state.ahead
+    ? state.isPreview
       ? "Unpublished edits"
-      : "In sync"
-    : state.ahead
-      ? "Preview ahead"
-      : "Live";
+      : "Preview ahead"
+    : "In sync";
   chip.append(dot, createEl("span", "gcpro-unpub-text", label));
 
-  if (state.ahead) {
-    const open = createEl(
-      "button",
-      "gcpro-saved-pill-btn",
-      state.isPreview ? "Live" : "Preview"
-    );
+  // On preview, the Live button jumps to the published version being
+  // compared against. On live there is no button: the chip only states
+  // that preview is ahead.
+  if (state.ahead && state.isPreview) {
+    const open = createEl("button", "gcpro-saved-pill-btn", "Live");
     open.type = "button";
-    open.title = state.isPreview
-      ? "Open the published (live) version"
-      : "Open the preview version";
+    open.title = "Open the published (live) version";
     open.addEventListener("click", () => {
       window.open(state.otherHref, "_blank", "noopener,noreferrer");
     });
