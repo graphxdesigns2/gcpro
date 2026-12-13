@@ -1,0 +1,27 @@
+name: Tests
+
+# Fixture suite for Page Health, the sync chip and compare mode (tests/).
+# Intentionally not a required check yet: it guards against regressions
+# while the fixtures bed in, without letting a flaky runner block a hotfix.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm test

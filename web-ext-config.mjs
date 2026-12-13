@@ -11,6 +11,8 @@ export default {
     ".openchamber",
     "demo/**",
     "demo",
+    "tests/**",
+    "tests",
     "skills/**",
     "skills",
     "popup/designs/**",

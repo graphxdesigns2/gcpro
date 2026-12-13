@@ -1,0 +1,31 @@
+# GCPro tests
+
+Automated fixture tests for the real `src/content.js`, run in a jsdom DOM
+with a mock of the WebExtension APIs (`harness.mjs`, modelled on
+`demo/mock.js`). Run them with:
+
+```bash
+npm test
+```
+
+## Coverage
+
+- **Page Health** (`health.test.mjs`): table blank-cell detection,
+  title-case vs sentence-case headings, acronym spelling-out.
+- **Live / preview sync** (`sync.test.mjs`): chip states for differing and
+  matching preview content, and no chip when nothing can be compared.
+- **Compare EN/FR** (`compare.test.mjs`): a numbers-only difference is
+  reported; agreeing numbers report no differences.
+
+## Limits
+
+- jsdom has no layout or paint, so tests assert on DOM structure and text,
+  never geometry, scroll behaviour, or animation. Contrast checks
+  therefore no-op here (elements have no client rects).
+- This is not a real Firefox profile: Firefox-only API behaviour still
+  needs the manual smoke check in `about:debugging` before a release.
+- Expected values are hand-written from verified live-page audits, not
+  snapshotted from current output, so the suite flags behaviour changes
+  instead of enshrining them.
+
+`tests/` is excluded from the shipped `.xpi` via `web-ext-config.mjs`.

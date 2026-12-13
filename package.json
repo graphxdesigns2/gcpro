@@ -6,11 +6,13 @@
   "scripts": {
     "start": "web-ext run --source-dir .",
     "demo": "node demo/serve.mjs",
+    "test": "node --test tests/health.test.mjs tests/sync.test.mjs tests/compare.test.mjs",
     "lint": "web-ext lint --source-dir .",
     "build": "web-ext build --source-dir . --overwrite-dest",
     "release": "node scripts/release.mjs"
   },
   "devDependencies": {
+    "jsdom": "^31.3.0",
     "web-ext": "^10.8.0"
   }
 }

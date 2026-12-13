@@ -1,0 +1,211 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { JSDOM } from "jsdom";
+
+/**
+ * Test harness: loads the real src/content.js into a jsdom page with a
+ * mock of the WebExtension APIs (modelled on demo/mock.js), so feature
+ * code runs unmodified. Flights of fancy the page would normally get from
+ * Firefox (layout, paint, scroll events) are absent in jsdom — the tests
+ * therefore assert on DOM structure and text, not geometry or motion.
+ */
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const contentSrc = readFileSync(join(root, "src", "content.js"), "utf8");
+
+const DEFAULT_SETTINGS = {
+  darkMode: false,
+  dateAtTop: false,
+  redFootnotes: false,
+  backToTop: false,
+  anchorLinks: false,
+  linkChecker: false,
+  environmentSwitcher: false,
+  pageHealth: false,
+  unpublishedChanges: false,
+};
+
+export function pageHtml({
+  lang = "en",
+  title = "Test page - Canada.ca",
+  body = "",
+  description = "A short description for testing.",
+  keywords = "testing, headings",
+  creator = "Test Department",
+} = {}) {
+  return `<!DOCTYPE html>
+<html lang="${lang}">
+<head>
+<meta charset="utf-8" />
+<title>${title}</title>
+<meta name="description" content="${description}" />
+<meta name="keywords" content="${keywords}" />
+<meta name="dcterms.creator" content="${creator}" />
+</head>
+<body>
+<main>
+${body}
+</main>
+</body>
+</html>`;
+}
+
+/** Poll `check` until it returns truthy or the deadline passes. */
+export async function waitFor(check, { timeoutMs = 5000, intervalMs = 20 } = {}) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const value = check();
+    if (value) return value;
+    if (Date.now() > deadline) throw new Error("waitFor timed out");
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+  }
+}
+
+/**
+ * Load a fixture page with the real content script.
+ *
+ * options:
+ *  - html: full page HTML (see pageHtml)
+ *  - url: page URL (host drives live/preview decisions)
+ *  - settings: initial storage settings (applied before the script runs)
+ *  - fetchHtml(url) / fetchJson(url): background fetch responders; return
+ *    the html string / parsed JSON, or null to fail the fetch.
+ */
+export async function loadPage({
+  html,
+  url = "https://www.canada.ca/en/test/page.html",
+  settings = {},
+  fetchHtml = null,
+  fetchJson = null,
+} = {}) {
+  const dom = new JSDOM(html, {
+    url,
+    runScripts: "dangerously",
+    pretendToBeVisual: true,
+  });
+  const { window } = dom;
+  const { document } = window;
+
+  // Small polyfills for APIs jsdom lacks but content paths may touch.
+  window.matchMedia ??= (query) => ({
+    matches: false,
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+  });
+  window.AbortController ??= AbortController;
+  window.crypto ??= globalThis.crypto;
+  window.fetch = async () => ({
+    ok: false,
+    status: 599,
+    text: async () => "",
+    json: async () => ({}),
+  });
+  window.HTMLElement.prototype.scrollIntoView ??= () => {};
+  window.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  window.IntersectionObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+
+  const store = { ...DEFAULT_SETTINGS, ...settings };
+  const changeListeners = [];
+  let messageListener = null;
+
+  const emit = (changes) => {
+    if (!Object.keys(changes).length) return;
+    for (const listener of changeListeners) {
+      try {
+        listener(changes, "local");
+      } catch {
+        // Mirror demo/mock.js: a failing listener must not stop the page.
+      }
+    }
+  };
+
+  async function sendMessage(message) {
+    if (message?.type === "gcpro:fetch-html") {
+      const body = fetchHtml ? await fetchHtml(message.url) : null;
+      return body == null
+        ? { ok: false, error: "http-404" }
+        : { ok: true, html: body, url: message.url };
+    }
+    if (message?.type === "gcpro:fetch-json") {
+      const json = fetchJson ? await fetchJson(message.url) : null;
+      return json == null
+        ? { ok: false, error: "http-404" }
+        : { ok: true, json };
+    }
+    if (message?.type === "gcpro:link-check-access") {
+      return { canada: true, allSites: true };
+    }
+    if (message?.type === "gcpro:check-link") {
+      return { ok: true, status: 200, url: message.url };
+    }
+    if (message?.type === "gcpro:translate") {
+      return { ok: false, error: "network" };
+    }
+    return { ok: false, error: "unsupported-url" };
+  }
+
+  window.browser = {
+    storage: {
+      local: {
+        get: async (defaults) => ({ ...(defaults || {}), ...store }),
+        set: async (values) => {
+          const changes = {};
+          for (const [key, value] of Object.entries(values || {})) {
+            changes[key] = { oldValue: store[key], newValue: value };
+            store[key] = value;
+          }
+          emit(changes);
+        },
+      },
+      onChanged: {
+        addListener: (listener) => changeListeners.push(listener),
+      },
+    },
+    runtime: {
+      onMessage: {
+        addListener: (listener) => {
+          messageListener = listener;
+        },
+      },
+      sendMessage,
+    },
+    permissions: {
+      request: async () => true,
+    },
+  };
+
+  window.eval(contentSrc);
+
+  return {
+    window,
+    document,
+    dom,
+    settings: store,
+    /** Change a setting the way the popup would (storage write + event). */
+    async setSetting(key, value) {
+      await window.browser.storage.local.set({ [key]: value });
+    },
+    /** Deliver a runtime message the way the popup/background would. */
+    sendRuntimeMessage(message) {
+      if (typeof messageListener !== "function") {
+        throw new Error("content script registered no runtime listener");
+      }
+      return messageListener(message);
+    },
+    close() {
+      dom.window.close();
+    },
+  };
+}
