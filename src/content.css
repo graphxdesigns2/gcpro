@@ -3062,36 +3062,32 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
   color: #1a2530;
 }
 
-/* "Live / preview sync" status chip: always at the top-left while the
-   enhancement is on, on both the live and preview hosts. */
+/* "Live / preview sync" status chip: a corner tab flush with the top-left
+   while the enhancement is on, on both the live and preview hosts. The
+   status is the small bar at the tab's left edge (green in sync, amber
+   preview ahead); the label itself stays quiet. */
 .gcpro-unpub {
   position: fixed;
-  top: max(12px, env(safe-area-inset-top, 0px));
-  left: max(12px, env(safe-area-inset-left, 0px));
+  top: 0;
+  left: 0;
   z-index: 90;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px 6px 11px;
-  border: 1px solid #d6dde5;
-  border-radius: 999px;
+  padding: 8px 12px 8px 10px;
+  border-right: 1px solid #d9e0e7;
+  border-bottom: 1px solid #d9e0e7;
+  border-radius: 0 0 6px 0;
   background-color: #ffffff;
-  color: #1a2530;
+  color: #22303d;
   font: 600 12.5px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif;
-  box-shadow:
-    0 4px 14px -6px rgba(16, 32, 48, 0.35),
-    0 1px 2px rgba(16, 32, 48, 0.08);
-}
-
-.gcpro-unpub.is-ahead {
-  border-color: #d8b48a;
 }
 
 .gcpro-unpub-dot {
   flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
+  width: 3px;
+  height: 14px;
+  border-radius: 1px;
   background-color: #16a34a;
 }
 
@@ -3101,6 +3097,17 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
 
 .gcpro-unpub-text {
   min-width: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+/* The preview host's button back to the published page, sized to the tab. */
+.gcpro-unpub .gcpro-saved-pill-btn {
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 11px;
 }
 
 /* The changes panel: added, removed and modified blocks since saving. */
@@ -3380,10 +3387,6 @@ html.gcpro-dark .gcpro-unpub {
   border-color: #2e3a46;
   background-color: #161d25;
   color: #e6edf3;
-}
-
-html.gcpro-dark .gcpro-unpub.is-ahead {
-  border-color: #8a6d1f;
 }
 
 html.gcpro-dark .gcpro-unpub-dot {
