@@ -416,8 +416,9 @@ npm run demo
 ```
 
 Then open <http://127.0.0.1:4173/demo/>. It loads the extension's real
-`src/content.js` and `src/content.css` with a small mock of the WebExtension
-APIs, so the switches behave as they do on canada.ca. Link results are
+content scripts (`src/features/` then `src/content.js`) and `src/content.css`
+with a small mock of the WebExtension APIs, so the switches behave as they do
+on canada.ca. Link results are
 simulated (one 404, one 403 and one missing anchor), and **Compare EN / FR**
 reads the French sample through the same server. The demo panel starts folded
 on narrow screens.
@@ -441,12 +442,19 @@ npm run build    # zipped package in web-ext-artifacts/
 ```
 manifest.json        Manifest V3, content script scoped to *.canada.ca
 src/background.js    checks links and fetches the other language page
-src/content.js       reads settings, toggles classes, moves the date, adds controls
+src/content.js       shared helpers, most features, and the settings wiring
+src/features/        self-contained features loaded before content.js
 src/content.css      the dark theme and the feature styles
 popup/               toolbar panel with one switch per feature
 demo/                sample canada.ca-style page with live demo controls
 icons/               extension icon (SVG source plus PNGs at 16-128 px)
 ```
+
+The manifest loads the content scripts in a fixed order: the files in
+`src/features/` first, then `src/content.js` last. Classic content scripts
+share one global scope, so a feature file can call a shared helper from
+`content.js` at runtime; only the setup at the bottom of `content.js` runs on
+load.
 
 Settings live in `browser.storage.local` under the same names used in the popup
 (`darkMode`, `dateAtTop`, `redFootnotes`, `backToTop`, `anchorLinks`,
@@ -462,6 +470,8 @@ starts centered at the bottom of the screen and also stores its last position un
    `applyX(enabled)` for it and call that from `sync()` if it needs to touch the
    DOM, as `applyDateAtTop`, `applyBackToTop`, `applyAnchorLinks`,
    `applyLinkChecker`, `applyEnvironmentSwitcher` and `applyPageHealth` do.
+   A self-contained feature belongs in its own `src/features/` file, listed
+   before `src/content.js` in the manifest and covered by a test in `tests/`.
 3. Write the rules in `src/content.css` behind that class, keeping selectors
    narrow. A feature that adds its own element should keep its light and dark
    styles in one block and remove the element cleanly when switched off.

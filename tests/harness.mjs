@@ -12,7 +12,13 @@ import { JSDOM } from "jsdom";
  */
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const contentSrc = readFileSync(join(root, "src", "content.js"), "utf8");
+const manifest = JSON.parse(readFileSync(join(root, "manifest.json"), "utf8"));
+const contentScripts = (
+  manifest.content_scripts?.[0]?.js || ["src/content.js"]
+).map((file) => ({
+  file,
+  source: readFileSync(join(root, file), "utf8"),
+}));
 
 const DEFAULT_SETTINGS = {
   darkMode: false,
@@ -197,7 +203,16 @@ export async function loadPage({
     }
   }
 
-  window.eval(contentSrc);
+  // Inline <script> elements share one global lexical scope, the way the
+  // manifest's content_scripts files share one in Firefox. Separate
+  // window.eval calls do not, so this keeps the harness faithful to the
+  // real multi-file load order.
+  for (const { file, source } of contentScripts) {
+    const script = document.createElement("script");
+    script.dataset.gcproSource = file;
+    script.textContent = source;
+    (document.head || document.documentElement).append(script);
+  }
 
   return {
     window,

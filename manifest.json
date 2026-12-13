@@ -41,7 +41,12 @@
         "*://*.canada.ca/*",
         "*://canada-preview.adobecqms.net/*"
       ],
-      "js": ["src/content.js"],
+      "js": [
+        "src/features/date-at-top.js",
+        "src/features/back-to-top.js",
+        "src/features/anchor-links.js",
+        "src/content.js"
+      ],
       "css": ["src/content.css"],
       "run_at": "document_start"
     }

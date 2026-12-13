@@ -1,8 +1,10 @@
 # GCPro tests
 
-Automated fixture tests for the real `src/content.js`, run in a jsdom DOM
-with a mock of the WebExtension APIs (`harness.mjs`, modelled on
-`demo/mock.js`). Run them with:
+Automated fixture tests for the real content scripts (`src/features/` then
+`src/content.js`, in the manifest's load order), run in a jsdom DOM with a
+mock of the WebExtension APIs (`harness.mjs`, modelled on `demo/mock.js`).
+The harness injects the scripts as `<script>` elements so they share one
+global scope, the way Firefox loads a multi-file content script. Run them with:
 
 ```bash
 npm test
@@ -19,6 +21,9 @@ npm test
   a failed page fetch writes nothing.
 - **Compare EN/FR** (`compare.test.mjs`): a numbers-only difference is
   reported; agreeing numbers report no differences.
+- **Extracted features** (`features.test.mjs`): date-modified relocation and
+  restore, the back-to-top button in the page language, and anchor copy
+  buttons skipping nav, landmarks and repeated ids.
 - **Release verification** (`release.test.mjs`): the public
   `updates.json`/`.xpi` checks accept a correct release and reject the
   known silent-failure shapes: mismatched hash, the old
