@@ -1332,7 +1332,16 @@ html.gcpro-dark .home .gc-srvinfo .container > p:last-child .btn-all-services {
   transform: translateY(0) scale(1);
   transition: opacity 0.2s ease,
     transform 0.26s cubic-bezier(0.2, 0.7, 0.3, 1), visibility 0s linear 0s,
+    bottom 0.22s ease,
     background-color 0.15s ease, border-color 0.15s ease;
+}
+
+/* While the live/preview sync chip occupies the bottom-right corner, this
+   button stacks above it instead of underneath it. The html class is
+   toggled with the chip itself (see showUnpubChip); 52px clears the chip
+   (31px tall, 39px with its preview-host button) with a small gap. */
+html.gcpro-unpub-shown .gcpro-top {
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px) + 52px);
 }
 
 .gcpro-top:hover {
@@ -3064,14 +3073,15 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
 
 /* "Live / preview sync" status chip: a small plate at the bottom-right
    while the enhancement is on, on both the live and preview hosts,
-   shadowed like the Page health and link checker badges. It stacks above
-   the back-to-top button's corner (44px button + 12px gap) so the two
-   never overlap. The status colour is the small square marker (green in
-   sync, amber preview ahead); the label is quiet uppercase type. Light in
-   light mode, a dark surface in dark mode. */
+   shadowed like the Page health and link checker badges. It is the lowest
+   badge in the corner: while it is shown, the back-to-top button stacks
+   above it (see the .gcpro-top offset under Back to top). The status
+   colour is the small square marker (green in sync, amber preview ahead);
+   the label is quiet uppercase type. Light in light mode, a dark surface
+   in dark mode. */
 .gcpro-unpub {
   position: fixed;
-  bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 56px);
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
   right: max(16px, env(safe-area-inset-right, 0px));
   z-index: 90;
   display: flex;

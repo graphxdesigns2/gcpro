@@ -14161,6 +14161,8 @@ async function fetchAemJson(url) {
 function removeUnpubChip() {
   unpubChipEl?.remove();
   unpubChipEl = null;
+  // Lets the back-to-top button drop back to the corner (see content.css).
+  document.documentElement.classList.remove("gcpro-unpub-shown");
 }
 
 function showUnpubChip(state) {
@@ -14197,6 +14199,7 @@ function showUnpubChip(state) {
 
   document.body.append(chip);
   unpubChipEl = chip;
+  document.documentElement.classList.add("gcpro-unpub-shown");
 }
 
 /**
