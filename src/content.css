@@ -3104,8 +3104,8 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
    refresh rate. Animating box-shadow repaints every frame (choppy), and
    animating opacity on the marker as well made the browser re-render the
    marker+ripple as a group each frame, so the blink was dropped in favour
-   of the steady marker. A slow linear scale keeps per-frame movement
-   small and even. The marker colour is carried by `color`/`currentColor`
+   of the steady marker. A linear scale keeps per-frame movement small
+   and even. The marker colour is carried by `color`/`currentColor`
    so the synced, ahead and dark states share the one ripple. */
 .gcpro-unpub-dot {
   position: relative;
@@ -3125,7 +3125,7 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
   background-color: currentColor;
   pointer-events: none;
   will-change: transform, opacity;
-  animation: gcpro-unpub-ripple 3s linear infinite;
+  animation: gcpro-unpub-ripple 1.5s linear infinite;
 }
 
 .gcpro-unpub.is-ahead .gcpro-unpub-dot {
