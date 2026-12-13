@@ -1,6 +1,16 @@
 "use strict";
 /* --------------------------------------------------- comparison panel UI */
 
+/** Sliders icon for the comparison's View menu button. */
+const COMPARE_VIEW_ICON = [
+  "M4 8h9.6",
+  "M18 8h2",
+  "M4 16h2.6",
+  "M11 16h9",
+  "M15.8 5.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4Z",
+  "M8.8 13.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4Z",
+];
+
 function ensureComparePanel() {
   if (comparePanel) return comparePanel;
 

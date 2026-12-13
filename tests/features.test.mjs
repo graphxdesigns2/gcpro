@@ -83,3 +83,72 @@ test("anchor links copy buttons skip nav, landmarks and repeated ids", async () 
     page.close();
   }
 });
+
+test("environment switcher mounts on the live host and removes cleanly", async () => {
+  const page = await loadPage({
+    html: pageHtml({
+      body: "<h1 id=\"wb-cont\">Example page title</h1><p>Text.</p>",
+    }),
+    settings: { environmentSwitcher: true },
+  });
+  const { document } = page;
+  try {
+    const bar = await waitFor(() => document.querySelector(".gcpro-env"));
+    assert.equal(bar.dataset.environment, "live");
+    const [live, preview] = bar.querySelectorAll(".gcpro-env-switch");
+    assert.equal(live.textContent, "Live");
+    assert.equal(live.getAttribute("aria-checked"), "true");
+    assert.equal(preview.textContent, "Preview");
+    assert.equal(preview.getAttribute("aria-checked"), "false");
+
+    assert.equal(
+      page.window.eval("environmentUrl('preview')"),
+      "https://canada-preview.adobecqms.net/en/test/page.html"
+    );
+    assert.equal(page.window.eval("environmentUrl('live')"), null);
+
+    await page.setSetting("environmentSwitcher", false);
+    await waitFor(() => !document.querySelector(".gcpro-env"));
+  } finally {
+    page.close();
+  }
+});
+
+test("link checker flags a missing anchor and reports the count", async () => {
+  const page = await loadPage({
+    html: pageHtml({
+      body: `
+        <h1 id="wb-cont">Example page title</h1>
+        <p><a href="https://www.canada.ca/en/test/other.html">Other page</a></p>
+        <p><a href="#missing-section">Missing section</a></p>
+        <p><a href="#real-section">Real section</a></p>
+        <h2 id="real-section">Real section</h2>
+      `,
+    }),
+    settings: { linkChecker: true },
+  });
+  const { document } = page;
+  try {
+    await waitFor(() =>
+      /1 broken link/.test(
+        document.querySelector(".gcpro-linkcheck-label")?.textContent || ""
+      )
+        ? document.querySelector(".gcpro-linkcheck")
+        : null
+    );
+
+    const missing = document.querySelector('a[href="#missing-section"]');
+    assert.equal(missing.dataset.gcproLink, "broken");
+    assert.match(missing.getAttribute("title"), /Missing anchor/);
+    assert.equal(
+      document.querySelector('a[href="#real-section"]').dataset.gcproLink,
+      undefined
+    );
+
+    await page.setSetting("linkChecker", false);
+    await waitFor(() => !document.querySelector(".gcpro-linkcheck"));
+    assert.equal(missing.dataset.gcproLink, undefined);
+  } finally {
+    page.close();
+  }
+});

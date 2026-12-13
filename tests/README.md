@@ -31,8 +31,10 @@ npm test
   date-only republish says the content is unchanged, and the 50-page limit
   and quota-retry fallback drop the oldest entries.
 - **Extracted features** (`features.test.mjs`): date-modified relocation and
-  restore, the back-to-top button in the page language, and anchor copy
-  buttons skipping nav, landmarks and repeated ids.
+  restore, the back-to-top button in the page language, anchor copy
+  buttons skipping nav, landmarks and repeated ids, the environment
+  switcher mounting on the live host with correct switch targets, and the
+  link checker flagging a missing anchor.
 - **Release verification** (`release.test.mjs`): the public
   `updates.json`/`.xpi` checks accept a correct release and reject the
   known silent-failure shapes: mismatched hash, the old
