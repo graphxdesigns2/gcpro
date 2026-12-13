@@ -68,3 +68,56 @@ test("compare reports no differences when numbers agree", async () => {
   assert.doesNotMatch(dockText, /1 difference between the two pages/);
   assert.match(dockText, /No differences|no differences|0 differences/i);
 });
+
+test("the Word report is built from the comparison", async () => {
+  const enHtml = pageHtml({ body: enBody }).replace(
+    "</head>",
+    '<link rel="alternate" hreflang="fr" href="https://www.canada.ca/fr/test/medicine.html" /></head>'
+  );
+  const page = await loadPage({
+    html: enHtml,
+    url: "https://www.canada.ca/en/test/medicine.html",
+    fetchHtml: async (url) =>
+      url.includes("/fr/")
+        ? pageHtml({
+            lang: "fr",
+            title: "Prendre ce médicament - Canada.ca",
+            body: frBody(3),
+          })
+        : null,
+  });
+  const { document } = page;
+  try {
+    await page.sendRuntimeMessage({ type: "gcpro:compare" });
+    await waitFor(
+      () => {
+        const dock = document.querySelector(".gcpro-compare-dock");
+        return dock && /1 difference/.test(dock.textContent) ? dock : null;
+      },
+      { timeoutMs: 8000 }
+    );
+
+    // The panel shell and its viewing-options header came from compare-panel.js.
+    assert.equal(
+      document.querySelector(".gcpro-compare-view-btn")?.textContent.trim(),
+      "Viewing options"
+    );
+
+    const bytes = page.window.eval("buildCompareReportDocx()");
+    assert.ok(bytes instanceof page.window.Uint8Array);
+    assert.equal(String.fromCharCode(bytes[0], bytes[1]), "PK");
+
+    // Entries are stored, not deflated, so their names and text are readable.
+    const raw = Buffer.from(bytes).toString("latin1");
+    assert.match(raw, /word\/document\.xml/);
+    assert.match(raw, /EN\/FR comparison/);
+    assert.match(raw, /2 tablets/);
+
+    const text = page.window.eval("buildCompareReportText()");
+    assert.match(text, /Numbers differ/);
+    assert.match(text, /EN shows “2”/);
+    assert.match(page.window.eval("compareExportFilename()"), /^gcpro-compare-.+\.docx$/);
+  } finally {
+    page.close();
+  }
+});

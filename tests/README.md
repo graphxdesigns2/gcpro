@@ -21,7 +21,9 @@ npm test
   an edited preview or a failed JSON lookup forces a fresh download, and
   a failed page fetch writes nothing.
 - **Compare EN/FR** (`compare.test.mjs`): a numbers-only difference is
-  reported; agreeing numbers report no differences.
+  reported; agreeing numbers report no differences; the Word report builds a
+  stored-zip .docx from the comparison, the copyable text report names the
+  difference, and the export filename follows the page title.
 - **Saved pages** (`saved-pages.test.mjs`): saving stores a fingerprint and
   saving again removes it, an unchanged revisit records the check without a
   pill, a changed page raises the pill and the diff panel reports added,

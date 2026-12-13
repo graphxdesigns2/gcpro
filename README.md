@@ -442,8 +442,11 @@ npm run build    # zipped package in web-ext-artifacts/
 ```
 manifest.json        Manifest V3, content script scoped to *.canada.ca
 src/background.js    checks links and fetches the other language page
-src/content.js       shared helpers, most features, and the settings wiring
+src/content.js       shared page helpers, feature wiring, and the settings setup
 src/features/        self-contained features loaded before content.js
+src/features/compare-*.js
+                     EN / FR comparison: engine, pane copies, translation,
+                     Word report, panel shell, dock and annotation UI
 src/content.css      the dark theme and the feature styles
 popup/               toolbar panel with one switch per feature
 demo/                sample canada.ca-style page with live demo controls

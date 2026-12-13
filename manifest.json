@@ -49,6 +49,12 @@
         "src/features/anchor-links.js",
         "src/features/saved-pages.js",
         "src/features/unpublished-changes.js",
+        "src/features/compare-engine.js",
+        "src/features/compare-panes.js",
+        "src/features/compare-translate.js",
+        "src/features/compare-panel.js",
+        "src/features/compare-report.js",
+        "src/features/compare-ui.js",
         "src/content.js"
       ],
       "css": ["src/content.css"],
