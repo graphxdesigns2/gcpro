@@ -2,8 +2,6 @@
 
 Unofficial enhancements for [canada.ca](https://www.canada.ca), as a Firefox extension.
 
-> Not affiliated with, endorsed by, or produced by the Government of Canada.
-
 ## What it does
 
 **Dark theme.** Turns canada.ca pages dark: page and surface colours, header,
