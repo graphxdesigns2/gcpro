@@ -400,7 +400,7 @@ const FEATURE_COPY = {
   anchorLinks:
     "Adds a link button next to every content heading that has an anchor. Clicking it copies that heading's anchor link to your clipboard.",
   darkMode:
-    "Gives canada.ca pages a dark colour scheme for lower-light reading. A confirmation prompt appears before it applies because the theme overrides WET 4 styling and the Page health enhancement may report false positives.",
+    "Gives canada.ca pages a dark colour scheme for lower-light reading. A confirmation prompt appears before it applies because the theme overrides WET 4 styling, so some elements may look different from their published appearance in light mode and the Page health enhancement may report false positives.",
   backToTop:
     "As you scroll down, a back-to-top button appears in the right corner of your screen. Clicking it jumps back to the start and puts focus on the title.",
   environmentSwitcher:
