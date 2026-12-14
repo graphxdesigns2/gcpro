@@ -1847,10 +1847,27 @@ function textTokens(text) {
     .filter(Boolean);
 }
 
+const blockTokenCache = new WeakMap();
+const blockTokenSetCache = new WeakMap();
+
 function blockTokens(node) {
+  const cached = blockTokenCache.get(node);
+  if (cached) return cached;
   const text =
     node.tagName === "IMG" ? node.getAttribute("alt") || "" : node.textContent || "";
-  return textTokens(text);
+  const tokens = textTokens(text);
+  blockTokenCache.set(node, tokens);
+  return tokens;
+}
+
+/** A block's tokens as a set, built once per block and reused by every pair. */
+function blockTokenSet(node) {
+  let set = blockTokenSetCache.get(node);
+  if (!set) {
+    set = new Set(blockTokens(node));
+    blockTokenSetCache.set(node, set);
+  }
+  return set;
 }
 
 /**
@@ -2065,11 +2082,20 @@ function anchorNumber(anchor) {
  */
 function tokenSimilarity(left, right) {
   if (!left.length || !right.length) return 0;
+  return setSimilarity(new Set(left), new Set(right));
+}
 
-  const a = new Set(left);
-  const b = new Set(right);
+/**
+ * The same score from two token sets that the caller already built, so a
+ * large alignment can build each block's set once instead of once per pair.
+ */
+function setSimilarity(a, b) {
+  if (!a.size || !b.size) return 0;
+
+  // Walk the smaller set; the score is symmetric.
+  const [small, large] = a.size <= b.size ? [a, b] : [b, a];
   let shared = 0;
-  for (const token of a) if (b.has(token)) shared += 1;
+  for (const token of small) if (large.has(token)) shared += 1;
 
   const score = (2 * shared) / (a.size + b.size);
   return score >= 0.25 ? score : 0;
@@ -2090,6 +2116,114 @@ function blockKind(node) {
   return tag === "P" || tag === "DT" || tag === "DD" ? "text" : tag;
 }
 
+/**
+ * Above this many block pairs, a section is aligned inside a diagonal band
+ * instead of a full matrix. A flat page of 4,000 blocks would otherwise score
+ * all 16 million pairs and hold a 128 MB score matrix. Translated pages keep
+ * their wording in the same order, so the best path stays near the diagonal,
+ * and a band a few hundred blocks wide costs a small fraction of the full
+ * matrix while giving the same answer for every ordinary shape.
+ */
+const ALIGN_EXACT_LIMIT = 1000 * 1000;
+const ALIGN_BAND_MIN = 192;
+const ALIGN_BAND_MAX = 1024;
+
+function alignmentBand(rows, columns) {
+  // A page that gained a run of blocks at one end needs a band at least that
+  // wide to follow the path, so widen with the difference in block counts.
+  const imbalance = Math.abs(rows - columns);
+  return Math.max(ALIGN_BAND_MIN, Math.min(ALIGN_BAND_MAX, imbalance + 64));
+}
+
+/**
+ * The same scoring as the full-matrix alignment below, restricted to cells
+ * near the diagonal between the two block lists. Directions are kept per row
+ * so the path can be walked back without storing the whole score matrix.
+ */
+function alignBlocksBanded(rows, columns, pairScore) {
+  const half = alignmentBand(rows, columns);
+  const epsilon = 1e-9;
+  // Traceback steps, in the order the full alignment prefers on a tie.
+  const UP = 1;
+  const LEFT = 2;
+  const PAIR = 3;
+
+  const lo = new Int32Array(rows + 1);
+  const hi = new Int32Array(rows + 1);
+  for (let i = 0; i <= rows; i += 1) {
+    const center = Math.round((i * columns) / rows);
+    lo[i] = Math.max(0, center - half);
+    hi[i] = Math.min(columns, center + half);
+  }
+
+  const dirs = new Array(rows + 1);
+  let prev = new Float64Array(hi[0] - lo[0] + 1);
+  for (let j = lo[0]; j <= hi[0]; j += 1) prev[j - lo[0]] = j * BLOCK_GAP;
+
+  for (let i = 1; i <= rows; i += 1) {
+    const rowLo = lo[i];
+    const rowHi = hi[i];
+    const row = new Float64Array(rowHi - rowLo + 1);
+    const dir = new Uint8Array(rowHi - rowLo + 1);
+    const prevLo = lo[i - 1];
+    const prevHi = hi[i - 1];
+
+    for (let j = rowLo; j <= rowHi; j += 1) {
+      let pair = -Infinity;
+      if (j > 0 && j - 1 >= prevLo && j - 1 <= prevHi) {
+        pair = prev[j - 1 - prevLo] + pairScore(i, j);
+      }
+      let up = -Infinity;
+      if (j >= prevLo && j <= prevHi) up = prev[j - prevLo] + BLOCK_GAP;
+      let left = -Infinity;
+      if (j - 1 >= rowLo) left = row[j - 1 - rowLo] + BLOCK_GAP;
+
+      const best = Math.max(pair, up, left);
+      let choice = PAIR;
+      if (up > -Infinity && Math.abs(best - up) < epsilon) choice = UP;
+      else if (left > -Infinity && Math.abs(best - left) < epsilon) choice = LEFT;
+
+      row[j - rowLo] = best;
+      dir[j - rowLo] = choice;
+    }
+
+    dirs[i] = dir;
+    prev = row;
+  }
+
+  const pairs = [];
+  let i = rows;
+  let j = columns;
+
+  while (i > 0 || j > 0) {
+    if (i === 0) {
+      j -= 1;
+      pairs.push({ current: null, other: j });
+      continue;
+    }
+    if (j === 0) {
+      i -= 1;
+      pairs.push({ current: i, other: null });
+      continue;
+    }
+
+    const choice = dirs[i][j - lo[i]];
+    if (choice === UP) {
+      i -= 1;
+      pairs.push({ current: i, other: null });
+    } else if (choice === LEFT) {
+      j -= 1;
+      pairs.push({ current: null, other: j });
+    } else {
+      i -= 1;
+      j -= 1;
+      pairs.push({ current: i, other: j });
+    }
+  }
+
+  return pairs.reverse();
+}
+
 function alignBlocks(currentBlocks, otherBlocks, options = {}) {
   const rows = currentBlocks.length;
   const columns = otherBlocks.length;
@@ -2101,15 +2235,10 @@ function alignBlocks(currentBlocks, otherBlocks, options = {}) {
     return pairs;
   }
 
-  const width = columns + 1;
-  const scores = new Float64Array((rows + 1) * width);
-  const at = (i, j) => i * width + j;
-
-  for (let i = 1; i <= rows; i += 1) scores[at(i, 0)] = i * BLOCK_GAP;
-  for (let j = 1; j <= columns; j += 1) scores[at(0, j)] = j * BLOCK_GAP;
-
-  const currentTokens = currentBlocks.map(blockTokens);
-  const otherTokens = otherBlocks.map(blockTokens);
+  const currentSets = currentBlocks.map(blockTokenSet);
+  const otherSets = otherBlocks.map(blockTokenSet);
+  const currentKinds = currentBlocks.map(blockKind);
+  const otherKinds = otherBlocks.map(blockKind);
   const currentAnchors = currentBlocks.map(blockAnchorKey);
   const otherAnchors = otherBlocks.map(blockAnchorKey);
 
@@ -2127,10 +2256,10 @@ function alignBlocks(currentBlocks, otherBlocks, options = {}) {
   const otherAnchorCounts = anchorCounts(otherAnchors);
 
   const pairScore = (i, j) => {
-    if (blockKind(currentBlocks[i - 1]) !== blockKind(otherBlocks[j - 1])) return -100;
+    if (currentKinds[i - 1] !== otherKinds[j - 1]) return -100;
     // Same-tag blocks pair by default; shared wording only moves the gaps to
     // the blocks that really differ.
-    let score = 2 + 2 * tokenSimilarity(currentTokens[i - 1], otherTokens[j - 1]);
+    let score = 2 + 2 * setSimilarity(currentSets[i - 1], otherSets[j - 1]);
 
     const anchor = currentAnchors[i - 1];
     const otherAnchor = otherAnchors[j - 1];
@@ -2179,6 +2308,17 @@ function alignBlocks(currentBlocks, otherBlocks, options = {}) {
 
     return score;
   };
+
+  if (rows * columns > ALIGN_EXACT_LIMIT) {
+    return alignBlocksBanded(rows, columns, pairScore);
+  }
+
+  const width = columns + 1;
+  const scores = new Float64Array((rows + 1) * width);
+  const at = (i, j) => i * width + j;
+
+  for (let i = 1; i <= rows; i += 1) scores[at(i, 0)] = i * BLOCK_GAP;
+  for (let j = 1; j <= columns; j += 1) scores[at(0, j)] = j * BLOCK_GAP;
 
   for (let i = 1; i <= rows; i += 1) {
     for (let j = 1; j <= columns; j += 1) {
@@ -2262,13 +2402,13 @@ function blockRepeatSource(node, blocks) {
   // Short labels, boilerplate and numbers are not evidence of a restatement.
   if (tokens.length < 12) return null;
 
-  const unique = new Set(tokens);
+  const unique = blockTokenSet(node);
   for (const other of blocks) {
     if (!other || other === node) continue;
     const otherTokens = blockTokens(other);
     if (otherTokens.length < tokens.length) continue;
 
-    const pool = new Set(otherTokens);
+    const pool = blockTokenSet(other);
     let found = 0;
     let numbersMatch = true;
     for (const token of unique) {

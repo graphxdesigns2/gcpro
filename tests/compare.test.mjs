@@ -121,3 +121,57 @@ test("the Word report is built from the comparison", async () => {
     page.close();
   }
 });
+
+test("a flat section of thousands of blocks aligns quickly and finds one insertion", async () => {
+  const page = await loadPage({
+    html: pageHtml({ body: "<h1>Long page</h1>" }),
+    url: "https://www.canada.ca/en/test/long.html",
+  });
+  try {
+    // Above 1,000 x 1,000 pairs alignBlocks uses the diagonal band rather than
+    // the full matrix. The old full matrix took tens of seconds here; the band
+    // stays around a second, so the bound below only catches a quadratic return.
+    const result = await page.window.eval(`(() => {
+      const make = (count, extraAt) => {
+        const blocks = [];
+        for (let i = 0; i < count; i += 1) {
+          const p = document.createElement("p");
+          p.textContent =
+            "Paragraph " + i + " carries its own words and a figure " + (i + 1) + ".";
+          blocks.push(p);
+        }
+        if (extraAt !== null) {
+          const p = document.createElement("p");
+          p.textContent =
+            "Inserted paragraph with its own words and a figure 9999 near " + extraAt + ".";
+          blocks.splice(extraAt, 0, p);
+        }
+        return blocks;
+      };
+
+      const started = performance.now();
+      const pairs = alignBlocks(make(4000, null), make(4000, 2000));
+      return {
+        elapsed: Math.round(performance.now() - started),
+        total: pairs.length,
+        paired: pairs.filter((pair) => pair.current != null && pair.other != null).length,
+        gaps: pairs
+          .filter((pair) => pair.current == null || pair.other == null)
+          .map((pair) =>
+            pair.current == null
+              ? { side: "other", index: pair.other }
+              : { side: "current", index: pair.current }
+          ),
+      };
+    })()`);
+
+    assert.equal(result.gaps.length, 1);
+    assert.equal(result.gaps[0].side, "other");
+    assert.equal(result.gaps[0].index, 2000);
+    assert.equal(result.paired, 4000);
+    assert.equal(result.total, 4001);
+    assert.ok(result.elapsed < 20000, `alignment took ${result.elapsed}ms`);
+  } finally {
+    page.close();
+  }
+});
