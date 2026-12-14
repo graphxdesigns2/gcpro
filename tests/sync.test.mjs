@@ -29,10 +29,10 @@ const dates = (previewLater) => async (url) => {
   };
 };
 
-function loadSync({ preview, previewLater = true, failHtml = false, failJson = false }) {
+function loadSync({ preview, previewLater = true, failHtml = false, failJson = false, url = "https://www.canada.ca/en/test/page.html" }) {
   return loadPage({
     html: liveHtml,
-    url: "https://www.canada.ca/en/test/page.html",
+    url,
     settings: { unpublishedChanges: true },
     fetchHtml: async (url) =>
       failHtml ? null : url.includes("canada-preview") ? preview : liveHtml,
@@ -47,6 +47,21 @@ test("differing preview content shows Out of sync with no button on live", async
     await waitFor(() =>
       chip.textContent.includes("Out of sync") ? chip : null
     );
+    assert.equal(chip.querySelector("button"), null);
+  } finally {
+    page.close();
+  }
+});
+
+test("differing preview content shows only Out of sync on preview", async () => {
+  const page = await loadSync({
+    preview: previewHtml,
+    url: "https://canada-preview.adobecqms.net/en/test/page.html",
+  });
+  try {
+    const chip = await waitFor(() => page.document.querySelector(".gcpro-unpub"));
+    await waitFor(() => (chip.textContent.includes("Out of sync") ? chip : null));
+    assert.equal(chip.textContent.trim(), "Out of sync");
     assert.equal(chip.querySelector("button"), null);
   } finally {
     page.close();

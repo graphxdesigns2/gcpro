@@ -3126,13 +3126,6 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
   font-weight: 600;
 }
 
-/* The preview host's button back to the published page, sized to the plate. */
-.gcpro-unpub .gcpro-saved-pill-btn {
-  padding: 3px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-}
-
 /* The changes panel: added, removed and modified blocks since saving. */
 .gcpro-saved-panel {
   position: fixed;

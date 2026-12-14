@@ -188,18 +188,8 @@ function showUnpubChip(state) {
   const label = state.ahead ? "Out of sync" : "In sync";
   chip.append(dot, createEl("span", "gcpro-unpub-text", label));
 
-  // On preview, the Live button jumps to the published version being
-  // compared against. On live there is no button: the chip only states
-  // that the two versions are out of sync.
-  if (state.ahead && state.isPreview) {
-    const open = createEl("button", "gcpro-saved-pill-btn", "Live");
-    open.type = "button";
-    open.title = "Open the published (live) version";
-    open.addEventListener("click", () => {
-      window.open(state.otherHref, "_blank", "noopener,noreferrer");
-    });
-    chip.append(open);
-  }
+  // Status only, on both hosts: the chip states whether the versions match
+  // and never links to the other one.
 
   document.body.append(chip);
   unpubChipEl = chip;
@@ -401,12 +391,9 @@ function checkUnpublishedChanges() {
         return;
       }
 
-      const isPreview = isEnvPreviewHost(location.hostname);
       showUnpubChip({
         ahead,
         detail: detail.trim(),
-        isPreview,
-        otherHref: isPreview ? livePageUrl.href : previewPageUrl.href,
       });
     } catch {
       // Best-effort: no chip beats a wrong chip.
