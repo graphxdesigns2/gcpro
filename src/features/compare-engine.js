@@ -1805,6 +1805,29 @@ function alignOutlineGroups(currentNodes, otherNodes, entries, context) {
 }
 
 /**
+ * How well an outline alignment fits: every paired section scores by its
+ * heading level and the blocks its subtree holds, and every section left
+ * unmatched costs a gap. Comparing this total lets a reading-order alignment
+ * replace the tree when the tree paired the wrong headings.
+ */
+function outlineAlignmentScore(entries, context) {
+  let total = 0;
+  for (const entry of entries) {
+    if (entry.current == null || entry.other == null) {
+      total += OUTLINE_GAP;
+      continue;
+    }
+    total += outlineMatchScore(
+      context.currentOutline[entry.current],
+      context.otherOutline[entry.other],
+      context.currentSubtree[entry.current],
+      context.otherSubtree[entry.other]
+    );
+  }
+  return total;
+}
+
+/**
  * Align two heading outlines. Sibling groups are matched by the shape of their
  * whole subtree, so reordered sections still pair with their counterpart, and
  * within each group Needleman–Wunsch keeps the reading order when the shape
@@ -1826,7 +1849,29 @@ function alignOutlines(currentOutline, otherOutline) {
     context
   );
 
-  return entries;
+  // One page may flatten a subsection into its parent's sibling group, or nest
+  // a sibling under the section it follows. The tree walk then pairs the
+  // parent with its own child's counterpart, because the parent's subtree has
+  // taken on the child's shape, and the rest is reported as sections that
+  // exist on only one page. A plain reading-order alignment keeps each nested
+  // heading beside its translated counterpart, so the difference shows up as
+  // a heading level (or not at all) while the blocks still compare.
+  const flatNodes = (outline) =>
+    outline.map((section, index) => ({
+      index,
+      level: section.level,
+      children: [],
+    }));
+  const flat = alignSiblingSections(
+    flatNodes(currentOutline),
+    flatNodes(otherOutline),
+    context
+  );
+
+  return outlineAlignmentScore(flat, context) >
+    outlineAlignmentScore(entries, context)
+    ? flat
+    : entries;
 }
 
 /** Cost of leaving one block unmatched on either side. */

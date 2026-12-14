@@ -122,6 +122,77 @@ test("the Word report is built from the comparison", async () => {
   }
 });
 
+test("a nested heading pairs with its flattened counterpart instead of breaking the sections", async () => {
+  // One page keeps THC, CBD and Terpenes as H4 subsections while the other has
+  // them as H3 siblings. The parent's subtree then looks like the child's
+  // counterpart, so a tree-only alignment pairs Chemical substances with Le THC
+  // and reports every heading as existing on one page only.
+  const enNested = `
+    <h1>About cannabis</h1>
+    <h2>Cannabis and its components</h2>
+    <h3>Chemical substances in cannabis</h3>
+    <p>Cannabis contains 100 chemical substances.</p>
+    <h4>THC</h4>
+    <p>THC paragraph one.</p>
+    <p>THC paragraph two.</p>
+    <p>THC paragraph three.</p>
+    <h3>Other intoxicating cannabinoids</h3>
+    <p>Other cannabinoids paragraph.</p>
+    <ul><li>delta-8-THC</li><li>delta-10-THC</li></ul>
+    <h4>CBD</h4>
+    <p>CBD paragraph.</p>
+    <h4>Terpenes</h4>
+    <p>Terpenes paragraph.</p>
+  `;
+  const frFlat = `
+    <h1>Au sujet du cannabis</h1>
+    <h2>Le cannabis et ses composants</h2>
+    <h3>Substances chimiques contenues dans le cannabis</h3>
+    <p>Le cannabis contient 100 substances chimiques.</p>
+    <h3>Le THC</h3>
+    <p>Paragraphe un sur le THC.</p>
+    <p>Paragraphe deux sur le THC.</p>
+    <p>Paragraphe trois sur le THC.</p>
+    <h3>Autres cannabinoïdes intoxicants</h3>
+    <p>Paragraphe sur les autres cannabinoïdes.</p>
+    <ul><li>delta-8-THC</li><li>delta-10-THC</li></ul>
+    <h3>Le CBD</h3>
+    <p>Paragraphe sur le CBD.</p>
+    <h3>Les terpènes</h3>
+    <p>Paragraphe sur les terpènes.</p>
+  `;
+  const frHtml = pageHtml({ lang: "fr", body: frFlat });
+  const page = await loadPage({ html: pageHtml({ body: enNested }) });
+  try {
+    const differences = await page.window.eval(`(() => {
+      const otherDoc = new DOMParser().parseFromString(${JSON.stringify(frHtml)}, "text/html");
+      const result = compareProfiles(collectProfile(document), collectProfile(otherDoc));
+      return result.differences.map((difference) => ({
+        kind: difference.kind,
+        label: difference.label,
+        en: difference.en,
+        fr: difference.fr,
+        detail: difference.detail,
+      }));
+    })()`);
+
+    assert.equal(
+      differences.filter((d) => /exists only on/.test(d.detail)).length,
+      0,
+      JSON.stringify(differences, null, 2)
+    );
+
+    const levels = differences.filter((d) => /Heading level/.test(d.detail));
+    assert.equal(
+      JSON.stringify(levels.map((d) => [d.en, d.fr])),
+      JSON.stringify([["H4", "H3"], ["H4", "H3"], ["H4", "H3"]])
+    );
+    assert.ok(levels.every((d) => /THC|CBD|Terpenes/.test(d.label)));
+  } finally {
+    page.close();
+  }
+});
+
 test("a flat section of thousands of blocks aligns quickly and finds one insertion", async () => {
   const page = await loadPage({
     html: pageHtml({ body: "<h1>Long page</h1>" }),
