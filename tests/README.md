@@ -33,8 +33,9 @@ npm test
 - **Extracted features** (`features.test.mjs`): date-modified relocation and
   restore, the back-to-top button in the page language, anchor copy
   buttons skipping nav, landmarks and repeated ids, the environment
-  switcher mounting on the live host with correct switch targets, and the
-  link checker flagging a missing anchor.
+  switcher mounting on the live host with correct switch targets, the
+  link checker flagging a missing anchor, and fragments on other
+  canada.ca pages verified against the downloaded page.
 - **Release verification** (`release.test.mjs`): the public
   `updates.json`/`.xpi` checks accept a correct release and reject the
   known silent-failure shapes: mismatched hash, the old

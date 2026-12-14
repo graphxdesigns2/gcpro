@@ -152,3 +152,70 @@ test("link checker flags a missing anchor and reports the count", async () => {
     page.close();
   }
 });
+
+test("link checker verifies fragments on other canada.ca pages", async () => {
+  const fetched = [];
+  const page = await loadPage({
+    html: pageHtml({
+      body: `
+        <h1 id="wb-cont">Example page title</h1>
+        <p><a href="https://www.canada.ca/en/test/other.html#exists">Existing section elsewhere</a></p>
+        <p><a href="https://www.canada.ca/en/test/other.html#missing">Missing section elsewhere</a></p>
+        <p><a href="https://www.canada.ca/en/test/other.html">Other page without a fragment</a></p>
+        <p><a href="https://example.com/elsewhere.html#missing">External fragment</a></p>
+      `,
+    }),
+    settings: { linkChecker: true },
+    fetchHtml: async (url) => {
+      fetched.push(url);
+      return url.includes("/en/test/other.html")
+        ? pageHtml({
+            body: `
+              <h1 id="wb-cont">Other page</h1>
+              <h2 id="exists">Existing section</h2>
+              <p>Text.</p>
+            `,
+          })
+        : null;
+    },
+  });
+  const { document } = page;
+  try {
+    await waitFor(
+      () =>
+        /1 broken link/.test(
+          document.querySelector(".gcpro-linkcheck-label")?.textContent || ""
+        ) &&
+        document.querySelector('a[href$="#missing"]')?.dataset.gcproLink === "broken"
+          ? document.querySelector(".gcpro-linkcheck")
+          : null,
+      { timeoutMs: 10000 }
+    );
+
+    const missing = document.querySelector(
+      'a[href="https://www.canada.ca/en/test/other.html#missing"]'
+    );
+    assert.equal(missing.dataset.gcproLink, "broken");
+    assert.match(missing.getAttribute("title"), /Missing anchor/);
+
+    const exists = document.querySelector(
+      'a[href="https://www.canada.ca/en/test/other.html#exists"]'
+    );
+    assert.equal(exists.dataset.gcproLink, undefined);
+
+    // External fragments keep the page-only check (no fetch for the anchor).
+    const external = document.querySelector(
+      'a[href="https://example.com/elsewhere.html#missing"]'
+    );
+    assert.equal(external.dataset.gcproLink, undefined);
+    assert.equal(fetched.some((u) => u.includes("example.com")), false);
+
+    // Both fragments on the same page share one download of that page.
+    assert.equal(
+      fetched.filter((u) => u === "https://www.canada.ca/en/test/other.html").length,
+      1
+    );
+  } finally {
+    page.close();
+  }
+});

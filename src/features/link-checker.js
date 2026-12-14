@@ -36,6 +36,8 @@ const linkCheckAnchors = new Map();
 const linkCheckAnchorKeys = new WeakMap();
 const linkCheckExternal = new Set();
 const linkCheckTitles = new WeakMap();
+/** In-flight page downloads shared by fragments on the same page. */
+const linkCheckFragmentFetches = new Map();
 
 /* ------------------------------------------------------ broken link checker */
 
@@ -108,8 +110,9 @@ function isInternalHost(host) {
 
 /**
  * What a link should be checked against. A same-page fragment is verified
- * against the live document; every other internal page is checked over the
- * network. External links are counted but not checked.
+ * against the live document; a fragment on another canada.ca page is verified
+ * against that page downloaded over the network; every other internal page
+ * is checked over the network. External links are counted but not checked.
  */
 function checkableLinkTarget(anchor) {
   const href = anchor.getAttribute("href");
@@ -139,13 +142,24 @@ function checkableLinkTarget(anchor) {
     };
   }
 
-  // The hash is not part of the network check; a missing fragment on another
-  // page cannot be verified without downloading and parsing that page.
+  // The hash is not sent to the server. On a canada.ca page it can still be
+  // verified by downloading the page (see requestLinkCheck); elsewhere only
+  // the page itself is checked.
+  const hash = url.hash;
   url.hash = "";
 
   if (!isInternalHost(url.hostname) && !linkCheckAllSites) {
     linkCheckExternal.add(url.href);
     return null;
+  }
+
+  if (hash && hash !== "#" && isInternalHost(url.hostname)) {
+    return {
+      kind: "remote-fragment",
+      key: `gcpro-remote-fragment:${url.href}${hash}`,
+      url: url.href,
+      hash,
+    };
   }
 
   return { kind: "remote", key: url.href, url: url.href };
@@ -178,6 +192,107 @@ function wetFootnoteRepairId(id, anchor) {
   if (!match) return null;
   const reference = document.querySelector(`sup[id^="${match[1]}-"]`);
   return reference?.id || null;
+}
+
+/** Whether a downloaded page carries the fragment's id or named anchor. */
+function fragmentExistsInDoc(doc, hash) {
+  let id;
+  try {
+    id = decodeURIComponent(hash.replace(/^#/, ""));
+  } catch {
+    id = hash.replace(/^#/, "");
+  }
+
+  if (!id) return true;
+  if (doc.getElementById(id)) return true;
+  if (doc.getElementsByName(id).length > 0) return true;
+
+  // Same WET footnote relinking as wetFootnoteRepairId, in the target page.
+  const match = /^(fn\d+)-/.exec(id);
+  return Boolean(match && doc.querySelector(`sup[id^="${match[1]}-"]`));
+}
+
+/** Download a page through the background script, for fragment checks. */
+async function fetchFragmentPageViaBackground(url) {
+  try {
+    const response = await browser.runtime.sendMessage({
+      type: "gcpro:fetch-html",
+      url,
+    });
+    if (response?.ok) return { ok: true, status: 200, html: response.html };
+    return { ok: false, error: response?.error || "network" };
+  } catch {
+    return { ok: false, error: "network" };
+  }
+}
+
+/**
+ * The HTML of a fragment's target page. Same-origin pages are read directly
+ * (no host permission needed, session cookies included); anything else goes
+ * through the background. Concurrent fragments on one page share the
+ * download; the entry is dropped once it settles.
+ */
+function fetchFragmentPage(url) {
+  const cached = linkCheckFragmentFetches.get(url);
+  if (cached) return cached;
+
+  const promise = (async () => {
+    if (!isSameOriginLink(url)) return fetchFragmentPageViaBackground(url);
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), LINK_CHECK_LOCAL_TIMEOUT);
+    try {
+      const response = await fetch(url, {
+        method: "GET",
+        credentials: "same-origin",
+        redirect: "follow",
+        cache: "no-store",
+        headers: { Accept: LINK_CHECK_ACCEPT },
+        signal: controller.signal,
+      });
+      if (response.ok) {
+        return { ok: true, status: response.status, html: await response.text() };
+      }
+      // A bot rule or content policy can stop the page's own request while
+      // the same address opens normally; let the background try.
+      const background = await fetchFragmentPageViaBackground(url);
+      return background.ok
+        ? background
+        : { ok: false, error: `http-${response.status}` };
+    } catch (error) {
+      if (error?.name === "AbortError") return { ok: false, error: "timeout" };
+      return fetchFragmentPageViaBackground(url);
+    } finally {
+      clearTimeout(timer);
+    }
+  })();
+
+  linkCheckFragmentFetches.set(url, promise);
+  promise.finally(() => {
+    if (linkCheckFragmentFetches.get(url) === promise) {
+      linkCheckFragmentFetches.delete(url);
+    }
+  });
+  return promise;
+}
+
+/** The verdict for a fragment whose page was downloaded (or failed to be). */
+function classifyFragmentFetch(fetched, hash) {
+  if (fetched.ok) {
+    if (fetched.html == null) return { status: "ok", code: fetched.status || 200 };
+    const doc = new DOMParser().parseFromString(fetched.html, "text/html");
+    return fragmentExistsInDoc(doc, hash)
+      ? { status: "ok", code: fetched.status || 200 }
+      : { status: "broken", error: "missing-anchor", code: fetched.status || 200 };
+  }
+
+  // A non-HTML target (a PDF, say) answered fine; its fragments are not ours
+  // to judge.
+  if (fetched.error === "not-html") return { status: "ok" };
+
+  const http = /^http-(\d+)$/.exec(fetched.error || "");
+  if (http) return classifyLinkCheckResult({ ok: true, status: Number(http[1]) });
+  return classifyLinkCheckResult({ error: fetched.error || "network" });
 }
 
 function classifyLinkCheckResult(response) {
@@ -531,6 +646,7 @@ function restartLinkCheck() {
   clearLinkCheckMarks();
   linkCheckAnchors.clear();
   linkCheckResults.clear();
+  linkCheckFragmentFetches.clear();
   linkCheckExternal.clear();
   if (linkCheckLive) linkCheckLive.textContent = "";
 
@@ -793,21 +909,21 @@ function scheduleLinkCheckScan() {
   }, 400);
 }
 
-function queueLinkCheck(url) {
-  if (linkCheckResults.has(url) || linkCheckPending.has(url)) return;
+function queueLinkCheck(target) {
+  if (linkCheckResults.has(target.key) || linkCheckPending.has(target.key)) return;
 
-  linkCheckPending.add(url);
+  linkCheckPending.add(target.key);
   linkCheckTotal += 1;
   linkCheckFinished = false;
-  linkCheckQueue.push(url);
+  linkCheckQueue.push(target);
   pumpLinkCheck();
 }
 
 function pumpLinkCheck() {
   while (linkCheckActive < LINK_CHECK_CONCURRENCY && linkCheckQueue.length) {
-    const url = linkCheckQueue.shift();
+    const target = linkCheckQueue.shift();
     linkCheckActive += 1;
-    requestLinkCheck(url).finally(() => {
+    requestLinkCheck(target).finally(() => {
       linkCheckActive -= 1;
       pumpLinkCheck();
     });
@@ -870,9 +986,12 @@ async function checkLinkHere(url) {
   }
 }
 
-async function requestLinkCheck(url) {
+async function requestLinkCheck(target) {
   const token = linkCheckToken;
+  const url = target.url;
+  const key = target.key;
   let response;
+  let result;
 
   const fromBackground = () =>
     browser.runtime.sendMessage({
@@ -881,7 +1000,10 @@ async function requestLinkCheck(url) {
     });
 
   try {
-    if (isSameOriginLink(url)) {
+    if (target.kind === "remote-fragment") {
+      const fetched = await fetchFragmentPage(url);
+      result = classifyFragmentFetch(fetched, target.hash);
+    } else if (isSameOriginLink(url)) {
       response = await checkLinkHere(url);
       // The page's fetch can be stopped by a content policy or an extension,
       // so let the background try before the link is counted as unverified.
@@ -907,19 +1029,19 @@ async function requestLinkCheck(url) {
 
   if (token !== linkCheckToken || !linkCheckEnabled) return;
 
-  linkCheckPending.delete(url);
+  linkCheckPending.delete(key);
 
   // The link may have been removed while the request was in flight.
-  if (!linkCheckAnchors.has(url)) {
+  if (!linkCheckAnchors.has(key)) {
     linkCheckTotal = Math.max(0, linkCheckTotal - 1);
     updateLinkCheckUI();
     maybeFinishLinkCheck();
     return;
   }
 
-  const result = classifyLinkCheckResult(response);
-  linkCheckResults.set(url, result);
-  applyLinkCheckResult(url, result);
+  if (!result) result = classifyLinkCheckResult(response);
+  linkCheckResults.set(key, result);
+  applyLinkCheckResult(key, result);
   updateLinkCheckUI();
   maybeFinishLinkCheck();
 }
@@ -965,7 +1087,7 @@ function scanLinks() {
 
     const result = linkCheckResults.get(target.key);
     if (result) applyLinkCheckResult(target.key, result);
-    else queueLinkCheck(target.key);
+    else queueLinkCheck(target);
   }
 
   pruneLinkCheckResults(scope);
@@ -1058,6 +1180,7 @@ function unmountLinkCheck() {
   linkCheckAnchors.clear();
   linkCheckResults.clear();
   linkCheckPending.clear();
+  linkCheckFragmentFetches.clear();
   linkCheckExternal.clear();
   linkCheckQueue.length = 0;
   linkCheckTotal = 0;

@@ -340,7 +340,10 @@ unreachable, since a dropped connection is often transient. In-page fragments
 are matched against the live document's ids and named anchors, so they need no
 request at all; a WET footnote return link that names the wrong reference
 (Canada.ca sometimes ships `#fn3-rf` for `fn3-1-rf`) is accepted because the
-footnote script rewrites it when clicked. Links on the page's own origin are
+footnote script rewrites it when clicked. A fragment on another canada.ca
+page is verified the same way, by downloading that page (once per page, shared
+by its fragments) and looking for the id or named anchor; a fragment on any
+other site is checked for the page only. Links on the page's own origin are
 fetched by the page rather than the background, so the common case needs no host
 permission; if that fetch fails, or comes back with a 4xx that would be called
 broken, the background tries instead. If a background request fails, a second
@@ -385,9 +388,10 @@ styling rather than being broken by a blanket override.
   checked until the popup's grant (or the prompt when the checker is switched
   on) is accepted, and access can also be granted from the extension's
   Permissions tab.
-- A fragment on another canada.ca page (`/en/page.html#section`) is checked only
-  for the page, not the anchor. In-page fragments are checked against the live
-  document.
+- A fragment on a site outside canada.ca is checked only for the page, not
+  the anchor; the target page is not downloaded. In-page fragments and
+  fragments on other canada.ca pages are checked against their ids and named
+  anchors.
 - Pages that gate content behind a login, or block automated requests, may show
   links as unverified even though they work in a browser. They are grouped under
   **Not verified** rather than counted as broken, and the pill stays amber.
