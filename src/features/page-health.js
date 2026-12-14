@@ -762,9 +762,9 @@ function unmountPageHealth() {
   healthTip = null;
   healthOpen = false;
   healthResults = [];
-  healthAuthorProvider = "";
-  healthAemGuid = "";
-  healthAuthorProviderPromise = null;
+  // The AEM provider and guid stay cached for the life of the page: toggling
+  // Page Health back on reuses them instead of downloading the JSON again
+  // (saved pages shares the same fetch).
   healthExpanded.clear();
 
   document.removeEventListener("keydown", onHealthKeydown);

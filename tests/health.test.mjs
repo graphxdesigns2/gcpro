@@ -152,3 +152,62 @@ test("the page health checklist keeps all 25 checks", async () => {
   }
 });
 
+test("toggling Page Health off and on does not refetch the AEM provider", async () => {
+  const page = await loadPage({
+    html: pageHtml({
+      body: `
+        <h1>Sentence case main heading here</h1>
+        <p>Body text follows the heading.</p>
+      `,
+    }),
+    settings: { pageHealth: false },
+  });
+  const { document } = page;
+  try {
+    // Let the content script finish its initial sync and register its
+    // storage listener before toggling, or the change event is missed.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    let fetches = 0;
+    page.window.fetch = async () => {
+      fetches += 1;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ gcBranch: "Test Branch", gcGuid: "guid-1" }),
+        text: async () => "{}",
+      };
+    };
+
+    async function providerDetail() {
+      const toggle = await waitFor(() =>
+        document.querySelector(".gcpro-health-toggle")
+      );
+      toggle.click();
+      await waitFor(() => document.querySelector(".gcpro-health-name"));
+      for (const li of document.querySelectorAll(".gcpro-health-panel li")) {
+        if (li.querySelector(".gcpro-health-name")?.textContent.trim() === "Content provider") {
+          return li.querySelector(".gcpro-health-detail")?.textContent || "";
+        }
+      }
+      return "";
+    }
+
+    await page.setSetting("pageHealth", true);
+    await waitFor(() => /Test Branch/.test(document.body.textContent) || fetches > 0);
+    const firstDetail = await providerDetail();
+    assert.match(firstDetail, /Test Branch/);
+    const firstFetches = fetches;
+    assert.equal(firstFetches, 1);
+
+    await page.setSetting("pageHealth", false);
+    await waitFor(() => !document.querySelector(".gcpro-health"));
+
+    await page.setSetting("pageHealth", true);
+    const secondDetail = await providerDetail();
+    assert.match(secondDetail, /Test Branch/);
+    assert.equal(fetches, firstFetches);
+  } finally {
+    page.close();
+  }
+});
+
