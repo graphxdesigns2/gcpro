@@ -364,11 +364,6 @@ styling rather than being broken by a blanket override.
 
 ## Known gaps
 
-- The new GC search widget (`data-gc-search`) renders in its own container and
-  stays light.
-- The mega menu is checked at desktop width, where it opens as a flyout. On
-  narrow screens it becomes an accordion; the same colour rules apply, but that
-  layout has not been checked.
 - Images with baked-in white backgrounds (some charts and departmental logos)
   stay light; inverting them would wreck photographs.
 - Pages that ship their own theme CSS, outside the GCWeb theme, are covered
