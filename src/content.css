@@ -2661,11 +2661,12 @@ button.gcpro-health-row:hover {
 }
 
 .gcpro-health-detail {
-  overflow: hidden;
   color: #5c6b7a;
   font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
+  /* Wrap instead of clipping: a reader needs the whole sentence, not an
+     ellipsis they cannot open. Long metadata values wrap within the row. */
+  overflow-wrap: anywhere;
 }
 
 /* The flag explains what is wrong; this line links to the rule behind it, so

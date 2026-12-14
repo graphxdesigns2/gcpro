@@ -436,8 +436,9 @@ function renderHealthPanel() {
           }
         });
       } else if (HEALTH_TIP_CHECKS.has(check.id)) {
-        // The row shows one ellipsised line, so hovering or focusing it shows
-        // the whole value in a tooltip of its own.
+        // Metadata rows can carry a whole title or description; hovering or
+        // focusing one repeats the value in a tooltip without having to read
+        // the wrapped line in the narrow panel.
         row.tabIndex = 0;
         row.addEventListener("pointerenter", () =>
           showHealthTip(row, check.tip || check.detail)
