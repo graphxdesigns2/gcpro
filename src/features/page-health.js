@@ -17,7 +17,6 @@ let healthArcWarn = null;
 let healthArcFail = null;
 let healthPanel = null;
 let healthScoreChip = null;
-let healthTip = null;
 let healthSummary = null;
 let healthList = null;
 let healthLive = null;
@@ -38,11 +37,6 @@ const HEALTH_GROUP_ORDER = [
 ];
 
 const HEALTH_STATUS_ORDER = { fail: 0, warn: 1, pass: 2 };
-
-// Rows whose value is a single ellipsised line but worth reading in full on
-// hover or focus. The title row shows a warning instead of the value once the
-// title is too long, so its check carries the full title separately.
-const HEALTH_TIP_CHECKS = new Set(["title", "description", "keywords", "provider"]);
 
 /**
  * Where each check's rule comes from: the Canada.ca style guide, the metadata
@@ -287,56 +281,6 @@ function showHealthTarget(target) {
 }
 
 /**
- * Show one row's full text in a small tooltip beside it. The panel is
- * overflow:hidden, so the tip lives on <body> and is positioned from the row's
- * viewport rect. It sits to the right of the row when there is room, so it
- * stays clear of the checks below, then falls back to the left, then above or
- * below on narrow screens.
- */
-function showHealthTip(target, text) {
-  if (!healthTip || !text) return;
-
-  healthTip.textContent = text;
-  healthTip.hidden = false;
-
-  const rect = target.getBoundingClientRect();
-  const tip = healthTip.getBoundingClientRect();
-  const margin = 8;
-  const gap = 8;
-  const clampLeft = (value) =>
-    Math.min(Math.max(value, margin), window.innerWidth - tip.width - margin);
-
-  let left = rect.right + gap;
-  let top = rect.top;
-
-  if (left + tip.width > window.innerWidth - margin) {
-    const leftSide = rect.left - tip.width - gap;
-    if (leftSide >= margin) {
-      left = leftSide;
-    } else {
-      // No room on either side: sit under the row, or above it near the
-      // bottom of the window.
-      left = clampLeft(rect.left);
-      top = rect.bottom + 6;
-      if (top + tip.height > window.innerHeight - margin) {
-        top = rect.top - tip.height - 6;
-      }
-    }
-  }
-
-  healthTip.style.left = `${Math.round(clampLeft(left))}px`;
-  healthTip.style.top = `${Math.round(
-    Math.max(margin, Math.min(top, window.innerHeight - tip.height - margin))
-  )}px`;
-}
-
-function hideHealthTip() {
-  if (!healthTip) return;
-  healthTip.hidden = true;
-  healthTip.textContent = "";
-}
-
-/**
  * Build the expandable list of every element a check flagged. Each row jumps to
  * and flashes its element, so a check with twenty-one bad links can show all of
  * them instead of only the first.
@@ -375,7 +319,6 @@ function renderHealthTargets(check, targets) {
 function renderHealthPanel() {
   if (!healthPanel || !healthList) return;
 
-  hideHealthTip();
   const labels = healthLabels();
   healthList.replaceChildren();
 
@@ -435,19 +378,6 @@ function renderHealthPanel() {
             healthExpanded.delete(check.id);
           }
         });
-      } else if (HEALTH_TIP_CHECKS.has(check.id)) {
-        // Metadata rows can carry a whole title or description; hovering or
-        // focusing one repeats the value in a tooltip without having to read
-        // the wrapped line in the narrow panel.
-        row.tabIndex = 0;
-        row.addEventListener("pointerenter", () =>
-          showHealthTip(row, check.tip || check.detail)
-        );
-        row.addEventListener("pointerleave", hideHealthTip);
-        row.addEventListener("focus", () =>
-          showHealthTip(row, check.tip || check.detail)
-        );
-        row.addEventListener("blur", hideHealthTip);
       }
 
       const icon = createEl("span", "gcpro-health-icon");
@@ -513,7 +443,6 @@ function setHealthOpen(open, focusButton) {
   healthOpen = open;
   healthButton.setAttribute("aria-expanded", String(open));
   healthPanel.hidden = !open;
-  hideHealthTip();
 
   if (open) {
     renderHealthPanel();
@@ -696,14 +625,6 @@ function mountPageHealth() {
   root.append(button, panel, live);
   document.body.append(root);
 
-  // The full meta description on hover: the panel clips, so the tip is its own
-  // fixed layer above everything.
-  const tip = createEl("div", "gcpro-health-tip");
-  tip.id = "gcpro-health-tip";
-  tip.setAttribute("role", "tooltip");
-  tip.hidden = true;
-  document.body.append(tip);
-
   healthRoot = root;
   healthButton = button;
   healthValue = value;
@@ -716,11 +637,9 @@ function mountPageHealth() {
   healthSummary = summary;
   healthList = list;
   healthLive = live;
-  healthTip = tip;
 
   document.addEventListener("keydown", onHealthKeydown);
   document.addEventListener("click", onHealthDocumentClick);
-  window.addEventListener("scroll", hideHealthTip, true);
 }
 
 function startPageHealth() {
@@ -759,8 +678,6 @@ function unmountPageHealth() {
   healthSummary = null;
   healthList = null;
   healthLive = null;
-  healthTip?.remove();
-  healthTip = null;
   healthOpen = false;
   healthResults = [];
   // The AEM provider and guid stay cached for the life of the page: toggling
@@ -770,7 +687,6 @@ function unmountPageHealth() {
 
   document.removeEventListener("keydown", onHealthKeydown);
   document.removeEventListener("click", onHealthDocumentClick);
-  window.removeEventListener("scroll", hideHealthTip, true);
 }
 
 function applyPageHealth(enabled) {

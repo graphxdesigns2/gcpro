@@ -2464,40 +2464,6 @@ html.gcpro-dark .gcpro-linkcheck-flash {
   display: none;
 }
 
-/* Full title, description and keywords on hover. The panel clips its content,
-   so the tip is a fixed layer of its own, positioned from the hovered row. */
-.gcpro-health-tip {
-  position: fixed;
-  z-index: 70;
-  max-width: min(340px, calc(100vw - 16px));
-  padding: 8px 10px;
-  border: 1px solid #d8dfe7;
-  border-radius: 8px;
-  background-color: #ffffff;
-  color: #1a2530;
-  box-shadow:
-    0 12px 28px -12px rgba(16, 32, 48, 0.45),
-    0 2px 6px rgba(16, 32, 48, 0.12);
-  font-family: inherit;
-  font-size: 12px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-  pointer-events: none;
-}
-
-.gcpro-health-tip[hidden] {
-  display: none;
-}
-
-html.gcpro-dark .gcpro-health-tip {
-  border-color: var(--gcpro-border);
-  background-color: var(--gcpro-surface);
-  color: var(--gcpro-text);
-  box-shadow:
-    0 12px 28px -12px rgba(0, 0, 0, 0.8),
-    0 2px 6px rgba(0, 0, 0, 0.5);
-}
-
 .gcpro-health-head {
   display: flex;
   align-items: center;
