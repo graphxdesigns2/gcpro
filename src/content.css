@@ -3848,7 +3848,9 @@ html.gcpro-compare-open {
   grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
-  background-color: #fbfcfc;
+  /* The copied page keeps the webpage's own white; only the frame around
+     the panes takes the compare theme's colours. */
+  background-color: #ffffff;
 }
 
 .gcpro-compare-pane-head {
@@ -4110,7 +4112,7 @@ html.gcpro-compare-open {
      keyboard and the ruler's markers. */
   scrollbar-width: none;
   overscroll-behavior: contain;
-  background-color: #fbfcfc;
+  background-color: #ffffff;
   color: #232a30;
   font: 15px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif;
 }
