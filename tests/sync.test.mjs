@@ -80,6 +80,59 @@ test("matching preview content shows In sync", async () => {
   }
 });
 
+test("a newer preview stamp shows Out of sync even when blocks match", async () => {
+  const page = await loadSync({ preview: liveHtml, previewLater: true });
+  try {
+    const chip = await waitFor(() => page.document.querySelector(".gcpro-unpub"));
+    await waitFor(() => (chip.textContent.includes("Out of sync") ? chip : null));
+  } finally {
+    page.close();
+  }
+});
+
+test("a different Date modified line shows Out of sync", async () => {
+  const dated = (date) =>
+    pageHtml({
+      body:
+        liveBody +
+        `<div class="pagedetails"><dl><dt>Date modified:</dt><dd><time>${date}</time></dd></dl></div>`,
+    });
+  const page = await loadPage({
+    html: dated("2025-07-28"),
+    url: "https://www.canada.ca/en/test/page.html",
+    settings: { unpublishedChanges: true },
+    fetchHtml: async (url) =>
+      url.includes("canada-preview") ? dated("2025-07-29") : dated("2025-07-28"),
+    fetchJson: dates(false),
+  });
+  try {
+    const chip = await waitFor(() => page.document.querySelector(".gcpro-unpub"));
+    await waitFor(() => (chip.textContent.includes("Out of sync") ? chip : null));
+    assert.match(chip.title, /Date modified differs/);
+  } finally {
+    page.close();
+  }
+});
+
+test("a preview fetch redirected to live falls back to the stamps", async () => {
+  const page = await loadPage({
+    html: liveHtml,
+    url: "https://www.canada.ca/en/test/page.html",
+    settings: { unpublishedChanges: true },
+    fetchHtml: async (url) =>
+      url.includes("canada-preview")
+        ? { html: liveHtml, url: "https://www.canada.ca/en/test/page.html" }
+        : liveHtml,
+    fetchJson: dates(true),
+  });
+  try {
+    const chip = await waitFor(() => page.document.querySelector(".gcpro-unpub"));
+    await waitFor(() => (chip.textContent.includes("Out of sync") ? chip : null));
+  } finally {
+    page.close();
+  }
+});
+
 test("no chip is shown when neither content nor dates can be compared", async () => {
   const page = await loadSync({ preview: previewHtml, failHtml: true, failJson: true });
   try {
@@ -98,6 +151,7 @@ const CACHE_PREFIX = "gcpro-sync:";
 async function openSync({
   preview,
   previewLater = true,
+  previewStamp = null,
   seedSession = {},
   failHtml = false,
   failJson = false,
@@ -114,7 +168,11 @@ async function openSync({
     },
     fetchJson: async (url) => {
       counts.json++;
-      return failJson ? null : dates(previewLater)(url);
+      if (failJson) return null;
+      if (previewStamp && url.includes("canada-preview")) {
+        return { "cq:lastModified": previewStamp };
+      }
+      return dates(previewLater)(url);
     },
   });
   const chip = await waitFor(() => page.document.querySelector(".gcpro-unpub"));
@@ -156,9 +214,11 @@ test("a preview edit invalidates the cached copy", async () => {
   }
 
   // Preview is edited, then re-activated with content that now matches live.
+  // The new stamp differs from the cached one (invalidating the cache) but
+  // is still before the live publish stamp, so the pages stay in sync.
   const second = await openSync({
     preview: liveHtml,
-    previewLater: true,
+    previewStamp: "Mon Jul 28 2025 12:00:00 GMT-0400",
     seedSession: session,
   });
   try {

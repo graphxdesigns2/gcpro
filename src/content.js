@@ -316,7 +316,10 @@ function collectOutline(root) {
   const ancestors = [];
   let current = null;
 
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, {
+  // Walk with the root's own document: the sync chip outlines documents
+  // parsed by DOMParser, and a TreeWalker from another document may not
+  // traverse them in Firefox.
+  const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, {
     acceptNode(node) {
       if (isExcluded(node)) return NodeFilter.FILTER_REJECT;
 

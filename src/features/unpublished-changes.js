@@ -13,9 +13,10 @@
  * shows whether this page is in sync between live and preview. Both
  * versions' main-content blocks are compared (the same block diff the
  * saved-pages feature uses): any added, removed or modified block on
- * preview marks the page un-synced. Dates from `jcr:content.json` are
- * the fallback when a page fetch fails, and they still supply the
- * hover tooltip. The true workflow state lives only on the author
+ * preview marks the page un-synced, as does a preview edit stamp newer
+ * than the live publish stamp or a different "Date modified" line.
+ * Dates from `jcr:content.json` are the fallback when a page fetch
+ * fails, and they still supply the hover tooltip. The true workflow state lives only on the author
  * server, so this is a proxy: preview only updates when someone
  * activates to preview, and author-only drafts never appear. When
  * neither comparison can be made, no chip is shown rather than a
@@ -208,7 +209,19 @@ async function fetchPageHtml(url) {
       type: "gcpro:fetch-html",
       url,
     });
-    if (response?.ok) return response.html || null;
+    if (response?.ok) {
+      // A preview fetch that redirects to the live host (no AEM session)
+      // would compare the live page against itself and always match.
+      // Treat a cross-host redirect as a failed fetch so the date
+      // comparison decides instead.
+      try {
+        const finalUrl = response.url || url;
+        if (new URL(finalUrl).hostname !== new URL(url).hostname) return null;
+      } catch {
+        // Unparseable final URL: keep the HTML as-is.
+      }
+      return response.html || null;
+    }
     if (response && response.ok === false && response.error !== "unsupported-url") {
       return null;
     }
@@ -260,6 +273,15 @@ function blocksFromDoc(doc) {
     }
   }
   return blocks;
+}
+
+/** The "Date modified" line's text, which the block comparison excludes. */
+function pageDetailsDateText(doc) {
+  const el =
+    doc.querySelector(".pagedetails time") ||
+    doc.querySelector(".pagedetails dd") ||
+    doc.querySelector(".pagedetails");
+  return el ? el.textContent.replace(/\s+/g, " ").trim() : "";
 }
 
 function checkUnpublishedChanges() {
@@ -362,23 +384,54 @@ function checkUnpublishedChanges() {
           ? `Live published ${format(livePublished)}; preview last edited ${format(previewModified)}.`
           : "";
 
+      // A newer preview edit stamp, or a different "Date modified" line,
+      // marks the page out of sync even when the compared blocks match:
+      // the block pass cannot see the date line, and a fetch that quietly
+      // returned the live page must not override the stamps.
+      const stampsAhead =
+        Number.isFinite(livePublished) &&
+        Number.isFinite(previewModified) &&
+        previewModified > livePublished;
+
       let ahead = null;
       let detail = "";
       if (liveHtml && previewHtml) {
         const parser = new DOMParser();
-        const liveBlocks = blocksFromDoc(
-          parser.parseFromString(liveHtml, "text/html")
-        );
-        const previewBlocks = blocksFromDoc(
-          parser.parseFromString(previewHtml, "text/html")
-        );
+        const liveDoc = parser.parseFromString(liveHtml, "text/html");
+        const previewDoc = parser.parseFromString(previewHtml, "text/html");
+        const liveBlocks = blocksFromDoc(liveDoc);
+        const previewBlocks = blocksFromDoc(previewDoc);
         const diff = diffSavedBlocks(liveBlocks, previewBlocks);
         const total =
           diff.added.length + diff.removed.length + diff.modified.length;
-        ahead = total > 0;
-        detail = ahead
-          ? `Preview differs from live: ${diff.added.length} added, ${diff.removed.length} removed, ${diff.modified.length} modified. ${dateDetail}`
-          : `Preview content matches live. ${dateDetail}`;
+        const liveDateText = pageDetailsDateText(liveDoc);
+        const previewDateText = pageDetailsDateText(previewDoc);
+        const datesDiffer =
+          Boolean(liveDateText) &&
+          Boolean(previewDateText) &&
+          liveDateText !== previewDateText;
+        ahead = total > 0 || stampsAhead || datesDiffer;
+        if (!ahead) {
+          detail = `Preview content matches live. ${dateDetail}`;
+        } else {
+          const reasons = [];
+          if (total > 0) {
+            reasons.push(
+              `Preview differs from live: ${diff.added.length} added, ${diff.removed.length} removed, ${diff.modified.length} modified.`
+            );
+          }
+          if (stampsAhead) {
+            reasons.push(
+              `Preview last edited ${format(previewModified)} — after the live page was published ${format(livePublished)}.`
+            );
+          }
+          if (datesDiffer) {
+            reasons.push(
+              `Date modified differs (live: ${liveDateText}; preview: ${previewDateText}).`
+            );
+          }
+          detail = `${reasons.join(" ")} ${dateDetail}`;
+        }
       } else if (Number.isFinite(livePublished) && Number.isFinite(previewModified)) {
         // Page fetches failed: fall back to the date comparison.
         ahead = previewModified > livePublished;

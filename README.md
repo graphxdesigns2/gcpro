@@ -123,7 +123,9 @@ Checks run only when you revisit a page; nothing is polled in the background.
 **Live / preview sync.** A status chip at the bottom-right of live and preview
 pages shows whether the two are in sync: green **In sync** on both hosts
 when preview content matches live, amber **Out of sync** on both hosts
-when any main-content block differs between the two versions. Hovering
+when any main-content block differs between the two versions, when
+preview's last-edited stamp is newer than live's publish stamp, or when
+the "Date modified" lines differ. Hovering
 shows the change counts and both modified dates. The comparison uses the
 same block diff as saved pages; if a page fetch fails, it falls back to
 comparing the modified dates from `jcr:content.json`, and if neither

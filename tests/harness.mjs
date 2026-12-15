@@ -148,10 +148,14 @@ export async function loadPage({
 
   async function sendMessage(message) {
     if (message?.type === "gcpro:fetch-html") {
-      const body = fetchHtml ? await fetchHtml(message.url) : null;
+      const res = fetchHtml ? await fetchHtml(message.url) : null;
+      // A responder may return { html, url } to simulate a redirect.
+      const body = res && typeof res === "object" ? res.html : res;
+      const finalUrl =
+        res && typeof res === "object" && res.url ? res.url : message.url;
       return body == null
         ? { ok: false, error: "http-404" }
-        : { ok: true, html: body, url: message.url };
+        : { ok: true, html: body, url: finalUrl };
     }
     if (message?.type === "gcpro:fetch-json") {
       const json = fetchJson ? await fetchJson(message.url) : null;
