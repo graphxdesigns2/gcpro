@@ -3044,7 +3044,7 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
    badge in the corner: while it is shown, the back-to-top button stacks
    above it (see the .gcpro-top offset under Back to top). The status
    colour is the small round marker (green in sync, amber out of sync),
-   which gently pulses unless reduced motion is on;
+   which pulses with a soft expanding ring unless reduced motion is on;
    the label is sentence case like the other badge labels. Light in light
    mode, a dark surface in dark mode. */
 .gcpro-unpub {
@@ -3066,47 +3066,56 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
     0 1px 2px rgba(16, 32, 48, 0.08);
 }
 
-/* The status marker: the dot itself gently swells and settles. Small, even
-   movement on its own composited layer reads smoothly in Firefox, unlike
-   an expanding hard-edged ring. The colour is carried by
-   `color`/`currentColor`, so the synced, ahead and dark states share the
-   one pulse. */
+/* The ripple is the only animation in the chip: a pseudo-element running
+   transform/opacity alone, which the compositor animates at display
+   refresh rate. Animating box-shadow repaints every frame (choppy), and
+   animating opacity on the marker as well made the browser re-render the
+   marker+ripple as a group each frame, so the blink was dropped in favour
+   of the steady marker. A linear scale keeps per-frame movement small
+   and even. The marker colour is carried by `color`/`currentColor`
+   so the synced, ahead and dark states share the one ripple. */
 .gcpro-unpub-dot {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
   flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
   color: #16a34a;
+  background-color: currentColor;
 }
 
-.gcpro-unpub-dot-inner {
-  width: 8px;
-  height: 8px;
+.gcpro-unpub-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 6px currentColor;
-  will-change: transform;
-  animation: gcpro-unpub-dotpulse 2s ease-in-out infinite alternate;
+  background-color: currentColor;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: gcpro-unpub-ripple 1.5s linear infinite;
 }
 
 .gcpro-unpub.is-ahead .gcpro-unpub-dot {
   color: #d97706;
 }
 
-@keyframes gcpro-unpub-dotpulse {
-  from {
-    transform: scale(1);
+@keyframes gcpro-unpub-ripple {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.5;
   }
-  to {
-    transform: scale(1.35);
+  70% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gcpro-unpub-dot-inner {
+  .gcpro-unpub-dot::after {
     animation: none;
   }
 }

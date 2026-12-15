@@ -185,7 +185,6 @@ function showUnpubChip(state) {
 
   const dot = createEl("span", "gcpro-unpub-dot");
   dot.setAttribute("aria-hidden", "true");
-  dot.append(createEl("span", "gcpro-unpub-dot-inner"));
   const label = state.ahead ? "Out of sync" : "In sync";
   chip.append(dot, createEl("span", "gcpro-unpub-text", label));
 
