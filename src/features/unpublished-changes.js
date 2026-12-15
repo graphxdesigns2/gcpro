@@ -122,6 +122,22 @@ function parseAemDate(value) {
   );
 }
 
+/**
+ * The live page's stamp for publish recency: whichever of its publish and
+ * last-modified stamps is newer. `gcLastPublished` does not move on every
+ * publish path (pages republished years later can still carry the original
+ * publish date), while `cq:lastModified` on live reflects the last edit
+ * that was actually published — newer than the preview stamp exactly when
+ * preview holds nothing unpublished.
+ */
+function livePublishStamp(json) {
+  const stamps = [
+    parseAemDate(json?.gcLastPublished),
+    parseAemDate(json?.["cq:lastModified"]),
+  ].filter(Number.isFinite);
+  return stamps.length ? Math.max(...stamps) : NaN;
+}
+
 async function fetchAemJsonDirect(url, timeoutMs = 8000) {
   try {
     const controller =
@@ -327,9 +343,7 @@ function checkUnpublishedChanges() {
         ]);
         jsonFetched = true;
         if (!unpubEnabled) return;
-        const liveStamp =
-          parseAemDate(live?.gcLastPublished) ||
-          parseAemDate(live?.["cq:lastModified"]);
+        const liveStamp = livePublishStamp(live);
         const previewStamp = parseAemDate(preview?.["cq:lastModified"]);
         if (
           Number.isFinite(liveStamp) &&
@@ -356,8 +370,7 @@ function checkUnpublishedChanges() {
       }
       if (!unpubEnabled) return;
 
-      const livePublished =
-        parseAemDate(live?.gcLastPublished) || parseAemDate(live?.["cq:lastModified"]);
+      const livePublished = livePublishStamp(live);
       const previewModified = parseAemDate(preview?.["cq:lastModified"]);
       if (
         liveHtml &&

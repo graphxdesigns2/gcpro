@@ -90,6 +90,54 @@ test("a newer preview stamp shows Out of sync even when blocks match", async () 
   }
 });
 
+test("a stale gcLastPublished does not stick at Out of sync after publish", async () => {
+  // The page was first published in 2023; gcLastPublished never moved when
+  // it was republished in 2026 with the preview edit. Live's own
+  // cq:lastModified carries the published edit, so the pages are in sync.
+  const page = await loadPage({
+    html: liveHtml,
+    url: "https://www.canada.ca/en/test/page.html",
+    settings: { unpublishedChanges: true },
+    fetchHtml: async () => liveHtml,
+    fetchJson: async (url) =>
+      url.includes("canada-preview")
+        ? { "cq:lastModified": "Tue Dec 15 2026 11:12:00 GMT-0500" }
+        : {
+            "cq:lastModified": "Tue Dec 15 2026 11:12:00 GMT-0500",
+            gcLastPublished: "Mon Oct 30 2023 10:56:00 GMT-0400",
+          },
+  });
+  try {
+    const chip = await waitFor(() => page.document.querySelector(".gcpro-unpub"));
+    await waitFor(() => (chip.textContent.includes("In sync") ? chip : null));
+    assert.doesNotMatch(chip.textContent, /Out of sync/);
+  } finally {
+    page.close();
+  }
+});
+
+test("a preview edit newer than live's last-modified stamp is Out of sync", async () => {
+  const page = await loadPage({
+    html: liveHtml,
+    url: "https://www.canada.ca/en/test/page.html",
+    settings: { unpublishedChanges: true },
+    fetchHtml: async () => liveHtml,
+    fetchJson: async (url) =>
+      url.includes("canada-preview")
+        ? { "cq:lastModified": "Tue Dec 15 2026 12:00:00 GMT-0500" }
+        : {
+            "cq:lastModified": "Tue Dec 15 2026 11:12:00 GMT-0500",
+            gcLastPublished: "Mon Oct 30 2023 10:56:00 GMT-0400",
+          },
+  });
+  try {
+    const chip = await waitFor(() => page.document.querySelector(".gcpro-unpub"));
+    await waitFor(() => (chip.textContent.includes("Out of sync") ? chip : null));
+  } finally {
+    page.close();
+  }
+});
+
 test("a different Date modified line shows Out of sync", async () => {
   const dated = (date) =>
     pageHtml({
