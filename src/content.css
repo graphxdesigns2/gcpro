@@ -3582,7 +3582,9 @@ html.gcpro-compare-open {
   gap: 16px;
   padding: 10px 18px;
   border-bottom: 1px solid #ccd4db;
-  background-color: #fbfcfc;
+  /* Tint matches the pane heads and dock bar, so the chrome reads as one
+     frame around the page's own white content. */
+  background-color: #eff2f4;
 }
 
 .gcpro-compare-title {
