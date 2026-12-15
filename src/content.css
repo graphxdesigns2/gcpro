@@ -3094,10 +3094,15 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
 .gcpro-unpub-dot::after {
   content: "";
   position: absolute;
-  width: 8px;
-  height: 8px;
+  /* Sized at the ring's final size and scaled down into place: Firefox
+     stretches a small raster in noticeable steps when scaling up like
+     Symmetra's, but scales a large raster down smoothly. `will-change`
+     keeps the ring on its own compositor layer at refresh rate. */
+  width: 21px;
+  height: 21px;
   border-radius: 50%;
-  border: 2px solid currentColor;
+  border: 5px solid currentColor;
+  will-change: transform, opacity;
   animation: gcpro-unpub-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
@@ -3107,11 +3112,11 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
 
 @keyframes gcpro-unpub-ping {
   0% {
-    transform: scale(1);
+    transform: scale(0.387);
     opacity: 0.9;
   }
   80%, 100% {
-    transform: scale(2.6);
+    transform: scale(1);
     opacity: 0;
   }
 }
