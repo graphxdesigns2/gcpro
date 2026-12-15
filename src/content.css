@@ -3862,7 +3862,8 @@ html.gcpro-compare-open {
   min-height: 50px;
   padding: 8px 16px;
   border-bottom: 1px solid #dfe5e9;
-  background-color: #eff2f4;
+  /* One step deeper than the header bar above, in the page tone. */
+  background-color: #e8ecef;
 }
 
 .gcpro-compare-lang-badge {
