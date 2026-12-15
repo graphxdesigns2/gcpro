@@ -3066,49 +3066,51 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
     0 1px 2px rgba(16, 32, 48, 0.08);
 }
 
-/* The ripple is the only animation in the chip: a pseudo-element running
-   transform/opacity alone, which the compositor animates at display
-   refresh rate. Animating box-shadow repaints every frame (choppy), and
-   animating opacity on the marker as well made the browser re-render the
-   marker+ripple as a group each frame, so the blink was dropped in favour
-   of the steady marker. A linear scale keeps per-frame movement small
-   and even. The marker colour is carried by `color`/`currentColor`
-   so the synced, ahead and dark states share the one ripple. */
+/* The status marker: a steady inner dot with a hollow ring that expands
+   and fades around it — the same treatment as Symmetra's sync dot. The
+   ease-out curve starts fast and settles, so the ring decelerates smoothly
+   instead of moving at one even speed. The colour is carried by
+   `color`/`currentColor`, so the synced, ahead and dark states share the
+   one ripple. */
 .gcpro-unpub-dot {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
   flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
   color: #16a34a;
-  background-color: currentColor;
+}
+
+.gcpro-unpub-dot-inner {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
 }
 
 .gcpro-unpub-dot::after {
   content: "";
   position: absolute;
-  inset: 0;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background-color: currentColor;
-  pointer-events: none;
-  will-change: transform, opacity;
-  animation: gcpro-unpub-ripple 1.5s linear infinite;
+  border: 2px solid currentColor;
+  animation: gcpro-unpub-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
 .gcpro-unpub.is-ahead .gcpro-unpub-dot {
   color: #d97706;
 }
 
-@keyframes gcpro-unpub-ripple {
+@keyframes gcpro-unpub-ping {
   0% {
-    transform: scale(0.9);
-    opacity: 0.5;
+    transform: scale(1);
+    opacity: 0.9;
   }
-  70% {
-    transform: scale(2.6);
-    opacity: 0;
-  }
-  100% {
+  80%, 100% {
     transform: scale(2.6);
     opacity: 0;
   }
@@ -3117,6 +3119,7 @@ html.gcpro-dark .gcpro-health-row:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .gcpro-unpub-dot::after {
     animation: none;
+    opacity: 0;
   }
 }
 
